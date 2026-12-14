@@ -147,7 +147,7 @@ func startFailed(format string, a ...any) error {
 	return apperr.New(apperr.BrowserStartFailed, fmt.Sprintf(format, a...))
 }
 
-// Start launches the browser (BrowserSession._start, cloakbrowser branch).
+// Start launches the browser (BrowserSession._start, non-patchright engines).
 func Start(settings *config.Settings, opts Options) (*Session, error) {
 	s := newSession("", settings)
 	if err := s.start(opts); err != nil {
@@ -215,14 +215,18 @@ func (s *Session) start(opts Options) (err error) {
 	s.spoof = detectPlatformFromUA(s.ua)
 	s.mobile = s.spoof != nil && s.spoof.mobile
 
-	bin, err := findBinary()
+	execPath := ""
+	if settings.Browser.ExecutablePath != nil {
+		execPath = *settings.Browser.ExecutablePath
+	}
+	bin, err := findBinary(settings.Browser.Engine, execPath)
 	if err != nil {
 		return err
 	}
 	if fp := settings.Browser.FingerprintPlatform; fp != nil && *fp != "" {
 		launchArgs = append(launchArgs, "--fingerprint-platform="+*fp)
 	}
-	chromeArgs := BuildArgs(launchArgs, headless, geoTZ, geoLocale)
+	chromeArgs := BuildArgs(settings.Browser.Engine, launchArgs, headless, geoTZ, geoLocale)
 
 	userDataDir := ""
 	if opts.Profile != "" {

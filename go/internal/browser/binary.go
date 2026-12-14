@@ -1,6 +1,7 @@
-// Package browser launches the cloakbrowser Chromium over CDP (go-rod) and
-// runs scenario steps on it. It ports browser/service.py (cloakbrowser branch),
-// browser/executor.py and browser/actions.py.
+// Package browser launches the cloakbrowser, clearcote or fingerprint-chromium
+// Chromium over CDP (go-rod) and runs scenario steps on it. It ports
+// browser/service.py (non-patchright branches), browser/executor.py and
+// browser/actions.py.
 package browser
 
 import (
@@ -13,10 +14,17 @@ import (
 	"github.com/foxzi/autobrowser-client/go/internal/cloak"
 )
 
-// findBinary is cloakbrowser ensure_binary (downloads the browser when it is
-// missing); every failure is a start error.
-func findBinary() (string, error) {
-	p, err := cloak.EnsureBinary()
+// findBinary is ensure_binary of the engine (downloads the browser when it is
+// missing); every failure is a start error. executablePath only applies to
+// clearcote and fingerprint-chromium.
+func findBinary(engine, executablePath string) (string, error) {
+	var p string
+	var err error
+	if engine == "cloakbrowser" {
+		p, err = cloak.EnsureBinary()
+	} else {
+		p, err = cloak.EnsureEngineBinary(engine, executablePath)
+	}
 	if err != nil {
 		return "", apperr.New(apperr.BrowserStartFailed, err.Error())
 	}
@@ -30,8 +38,10 @@ var IgnoreDefaultArgs = []string{"--enable-automation", "--enable-unsafe-swiftsh
 // BuildArgs is cloakbrowser build_args(stealth_args=True, extra_args=extra,
 // headless=headless, timezone=timezone, locale=locale): defaults < user args <
 // timezone/locale, deduplicated by the text before "=". The --fingerprint seed
-// is random per call.
-func BuildArgs(extra []string, headless bool, timezone, locale string) []string {
+// is random per call. clearcote and fingerprint-chromium take the same
+// defaults but get timezone and locale as --timezone and --accept-lang.
+func BuildArgs(engine string, extra []string, headless bool, timezone, locale string) []string {
+	cloakFlags := engine == "cloakbrowser"
 	var keys []string
 	seen := map[string]string{}
 	set := func(arg string) {
@@ -54,7 +64,7 @@ func BuildArgs(extra []string, headless bool, timezone, locale string) []string 
 	for _, a := range extra {
 		set(a)
 	}
-	if _, ok := seen["--fingerprint-windows-font-metrics"]; ok {
+	if _, ok := seen["--fingerprint-windows-font-metrics"]; ok && cloakFlags {
 		var features []string
 		if cur, ok := seen["--enable-features"]; ok {
 			_, v, _ := strings.Cut(cur, "=")
@@ -69,11 +79,19 @@ func BuildArgs(extra []string, headless bool, timezone, locale string) []string 
 		}
 	}
 	if timezone != "" {
-		set("--fingerprint-timezone=" + timezone)
+		if cloakFlags {
+			set("--fingerprint-timezone=" + timezone)
+		} else {
+			set("--timezone=" + timezone)
+		}
 	}
 	if locale != "" {
-		set("--lang=" + locale)
-		set("--fingerprint-locale=" + locale)
+		if cloakFlags {
+			set("--lang=" + locale)
+			set("--fingerprint-locale=" + locale)
+		} else {
+			set("--accept-lang=" + locale)
+		}
 	}
 	out := make([]string, 0, len(keys))
 	for _, k := range keys {
