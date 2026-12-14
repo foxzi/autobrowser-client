@@ -40,7 +40,7 @@ func requireBrowser(t *testing.T) {
 func startSession(t *testing.T) *Session {
 	t.Helper()
 	requireBrowser(t)
-	st, err := config.LoadSettings("", nil, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser"})
+	st, err := config.LoadSettings("", nil, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser", "AUTOBROWSER_BROWSER_SANDBOX": "false"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +168,7 @@ func TestSessionSteps(t *testing.T) {
 
 func TestProfileLockAndTabs(t *testing.T) {
 	requireBrowser(t)
-	st, _ := config.LoadSettings("", nil, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser"})
+	st, _ := config.LoadSettings("", nil, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser", "AUTOBROWSER_BROWSER_SANDBOX": "false"})
 	st.Browser.Headless = true
 	st.Profiles.Dir = t.TempDir()
 	s, err := Start(st, Options{Profile: "p1", PreserveSession: true})
@@ -192,7 +192,7 @@ func TestProfileLockAndTabs(t *testing.T) {
 }
 
 func TestCommandLine(t *testing.T) {
-	args := chromeCommandLine([]string{"--x"}, true, "http://p:1", "/d", false)
+	args := chromeCommandLine([]string{"--x"}, true, true, "http://p:1", "/d", false)
 	joined := strings.Join(args, " ")
 	for _, w := range []string{"--headless", "--no-sandbox", "--proxy-server=http://p:1", "--x", "--user-data-dir=/d", "--no-startup-window"} {
 		if !strings.Contains(joined, w) {
@@ -201,6 +201,51 @@ func TestCommandLine(t *testing.T) {
 	}
 	if strings.Contains(joined, "about:blank") {
 		t.Error("unexpected about:blank")
+	}
+}
+
+func countArg(args []string, arg string) int {
+	n := 0
+	for _, a := range args {
+		if a == arg {
+			n++
+		}
+	}
+	return n
+}
+
+func TestSandboxArgs(t *testing.T) {
+	cases := []struct {
+		sandbox bool
+		euid    int
+		want    int
+	}{
+		{true, 1000, 0},
+		{false, 1000, 1},
+		{true, 0, 1},
+		{false, 0, 1},
+	}
+	for _, c := range cases {
+		build := BuildArgs("cloakbrowser", nil, true, "", "")
+		args := chromeCommandLine(build, true, noSandbox(c.sandbox, c.euid), "", "/d", false)
+		if got := countArg(args, "--no-sandbox"); got != c.want {
+			t.Errorf("sandbox=%v euid=%d: --no-sandbox %d times, want %d", c.sandbox, c.euid, got, c.want)
+		}
+	}
+	// user launch args are passed as they are
+	args := chromeCommandLine(BuildArgs("clearcote", []string{"--no-sandbox"}, true, "", ""), true, false, "", "/d", false)
+	if countArg(args, "--no-sandbox") != 1 {
+		t.Errorf("user --no-sandbox dropped: %v", args)
+	}
+}
+
+func TestSandboxHint(t *testing.T) {
+	msg := withSandboxHint("browser exited during startup: [FATAL:zygote_host_impl_linux.cc(128)] No usable sandbox!")
+	if !strings.HasSuffix(msg, "\n"+SandboxHint) {
+		t.Error(msg)
+	}
+	if got := withSandboxHint("other error"); got != "other error" {
+		t.Error(got)
 	}
 }
 

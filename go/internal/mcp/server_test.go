@@ -197,7 +197,7 @@ func TestBrowserTools(t *testing.T) {
 		_, _ = w.Write([]byte(testPage))
 	}))
 	defer srv.Close()
-	st := defaultSettings(t, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser"})
+	st := defaultSettings(t, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser", "AUTOBROWSER_BROWSER_SANDBOX": "false"})
 	st.Browser.Headless = true
 	st.Timeouts.ActionMs = 1000
 	c := connect(t, st)

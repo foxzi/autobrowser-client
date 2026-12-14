@@ -38,7 +38,8 @@ var IgnoreDefaultArgs = []string{"--enable-automation", "--enable-unsafe-swiftsh
 // BuildArgs is cloakbrowser build_args(stealth_args=True, extra_args=extra,
 // headless=headless, timezone=timezone, locale=locale): defaults < user args <
 // timezone/locale, deduplicated by the text before "=". The --fingerprint seed
-// is random per call. clearcote and fingerprint-chromium take the same
+// is random per call. --no-sandbox is left out: chromeCommandLine adds it
+// according to browser.sandbox. clearcote and fingerprint-chromium take the same
 // defaults but get timezone and locale as --timezone and --accept-lang.
 func BuildArgs(engine string, extra []string, headless bool, timezone, locale string) []string {
 	cloakFlags := engine == "cloakbrowser"
@@ -55,7 +56,6 @@ func BuildArgs(engine string, extra []string, headless bool, timezone, locale st
 	if runtime.GOOS == "darwin" {
 		fpPlatform = "macos"
 	}
-	set("--no-sandbox")
 	set("--fingerprint=" + strconv.Itoa(10000+rand.Intn(90000)))
 	set("--fingerprint-platform=" + fpPlatform)
 	if !headless || runtime.GOOS == "windows" {

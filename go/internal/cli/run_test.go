@@ -87,6 +87,7 @@ func TestRunBrowser(t *testing.T) {
 		}
 	}
 	t.Setenv("AUTOBROWSER_BROWSER_ENGINE", "cloakbrowser")
+	t.Setenv("AUTOBROWSER_BROWSER_SANDBOX", "false")
 	out := filepath.Join(t.TempDir(), "r.json")
 	code, stdout, errText := run("run", "-u", "data:text/html,<title>T</title><h1>Hello</h1>", "--headless",
 		"--profile-dir", t.TempDir(), "--format", "text", "-o", out)
