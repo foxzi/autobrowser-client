@@ -187,13 +187,15 @@ def build_args(
     timezone: str | None = None,
     locale: str | None = None,
 ) -> list[str]:
-    """Defaults < extra < timezone/locale, deduplicated by the text before "="."""
+    """Defaults < extra < timezone/locale, deduplicated by the text before "=".
+
+    --no-sandbox is left out: Playwright adds it according to browser.sandbox.
+    """
     seen: dict[str, str] = {}
 
     def put(arg: str) -> None:
         seen[arg.split("=", 1)[0]] = arg
 
-    put("--no-sandbox")
     put(f"--fingerprint={random.randint(10000, 99999)}")
     put(
         "--fingerprint-platform="

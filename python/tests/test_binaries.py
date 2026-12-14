@@ -37,7 +37,7 @@ def test_build_args_maps_geo_to_timezone_and_accept_lang():
         "Europe/Berlin",
         "de-DE",
     )
-    assert "--no-sandbox" in args
+    assert "--no-sandbox" not in args
     assert "--fingerprint=42" in args
     assert "--fingerprint-platform=linux" in args
     assert "--timezone=Europe/Berlin" in args

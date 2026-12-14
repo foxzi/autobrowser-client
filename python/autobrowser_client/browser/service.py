@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import threading
 import time
@@ -146,6 +147,39 @@ def _apply_platform_spoof(context: BrowserContext, page: Page, user_agent: str) 
         logger.warning("Failed to apply platform spoof: %s", exc)
 
 
+SANDBOX_HINT = (
+    "Chromium has no usable sandbox: set browser.sandbox: false "
+    "(AUTOBROWSER_BROWSER_SANDBOX=false) or run Docker with --security-opt seccomp=unconfined"
+)
+
+_root_warned = False
+
+
+def _euid() -> int | None:
+    return os.geteuid() if hasattr(os, "geteuid") else None
+
+
+def _no_sandbox(sandbox: bool, euid: int | None) -> bool:
+    """--no-sandbox when browser.sandbox is off, and always as root,
+    where Chromium refuses to start sandboxed."""
+    global _root_warned
+    if not sandbox:
+        return True
+    if euid == 0:
+        if not _root_warned:
+            _root_warned = True
+            logger.warning("Running as root: Chromium cannot use its sandbox, adding --no-sandbox")
+        return True
+    return False
+
+
+def _with_sandbox_hint(msg: str) -> str:
+    """Append SANDBOX_HINT when the browser output reports no sandbox."""
+    if "No usable sandbox" in msg:
+        return msg + "\n" + SANDBOX_HINT
+    return msg
+
+
 class SessionState(StrEnum):
     STARTING = "starting"
     RUNNING = "running"
@@ -225,10 +259,12 @@ class BrowserSession:
         self._thread_id = threading.get_ident()
         return fn(*args, **kwargs)
 
-    def _headful_user_agent(self) -> str | None:
+    def _headful_user_agent(self, chromium_sandbox: bool) -> str | None:
         """Real Chrome UA without the "HeadlessChrome" token Cloudflare blocks."""
         try:
-            browser = self._playwright.chromium.launch(channel="chrome", headless=True)
+            browser = self._playwright.chromium.launch(
+                channel="chrome", headless=True, chromium_sandbox=chromium_sandbox
+            )
             try:
                 ua = browser.new_page().evaluate("() => navigator.userAgent")
             finally:
@@ -286,8 +322,11 @@ class BrowserSession:
             if self.settings.browser.geoip:
                 geo_tz, geo_locale = _resolve_geoip(proxy_server["server"] if proxy_server else None)
 
+            # Playwright adds --no-sandbox unless chromium_sandbox is True
+            chromium_sandbox = not _no_sandbox(self.settings.browser.sandbox, _euid())
+
             if not ua and is_headless and self.settings.browser.engine == "patchright":
-                ua = self._headful_user_agent()
+                ua = self._headful_user_agent(chromium_sandbox)
 
             # Detect mobile UA to set is_mobile/has_touch on context
             platform_info = _detect_platform_from_ua(ua) if ua else None
@@ -317,6 +356,9 @@ class BrowserSession:
                         timezone=geo_tz,
                         locale=geo_locale,
                     )
+                    # cloakbrowser always adds --no-sandbox; keep it only when the user asked
+                    if "--no-sandbox" not in launch_args:
+                        chrome_args = [a for a in chrome_args if a != "--no-sandbox"]
                 else:
                     # clearcote / fingerprint-chromium: pinned builds, --timezone/--accept-lang
                     binary_path = binaries.ensure_binary(engine, self.settings.browser.executable_path)
@@ -339,6 +381,7 @@ class BrowserSession:
                     ctx_kwargs: dict[str, Any] = {
                         "executable_path": binary_path,
                         "headless": is_headless,
+                        "chromium_sandbox": chromium_sandbox,
                         "args": chrome_args,
                         "ignore_default_args": ignore_default_args,
                         "viewport": vp,
@@ -359,6 +402,7 @@ class BrowserSession:
                     launch_kwargs: dict[str, Any] = {
                         "executable_path": binary_path,
                         "headless": is_headless,
+                        "chromium_sandbox": chromium_sandbox,
                         "args": chrome_args,
                         "ignore_default_args": ignore_default_args,
                     }
@@ -391,6 +435,7 @@ class BrowserSession:
                     ctx_kwargs: dict[str, Any] = {
                         "channel": "chrome",
                         "headless": is_headless,
+                        "chromium_sandbox": chromium_sandbox,
                         "args": launch_args or None,
                         "viewport": vp,
                     }
@@ -414,6 +459,7 @@ class BrowserSession:
                     browser_kwargs: dict[str, Any] = {
                         "channel": "chrome",
                         "headless": is_headless,
+                        "chromium_sandbox": chromium_sandbox,
                         "args": launch_args or None,
                     }
                     if proxy_server:
@@ -498,11 +544,11 @@ class BrowserSession:
 
         except Exception as exc:
             self.state = SessionState.FAILED
-            self.error = str(exc)
+            self.error = _with_sandbox_hint(str(exc))
             self.stopped_at = time.time()
-            logger.error("Session %s failed to start: %s", self.session_id, exc)
+            logger.error("Session %s failed to start: %s", self.session_id, self.error)
             self._cleanup()
-            raise BrowserStartError(str(exc)) from exc
+            raise BrowserStartError(self.error) from exc
 
     def touch(self) -> None:
         """Update last activity timestamp."""

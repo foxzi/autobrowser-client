@@ -148,3 +148,9 @@ def test_fingerprint_platform_invalid():
 def test_geoip_env():
     assert load_settings(env={}).browser.geoip is False
     assert load_settings(env={"AUTOBROWSER_GEOIP": "true"}).browser.geoip is True
+
+
+def test_sandbox_env():
+    assert load_settings(env={}).browser.sandbox is True
+    assert load_settings(env={"AUTOBROWSER_BROWSER_SANDBOX": "false"}).browser.sandbox is False
+    assert load_settings(overrides={"browser": {"sandbox": False}}, env={}).browser.sandbox is False

@@ -33,6 +33,8 @@ class BrowserSettings(BaseModel):
     )
     # Set timezone and locale from the exit IP (proxy or own); needs cloakbrowser[geoip]
     geoip: bool = False
+    # Chromium sandbox; off adds --no-sandbox (always added when running as root)
+    sandbox: bool = True
     launch_args: list[str] = Field(default_factory=list, alias="launchArgs")
     user_agent: str | None = Field(default=None, alias="userAgent")
     viewport: ViewportSettings = Field(default_factory=ViewportSettings)
@@ -168,6 +170,7 @@ def _env_overrides(env: dict[str, str]) -> dict[str, Any]:
         ("AUTOBROWSER_BROWSER_EXECUTABLE_PATH", ("browser", "executablePath"), "str"),
         ("AUTOBROWSER_FINGERPRINT_PLATFORM", ("browser", "fingerprintPlatform"), "str"),
         ("AUTOBROWSER_GEOIP", ("browser", "geoip"), "bool"),
+        ("AUTOBROWSER_BROWSER_SANDBOX", ("browser", "sandbox"), "bool"),
         ("AUTOBROWSER_USER_AGENT", ("browser", "userAgent"), "str"),
         ("AUTOBROWSER_VIEWPORT_WIDTH", ("browser", "viewport", "width"), "int"),
         ("AUTOBROWSER_VIEWPORT_HEIGHT", ("browser", "viewport", "height"), "int"),

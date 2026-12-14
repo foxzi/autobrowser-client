@@ -19,7 +19,10 @@ PAGE = (
 
 @pytest.fixture()
 def run(tmp_path: Path):
-    settings = load_settings(env={}, overrides={"profiles": {"dir": str(tmp_path / "profiles")}})
+    settings = load_settings(
+        env={"AUTOBROWSER_BROWSER_SANDBOX": "false"},
+        overrides={"profiles": {"dir": str(tmp_path / "profiles")}},
+    )
     manager = SessionManager(settings)
     try:
         session = manager.create_session(urls=[PAGE], headless=True)
