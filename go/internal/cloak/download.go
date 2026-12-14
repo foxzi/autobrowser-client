@@ -23,6 +23,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/ulikunitz/xz"
 )
 
 const (
@@ -513,12 +515,20 @@ func extractTar(archive, dest string) error {
 		return err
 	}
 	defer f.Close()
-	gz, err := gzip.NewReader(bufio.NewReader(f))
-	if err != nil {
-		return err
+	var r io.Reader
+	if strings.HasSuffix(archive, ".tar.xz") {
+		if r, err = xz.NewReader(bufio.NewReader(f)); err != nil {
+			return err
+		}
+	} else {
+		gz, err := gzip.NewReader(bufio.NewReader(f))
+		if err != nil {
+			return err
+		}
+		defer gz.Close()
+		r = gz
 	}
-	defer gz.Close()
-	tr := tar.NewReader(gz)
+	tr := tar.NewReader(r)
 	for {
 		h, err := tr.Next()
 		if err == io.EOF {

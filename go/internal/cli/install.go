@@ -8,8 +8,9 @@ import (
 
 var installCommand = command{name: "install", group: groupSetup, run: installCmd,
 	help: "Download the browser for the configured engine.",
-	long: "The Go version supports only cloakbrowser, which downloads its own Chromium build.\n\n" +
-		"AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser install",
+	long: "Engines: cloakbrowser, clearcote and fingerprint-chromium (patchright is Python only). " +
+		"Each downloads its own Chromium build; browser.executablePath uses a local build instead.\n\n" +
+		"AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser install",
 	opts: []option{{"-c", "--config", "<file>", "YAML/JSON config file."}}}
 
 func installCmd(e *env) error {
@@ -22,11 +23,20 @@ func installCmd(e *env) error {
 	if err != nil {
 		return err
 	}
-	// patchright (Google Chrome) is not supported: the same error as starting a browser
+	// patchright is not supported: the same error as starting a browser
 	if err := settings.Validate(); err != nil {
 		return err
 	}
-	path, err := cloak.EnsureBinary()
+	var path string
+	if settings.Browser.Engine == "cloakbrowser" {
+		path, err = cloak.EnsureBinary()
+	} else {
+		execPath := ""
+		if settings.Browser.ExecutablePath != nil {
+			execPath = *settings.Browser.ExecutablePath
+		}
+		path, err = cloak.EnsureEngineBinary(settings.Browser.Engine, execPath)
+	}
 	if err != nil {
 		return err
 	}

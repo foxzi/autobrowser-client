@@ -7,6 +7,7 @@ require (
 	github.com/go-rod/stealth v0.4.9
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/oschwald/maxminddb-golang v1.12.0
+	github.com/ulikunitz/xz v0.5.18
 	github.com/ysmood/gson v0.7.3
 	gopkg.in/yaml.v3 v3.0.1
 )
