@@ -110,7 +110,7 @@ Config: `browser.fingerprintPlatform: linux` (`windows`, `linux`, `macos`; ignor
 | Need a specific OS fingerprint (Windows / macOS) | cloakbrowser with `fingerprintPlatform`, preferably in Docker |
 | Need a specific UA (mobile, other OS) | patchright with `userAgent`; non-Linux UAs get platform spoofing automatically (see `docs/configuration.md`) |
 
-`clearcote` and `fingerprint-chromium` are alternatives to cloakbrowser (newer CloakBrowser builds need a license key and limit sessions); see [configuration.md](configuration.md#browser-engines).
+`clearcote` (recommended) and `fingerprint-chromium` replace cloakbrowser for new setups: since cloakbrowser 0.8.1 its download needs a license key (section 12). The rows above were measured with cloakbrowser; see [configuration.md](configuration.md#browser-engines).
 
 No engine passes every case every time. In tests on two Cloudflare sites, patchright passed all runs after the UA fix, while cloakbrowser through one proxy once failed with a timeout after 5 clicks. If one engine fails steadily, try the other.
 
@@ -218,6 +218,21 @@ Fix:
 - as root (uid 0) the sandbox is always disabled with a warning in the log, whatever `browser.sandbox` says.
 
 See `browser.sandbox` in [configuration.md](configuration.md).
+
+### 12. cloakbrowser asks for a license key
+
+Symptom: with `AUTOBROWSER_BROWSER_ENGINE=cloakbrowser`, `autobrowser install` or the first launch prints `CloakBrowser needs a license key`, asks for an email or a key, or fails with `CloakBrowserLicenseError`.
+
+Cause: CloakBrowser became commercial. Since the cloakbrowser package 0.8.1 the browser download needs a license key (a free key by email with one concurrent session, or a paid one).
+
+Fix: switch to clearcote, the recommended engine (Linux x64/arm64, Windows x64; open build, no key):
+
+```bash
+export AUTOBROWSER_BROWSER_ENGINE=clearcote
+autobrowser install
+```
+
+Update `AUTOBROWSER_BROWSER_ENGINE` in the MCP client config too. Fallback: `fingerprint-chromium` (Linux x64, Windows x64). On macOS use patchright. If you have a key, cloakbrowser keeps working in the Python build: set `CLOAKBROWSER_LICENSE_KEY`. The Cloudflare results in sections 3-5 were measured with cloakbrowser; clearcote takes the same `fingerprintPlatform` setting.
 
 ## Русский
 
@@ -437,3 +452,18 @@ AppArmor в Ubuntu 23.10+ ограничивает непривилегиров�
 - под root (uid 0) песочница отключается всегда, с предупреждением в логе, независимо от `browser.sandbox`.
 
 См. `browser.sandbox` в [configuration.md](configuration.md).
+
+### 12. cloakbrowser просит лицензионный ключ
+
+Симптом: с `AUTOBROWSER_BROWSER_ENGINE=cloakbrowser` команда `autobrowser install` или первый запуск печатает `CloakBrowser needs a license key`, спрашивает email или ключ либо падает с `CloakBrowserLicenseError`.
+
+Причина: CloakBrowser стал коммерческим. Начиная с пакета cloakbrowser 0.8.1 скачивание браузера требует лицензионный ключ (бесплатный ключ по email с одной одновременной сессией или платный).
+
+Решение: перейти на clearcote, рекомендуемый движок (Linux x64/arm64, Windows x64; открытая сборка, ключ не нужен):
+
+```bash
+export AUTOBROWSER_BROWSER_ENGINE=clearcote
+autobrowser install
+```
+
+Поменяйте `AUTOBROWSER_BROWSER_ENGINE` и в конфиге MCP-клиента. Запасной вариант: `fingerprint-chromium` (Linux x64, Windows x64). На macOS используйте patchright. Если ключ есть, cloakbrowser продолжает работать в Python-версии: задайте `CLOAKBROWSER_LICENSE_KEY`. Результаты по Cloudflare в разделах 3-5 получены на cloakbrowser; clearcote принимает ту же настройку `fingerprintPlatform`.
