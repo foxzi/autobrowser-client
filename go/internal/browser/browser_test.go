@@ -244,6 +244,10 @@ func TestSandboxHint(t *testing.T) {
 	if !strings.HasSuffix(msg, "\n"+SandboxHint) {
 		t.Error(msg)
 	}
+	suid := withSandboxHint("FATAL:setuid_sandbox_host.cc(166)] The SUID sandbox helper binary was found, but is not configured correctly.")
+	if !strings.HasSuffix(suid, "\n"+SandboxHint) {
+		t.Error(suid)
+	}
 	if got := withSandboxHint("other error"); got != "other error" {
 		t.Error(got)
 	}

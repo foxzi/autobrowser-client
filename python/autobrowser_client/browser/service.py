@@ -174,8 +174,9 @@ def _no_sandbox(sandbox: bool, euid: int | None) -> bool:
 
 
 def _with_sandbox_hint(msg: str) -> str:
-    """Append SANDBOX_HINT when the browser output reports no sandbox."""
-    if "No usable sandbox" in msg:
+    """Append SANDBOX_HINT when the browser output reports no sandbox,
+    or a SUID sandbox helper it cannot use (clearcote ships one)."""
+    if "No usable sandbox" in msg or "SUID sandbox helper binary" in msg:
         return msg + "\n" + SANDBOX_HINT
     return msg
 

@@ -166,9 +166,10 @@ func noSandbox(sandbox bool, euid int) bool {
 const SandboxHint = "Chromium has no usable sandbox: set browser.sandbox: false " +
 	"(AUTOBROWSER_BROWSER_SANDBOX=false) or run Docker with --security-opt seccomp=unconfined"
 
-// withSandboxHint appends SandboxHint when the browser output reports no sandbox.
+// withSandboxHint appends SandboxHint when the browser output reports no
+// sandbox, or a SUID sandbox helper it cannot use (clearcote ships one).
 func withSandboxHint(msg string) string {
-	if strings.Contains(msg, "No usable sandbox") {
+	if strings.Contains(msg, "No usable sandbox") || strings.Contains(msg, "SUID sandbox helper binary") {
 		return msg + "\n" + SandboxHint
 	}
 	return msg

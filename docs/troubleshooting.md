@@ -205,7 +205,7 @@ The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)
 
 ### 11. No usable sandbox
 
-Symptom: the launch fails with `FATAL:...zygote_host_impl_linux.cc:128] No usable sandbox!`, and the error ends with
+Symptom: the launch fails with `FATAL:...zygote_host_impl_linux.cc:128] No usable sandbox!` (clearcote: `The SUID sandbox helper binary was found, but is not configured correctly`), and the error ends with
 `Chromium has no usable sandbox: set browser.sandbox: false (AUTOBROWSER_BROWSER_SANDBOX=false) or run Docker with --security-opt seccomp=unconfined`.
 
 Cause: Chromium cannot create its sandbox. In Docker the default seccomp profile blocks what it needs; on a host,
@@ -424,7 +424,7 @@ Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go
 
 ### 11. No usable sandbox (нет песочницы)
 
-Симптом: запуск падает с `FATAL:...zygote_host_impl_linux.cc:128] No usable sandbox!`, а ошибка заканчивается строкой
+Симптом: запуск падает с `FATAL:...zygote_host_impl_linux.cc:128] No usable sandbox!` (у clearcote: `The SUID sandbox helper binary was found, but is not configured correctly`), а ошибка заканчивается строкой
 `Chromium has no usable sandbox: set browser.sandbox: false (AUTOBROWSER_BROWSER_SANDBOX=false) or run Docker with --security-opt seccomp=unconfined`.
 
 Причина: Chromium не может создать песочницу. В Docker профиль seccomp по умолчанию блокирует нужные ему вызовы; на хосте

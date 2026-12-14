@@ -89,6 +89,10 @@ def test_no_usable_sandbox_hint(monkeypatch):
         error="FATAL:zygote_host_impl_linux.cc(128)] No usable sandbox!",
     )
     assert msg.endswith("\n" + service.SANDBOX_HINT)
+    _, msg = _launch(
+        monkeypatch, "clearcote", {}, error="The SUID sandbox helper binary was found, but is not configured correctly."
+    )
+    assert msg.endswith("\n" + service.SANDBOX_HINT)
     _, msg = _launch(monkeypatch, "clearcote", {})
     assert msg == "stop"
 
