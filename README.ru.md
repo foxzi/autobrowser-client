@@ -35,6 +35,7 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 - `clearcote` (открытая сборка Clearcote, prerelease) и `fingerprint-chromium`: открытые сборки Chromium, которые `autobrowser install` скачивает и проверяет по sha256; альтернативы cloakbrowser (новые сборки CloakBrowser требуют лицензионный ключ и ограничивают сессии). Подробнее: [docs/configuration.md](docs/configuration.md#движки-браузера).
 - Все движки поддерживают все команды CLI, эндпоинты API и инструменты MCP; переключаются через `AUTOBROWSER_BROWSER_ENGINE` или `browser.engine` в конфиге.
 - `fingerprintPlatform` / `AUTOBROWSER_FINGERPRINT_PLATFORM` задаёт платформу, которую показывают движки семейства cloakbrowser.
+- `sandbox` / `AUTOBROWSER_BROWSER_SANDBOX` (по умолчанию `true`) оставляет песочницу Chromium включённой; в Docker-образе значение `false`, под root песочница всегда выключена.
 
 ### Профили и сессии
 - Именованные профили хранят cookies, localStorage и данные сессии между запусками.

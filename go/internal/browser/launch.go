@@ -123,15 +123,17 @@ func playwrightSwitches() []string {
 }
 
 // chromeCommandLine is the whole argument list Playwright would pass:
-// switches, headless flags, --no-sandbox, proxy, the cloakbrowser args, then
-// the profile and the debugging port.
-func chromeCommandLine(userArgs []string, headless bool, proxyServer, userDataDir string, persistent bool) []string {
+// switches, headless flags, --no-sandbox when noSandbox, proxy, the
+// cloakbrowser args, then the profile and the debugging port.
+func chromeCommandLine(userArgs []string, headless, noSandbox bool, proxyServer, userDataDir string, persistent bool) []string {
 	args := playwrightSwitches()
 	if headless {
 		args = append(args, "--headless", "--hide-scrollbars", "--mute-audio",
 			"--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4")
 	}
-	args = append(args, "--no-sandbox")
+	if noSandbox {
+		args = append(args, "--no-sandbox")
+	}
 	if proxyServer != "" {
 		args = append(args, "--proxy-server="+proxyServer, "--proxy-bypass-list=<-loopback>")
 	}
@@ -141,6 +143,36 @@ func chromeCommandLine(userArgs []string, headless bool, proxyServer, userDataDi
 		return append(args, "about:blank")
 	}
 	return append(args, "--no-startup-window")
+}
+
+var rootWarning sync.Once
+
+// noSandbox tells whether Chromium gets --no-sandbox: when browser.sandbox
+// is off, and always as root, where Chromium refuses to start sandboxed.
+func noSandbox(sandbox bool, euid int) bool {
+	if !sandbox {
+		return true
+	}
+	if euid == 0 {
+		rootWarning.Do(func() {
+			slog.Warn("Running as root: Chromium cannot use its sandbox, adding --no-sandbox")
+		})
+		return true
+	}
+	return false
+}
+
+// SandboxHint is added to a launch error caused by a missing sandbox.
+const SandboxHint = "Chromium has no usable sandbox: set browser.sandbox: false " +
+	"(AUTOBROWSER_BROWSER_SANDBOX=false) or run Docker with --security-opt seccomp=unconfined"
+
+// withSandboxHint appends SandboxHint when the browser output reports no
+// sandbox, or a SUID sandbox helper it cannot use (clearcote ships one).
+func withSandboxHint(msg string) string {
+	if strings.Contains(msg, "No usable sandbox") || strings.Contains(msg, "SUID sandbox helper binary") {
+		return msg + "\n" + SandboxHint
+	}
+	return msg
 }
 
 func startFailed(format string, a ...any) error {
@@ -249,7 +281,7 @@ func (s *Session) start(opts Options) (err error) {
 		userDataDir = s.tmpDir
 	}
 
-	args := chromeCommandLine(chromeArgs, headless, proxyURL, userDataDir, opts.Profile != "")
+	args := chromeCommandLine(chromeArgs, headless, noSandbox(settings.Browser.Sandbox, os.Geteuid()), proxyURL, userDataDir, opts.Profile != "")
 	wsURL, err := s.launch(bin, args)
 	if err != nil {
 		return err
@@ -332,7 +364,7 @@ func (s *Session) launch(bin string, args []string) (string, error) {
 	case u := <-urls:
 		return u, nil
 	case <-s.exited:
-		return "", startFailed("browser exited during startup: %s", strings.TrimSpace(tail.String()))
+		return "", startFailed("%s", withSandboxHint("browser exited during startup: "+strings.TrimSpace(tail.String())))
 	case <-time.After(30 * time.Second):
 		return "", startFailed("browser did not report a DevTools URL in 30000 ms")
 	}

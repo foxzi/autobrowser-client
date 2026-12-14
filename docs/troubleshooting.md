@@ -191,6 +191,7 @@ The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)
 4. Loop on cloakbrowser: `AUTOBROWSER_FINGERPRINT_PLATFORM=linux`, or run in Docker.
 5. Still blocked: switch the engine, then the exit IP.
 6. Proxy: check its type with curl, check which relay started in the log, verify the exit IP.
+7. `No usable sandbox!` at launch: `AUTOBROWSER_BROWSER_SANDBOX=false` (section 11).
 
 ### 10. clearcote / fingerprint-chromium: download errors
 
@@ -201,6 +202,22 @@ The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)
   hash differs from the release's `SHA256SUMS.txt`): usually a broken download or a proxy/captive portal
   returning a wrong file. Delete `~/.autobrowser/browsers/<engine>-<chromium version>/` if it exists, check the
   network and run `autobrowser install` again. Never bypass the check; if it keeps failing, treat the build as untrusted.
+
+### 11. No usable sandbox
+
+Symptom: the launch fails with `FATAL:...zygote_host_impl_linux.cc:128] No usable sandbox!` (clearcote: `The SUID sandbox helper binary was found, but is not configured correctly`), and the error ends with
+`Chromium has no usable sandbox: set browser.sandbox: false (AUTOBROWSER_BROWSER_SANDBOX=false) or run Docker with --security-opt seccomp=unconfined`.
+
+Cause: Chromium cannot create its sandbox. In Docker the default seccomp profile blocks what it needs; on a host,
+Ubuntu 23.10+ AppArmor restricts unprivileged user namespaces.
+
+Fix:
+
+- set `browser.sandbox: false` (`AUTOBROWSER_BROWSER_SANDBOX=false`); the shipped Docker image already does;
+- or keep the sandbox in Docker: `--security-opt seccomp=unconfined` (compose: `security_opt: [seccomp=unconfined]`) together with `AUTOBROWSER_BROWSER_SANDBOX=true`;
+- as root (uid 0) the sandbox is always disabled with a warning in the log, whatever `browser.sandbox` says.
+
+See `browser.sandbox` in [configuration.md](configuration.md).
 
 ## Русский
 
@@ -393,6 +410,7 @@ Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go
 4. Зацикливание на cloakbrowser: `AUTOBROWSER_FINGERPRINT_PLATFORM=linux` или запуск в Docker.
 5. Всё ещё блокирует: смените движок, затем внешний IP.
 6. Прокси: проверьте тип через curl, посмотрите в логе, какой relay запущен, проверьте внешний IP.
+7. `No usable sandbox!` при запуске: `AUTOBROWSER_BROWSER_SANDBOX=false` (раздел 11).
 
 ### 10. clearcote / fingerprint-chromium: ошибки загрузки
 
@@ -403,3 +421,19 @@ Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go
   зафиксированный хеш отличается от `SHA256SUMS.txt` релиза): обычно битая загрузка или прокси/captive-портал,
   подменивший файл. Удалите `~/.autobrowser/browsers/<движок>-<версия chromium>/`, если она есть, проверьте сеть
   и снова выполните `autobrowser install`. Проверку не обходите; если ошибка повторяется, считайте сборку недоверенной.
+
+### 11. No usable sandbox (нет песочницы)
+
+Симптом: запуск падает с `FATAL:...zygote_host_impl_linux.cc:128] No usable sandbox!` (у clearcote: `The SUID sandbox helper binary was found, but is not configured correctly`), а ошибка заканчивается строкой
+`Chromium has no usable sandbox: set browser.sandbox: false (AUTOBROWSER_BROWSER_SANDBOX=false) or run Docker with --security-opt seccomp=unconfined`.
+
+Причина: Chromium не может создать песочницу. В Docker профиль seccomp по умолчанию блокирует нужные ему вызовы; на хосте
+AppArmor в Ubuntu 23.10+ ограничивает непривилегированные user namespaces.
+
+Решение:
+
+- задайте `browser.sandbox: false` (`AUTOBROWSER_BROWSER_SANDBOX=false`); в поставляемом Docker-образе это уже сделано;
+- или сохраните песочницу в Docker: `--security-opt seccomp=unconfined` (compose: `security_opt: [seccomp=unconfined]`) вместе с `AUTOBROWSER_BROWSER_SANDBOX=true`;
+- под root (uid 0) песочница отключается всегда, с предупреждением в логе, независимо от `browser.sandbox`.
+
+См. `browser.sandbox` в [configuration.md](configuration.md).

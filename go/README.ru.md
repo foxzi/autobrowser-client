@@ -189,7 +189,8 @@ CGO_ENABLED=0 go build -ldflags="-s -w" -o go-cdp .
 (итоговый URL, заголовок, `navigator.webdriver`, UA, результат Cloudflare).
 
 Флаги запуска: стандартные флаги rod без `--enable-automation`, плюс
-`--no-sandbox --fingerprint=<случайное> --fingerprint-platform=<платформа>`.
+`--fingerprint=<случайное> --fingerprint-platform=<платформа>`. `--no-sandbox` добавляется по
+`browser.sandbox` (`AUTOBROWSER_BROWSER_SANDBOX`, по умолчанию `true`): один раз при `false`, всегда под root.
 
 ### Результаты (2026-11-22, headless, в Docker)
 

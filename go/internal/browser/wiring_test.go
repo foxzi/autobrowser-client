@@ -36,7 +36,10 @@ func TestBuildArgsOtherEngines(t *testing.T) {
 	for _, engine := range []string{"clearcote", "fingerprint-chromium"} {
 		args := BuildArgs(engine, []string{"--fingerprint-windows-font-metrics"}, true, "Europe/Berlin", "de-DE")
 		joined := strings.Join(args, " ")
-		for _, w := range []string{"--no-sandbox", "--fingerprint=", "--fingerprint-platform=", "--timezone=Europe/Berlin", "--accept-lang=de-DE"} {
+		if strings.Contains(joined, "--no-sandbox") {
+			t.Errorf("%s: unexpected --no-sandbox in %s", engine, joined)
+		}
+		for _, w := range []string{"--fingerprint=", "--fingerprint-platform=", "--timezone=Europe/Berlin", "--accept-lang=de-DE"} {
 			if !strings.Contains(joined, w) {
 				t.Errorf("%s: missing %s in %s", engine, w, joined)
 			}
@@ -67,7 +70,7 @@ func TestFingerprintPlatform(t *testing.T) {
 func startWith(t *testing.T, edit func(*config.Settings), opts Options) *Session {
 	t.Helper()
 	requireBrowser(t)
-	st, err := config.LoadSettings("", nil, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser"})
+	st, err := config.LoadSettings("", nil, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser", "AUTOBROWSER_BROWSER_SANDBOX": "false"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,7 +6,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH="/opt/venv/bin:${PATH}" \
     # Place patchright browsers in a shared, non-root location
     PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers \
-    AUTOBROWSER_SOCKS2HTTP_BIN=/usr/local/bin/socks2http
+    AUTOBROWSER_SOCKS2HTTP_BIN=/usr/local/bin/socks2http \
+    # Docker's default seccomp profile leaves Chromium no usable sandbox;
+    # set it to true when running with --security-opt seccomp=unconfined
+    AUTOBROWSER_BROWSER_SANDBOX=false
 
 # System deps + browser runtime libraries
 RUN apt-get update && apt-get install -y --no-install-recommends \

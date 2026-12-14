@@ -35,6 +35,7 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 - `clearcote` (Clearcote open build, a prerelease) and `fingerprint-chromium`: open Chromium builds downloaded and sha256-verified by `autobrowser install`, alternatives to cloakbrowser (newer CloakBrowser builds need a license key and limit sessions). Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 - All engines support every CLI command, API endpoint and MCP tool; switch with `AUTOBROWSER_BROWSER_ENGINE` or `browser.engine` in the config.
 - `fingerprintPlatform` / `AUTOBROWSER_FINGERPRINT_PLATFORM` picks the platform the cloakbrowser-family engines present.
+- `sandbox` / `AUTOBROWSER_BROWSER_SANDBOX` (default `true`) keeps the Chromium sandbox on; the Docker image sets it to `false`, and as root the sandbox is always off.
 
 ### Profiles and sessions
 - Named profiles keep cookies, localStorage and session data between runs.

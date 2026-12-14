@@ -64,6 +64,18 @@ func TestEnvBoolParsing(t *testing.T) {
 	}
 }
 
+func TestSandbox(t *testing.T) {
+	if s := load(t, "", nil, nil); !s.Browser.Sandbox {
+		t.Fatal("sandbox must default to true")
+	}
+	if s := load(t, "", nil, map[string]string{"AUTOBROWSER_BROWSER_SANDBOX": "false"}); s.Browser.Sandbox {
+		t.Fatal("env false not applied")
+	}
+	if s := load(t, "", map[string]any{"browser": map[string]any{"sandbox": false}}, nil); s.Browser.Sandbox {
+		t.Fatal("config false not applied")
+	}
+}
+
 func TestEnvInvalidInt(t *testing.T) {
 	if _, err := LoadSettings("", nil, map[string]string{"AUTOBROWSER_API_PORT": "abc"}); err == nil {
 		t.Fatal("expected error")
@@ -214,6 +226,7 @@ func TestSafeDumpDefaults(t *testing.T) {
     "headless": true,
     "engine": "patchright",
     "geoip": false,
+    "sandbox": true,
     "launchArgs": [],
     "viewport": {
       "width": 1280,

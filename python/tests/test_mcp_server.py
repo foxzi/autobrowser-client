@@ -23,7 +23,7 @@ async def test_mcp_browser_flow() -> None:
     params = StdioServerParameters(
         command=sys.executable,
         args=["-m", "autobrowser_client.main", "mcp", "--headless"],
-        env={**os.environ, "AUTOBROWSER_LOG_LEVEL": "WARNING"},
+        env={**os.environ, "AUTOBROWSER_LOG_LEVEL": "WARNING", "AUTOBROWSER_BROWSER_SANDBOX": "false"},
     )
     async with (
         stdio_client(params) as (read, write),
@@ -124,7 +124,7 @@ async def test_mcp_run_script(tmp_path) -> None:
     params = StdioServerParameters(
         command=sys.executable,
         args=["-m", "autobrowser_client.main", "mcp", "--headless"],
-        env={**os.environ, "AUTOBROWSER_LOG_LEVEL": "WARNING"},
+        env={**os.environ, "AUTOBROWSER_LOG_LEVEL": "WARNING", "AUTOBROWSER_BROWSER_SANDBOX": "false"},
         cwd=tmp_path,
     )
     (tmp_path / "s.yaml").write_text(

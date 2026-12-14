@@ -17,7 +17,7 @@ const agentPage = "data:text/html;charset=utf-8,<title>T</title>" +
 func startManager(t *testing.T) (*Manager, *Session) {
 	t.Helper()
 	requireBrowser(t)
-	st, err := config.LoadSettings("", nil, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser"})
+	st, err := config.LoadSettings("", nil, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser", "AUTOBROWSER_BROWSER_SANDBOX": "false"})
 	if err != nil {
 		t.Fatal(err)
 	}

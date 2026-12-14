@@ -24,6 +24,7 @@ type BrowserSettings struct {
 	ExecutablePath      *string
 	FingerprintPlatform *string
 	Geoip               bool
+	Sandbox             bool
 	LaunchArgs          []string
 	UserAgent           *string
 	Viewport            ViewportSettings
@@ -118,13 +119,14 @@ func newSettings(root map[string]any) (*Settings, error) {
 	s := &Settings{}
 	d.extra(nil, root, "browser", "profiles", "api", "timeouts", "proxy", "logging", "output")
 
-	b := d.obj(nil, root, "browser", "headless", "engine", "executablePath", "fingerprintPlatform", "geoip", "launchArgs", "userAgent", "viewport")
+	b := d.obj(nil, root, "browser", "headless", "engine", "executablePath", "fingerprintPlatform", "geoip", "sandbox", "launchArgs", "userAgent", "viewport")
 	bl := []string{"browser"}
 	s.Browser.Headless = d.boolean(bl, b, "headless", true)
 	s.Browser.Engine = d.literal(bl, b, "engine", "patchright", "patchright", "cloakbrowser", "clearcote", "fingerprint-chromium")
 	s.Browser.ExecutablePath = d.optStr(bl, b, "executablePath")
 	s.Browser.FingerprintPlatform = d.optLiteral(bl, b, "fingerprintPlatform", "windows", "linux", "macos")
 	s.Browser.Geoip = d.boolean(bl, b, "geoip", false)
+	s.Browser.Sandbox = d.boolean(bl, b, "sandbox", true)
 	s.Browser.LaunchArgs = d.strList(bl, b, "launchArgs")
 	s.Browser.UserAgent = d.optStr(bl, b, "userAgent")
 	vp := d.obj(bl, b, "viewport", "width", "height")
@@ -193,6 +195,7 @@ func (s *Settings) SafeDump() *omap.Map {
 	put(browser, "executablePath", s.Browser.ExecutablePath)
 	put(browser, "fingerprintPlatform", s.Browser.FingerprintPlatform)
 	browser.Set("geoip", s.Browser.Geoip)
+	browser.Set("sandbox", s.Browser.Sandbox)
 	args := make([]any, len(s.Browser.LaunchArgs))
 	for i, a := range s.Browser.LaunchArgs {
 		args[i] = a
@@ -360,6 +363,7 @@ var envMappings = []envMapping{
 	{"AUTOBROWSER_BROWSER_EXECUTABLE_PATH", []string{"browser", "executablePath"}, "str"},
 	{"AUTOBROWSER_FINGERPRINT_PLATFORM", []string{"browser", "fingerprintPlatform"}, "str"},
 	{"AUTOBROWSER_GEOIP", []string{"browser", "geoip"}, "bool"},
+	{"AUTOBROWSER_BROWSER_SANDBOX", []string{"browser", "sandbox"}, "bool"},
 	{"AUTOBROWSER_USER_AGENT", []string{"browser", "userAgent"}, "str"},
 	{"AUTOBROWSER_VIEWPORT_WIDTH", []string{"browser", "viewport", "width"}, "int"},
 	{"AUTOBROWSER_VIEWPORT_HEIGHT", []string{"browser", "viewport", "height"}, "int"},

@@ -20,7 +20,7 @@ func newServer(t *testing.T, overrides map[string]any) (*Server, *config.Setting
 		overrides = map[string]any{}
 	}
 	overrides["profiles"] = map[string]any{"dir": filepath.Join(t.TempDir(), "profiles")}
-	st, err := config.LoadSettings("", overrides, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser"})
+	st, err := config.LoadSettings("", overrides, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser", "AUTOBROWSER_BROWSER_SANDBOX": "false"})
 	if err != nil {
 		t.Fatal(err)
 	}

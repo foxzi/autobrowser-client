@@ -11,6 +11,11 @@ services:
     environment:
       - AUTOBROWSER_PROFILE_DIR=/data/profiles
       - AUTOBROWSER_LOG_LEVEL=INFO
+      # The image runs Chromium with --no-sandbox (AUTOBROWSER_BROWSER_SANDBOX=false).
+      # To keep the Chromium sandbox on, uncomment the lines below:
+      # - AUTOBROWSER_BROWSER_SANDBOX=true
+    # security_opt:
+    #   - seccomp=unconfined
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://127.0.0.1:8080/health"]
       interval: 30s

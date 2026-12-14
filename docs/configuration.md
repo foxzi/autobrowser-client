@@ -47,6 +47,7 @@ browser:
   executablePath: ''   # clearcote / fingerprint-chromium only: local binary, skips the download
   fingerprintPlatform: linux   # cloakbrowser/clearcote/fingerprint-chromium: windows | linux | macos
   geoip: false
+  sandbox: true
   launchArgs: []
   userAgent: Mozilla/5.0
   viewport:
@@ -98,6 +99,7 @@ AUTOBROWSER_BROWSER_ENGINE=patchright
 AUTOBROWSER_BROWSER_EXECUTABLE_PATH=
 AUTOBROWSER_FINGERPRINT_PLATFORM=linux
 AUTOBROWSER_GEOIP=false
+AUTOBROWSER_BROWSER_SANDBOX=true
 AUTOBROWSER_USER_AGENT=Mozilla/5.0
 AUTOBROWSER_VIEWPORT_WIDTH=1280
 AUTOBROWSER_VIEWPORT_HEIGHT=720
@@ -181,6 +183,8 @@ The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)
 
 `browser.geoip` (env `AUTOBROWSER_GEOIP`, default `false`) sets the browser timezone and language from the exit IP: through the proxy when one is configured, otherwise the machine's own public IP. Without it the browser keeps the host timezone, which may not match the proxy country (for example `Europe/Moscow` with a Finnish IP), and anti-bot systems can treat that as a sign of spoofing. It works with all engines: cloakbrowser gets the `--fingerprint-timezone`/`--lang` flags, clearcote and fingerprint-chromium get `--timezone=<tz>` and `--accept-lang=<locale>` (they ignore cloakbrowser's `--fingerprint-timezone`/`--fingerprint-locale`), patchright gets the context `timezone_id`/`locale`. The language follows the country, so sites switch their UI language too (a Finnish IP gives `fi-FI`). In Python the lookup uses cloakbrowser's GeoIP module for all engines: it needs `pip install 'cloakbrowser[geoip]'` (included in the `cloak` extra, the Docker image and the binaries), finds the exit IP through public echo services (api.ipify.org, checkip.amazonaws.com, ifconfig.me) and on first use downloads the GeoLite2-City database (~70 MB) to `~/.cloakbrowser/geoip/`. If the lookup fails, the session does not start.
 
+`browser.sandbox` (env `AUTOBROWSER_BROWSER_SANDBOX`, default `true`) keeps the Chromium sandbox on. With `false`, `--no-sandbox` is added exactly once. When the process runs as root (uid 0, Linux/macOS), `--no-sandbox` is always added and a warning is logged once, because Chromium refuses to start sandboxed as root. It applies to all engines (patchright, cloakbrowser, clearcote, fingerprint-chromium). `launchArgs` are passed as they are, so a `--no-sandbox` you put there stays. For the "No usable sandbox" launch error see [troubleshooting.md](troubleshooting.md#11-no-usable-sandbox).
+
 ### Headless user agent (patchright)
 
 Headless Chrome sends `HeadlessChrome/<version>` in the User-Agent, and Cloudflare often answers it with a plain 403 before any challenge. When patchright runs headless and `userAgent` is not set, the session detects the real browser UA (a short extra headless launch on start) and uses it with `HeadlessChrome` replaced by `Chrome`. An explicit `userAgent` disables this.
@@ -238,6 +242,11 @@ When running in Docker:
 - profile storage should be mounted as a volume;
 - API host and port should be configurable;
 - the default container base is `Ubuntu 24.04`.
+- Docker's default seccomp profile leaves Chromium no usable sandbox, so the image sets `AUTOBROWSER_BROWSER_SANDBOX=false`. To keep the sandbox, relax seccomp and enable it back (compose: `security_opt: [seccomp=unconfined]`):
+
+```bash
+docker run --rm --security-opt seccomp=unconfined -e AUTOBROWSER_BROWSER_SANDBOX=true autobrowser-client:dev ...
+```
 
 #### Browser engines in Docker
 
@@ -313,6 +322,7 @@ browser:
   executablePath: ''   # только clearcote / fingerprint-chromium: локальный бинарник, пропускает загрузку
   fingerprintPlatform: linux   # cloakbrowser/clearcote/fingerprint-chromium: windows | linux | macos
   geoip: false
+  sandbox: true
   launchArgs: []
   userAgent: Mozilla/5.0
   viewport:
@@ -364,6 +374,7 @@ AUTOBROWSER_BROWSER_ENGINE=patchright
 AUTOBROWSER_BROWSER_EXECUTABLE_PATH=
 AUTOBROWSER_FINGERPRINT_PLATFORM=linux
 AUTOBROWSER_GEOIP=false
+AUTOBROWSER_BROWSER_SANDBOX=true
 AUTOBROWSER_USER_AGENT=Mozilla/5.0
 AUTOBROWSER_VIEWPORT_WIDTH=1280
 AUTOBROWSER_VIEWPORT_HEIGHT=720
@@ -447,6 +458,8 @@ Go-бинарь (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/REA
 
 `browser.geoip` (env `AUTOBROWSER_GEOIP`, по умолчанию `false`) задаёт часовой пояс и язык браузера по выходному IP: через прокси, если он настроен, иначе по собственному публичному IP машины. Без этой настройки у браузера остаётся часовой пояс хоста, который может не совпадать со страной прокси (например, `Europe/Moscow` при финском IP), и антибот-системы могут принять это за признак подмены. Работает со всеми движками: cloakbrowser получает флаги `--fingerprint-timezone`/`--lang`, clearcote и fingerprint-chromium получают `--timezone=<tz>` и `--accept-lang=<locale>` (флаги `--fingerprint-timezone`/`--fingerprint-locale` cloakbrowser они игнорируют), patchright получает `timezone_id`/`locale` контекста. Язык берётся по стране, поэтому сайты тоже переключают язык интерфейса (финский IP даёт `fi-FI`). В Python определение идёт через модуль GeoIP из cloakbrowser для всех движков: нужен `pip install 'cloakbrowser[geoip]'` (входит в extra `cloak`, Docker-образ и бинарники), выходной IP узнаётся через публичные сервисы (api.ipify.org, checkip.amazonaws.com, ifconfig.me), а при первом использовании скачивается база GeoLite2-City (~70 МБ) в `~/.cloakbrowser/geoip/`. Если определить не удалось, сессия не запускается.
 
+`browser.sandbox` (env `AUTOBROWSER_BROWSER_SANDBOX`, по умолчанию `true`) оставляет песочницу Chromium включённой. При `false` флаг `--no-sandbox` добавляется ровно один раз. Если процесс запущен от root (uid 0, Linux/macOS), `--no-sandbox` добавляется всегда, а предупреждение пишется в лог один раз: Chromium не стартует с песочницей под root. Работает со всеми движками (patchright, cloakbrowser, clearcote, fingerprint-chromium). `launchArgs` передаются как есть, поэтому указанный там `--no-sandbox` остаётся. Про ошибку запуска «No usable sandbox» см. [troubleshooting.md](troubleshooting.md#11-no-usable-sandbox-нет-песочницы).
+
 ### User-Agent в режиме без окна (patchright)
 
 Chrome без окна отправляет в User-Agent `HeadlessChrome/<версия>`, и Cloudflare часто сразу отвечает на это обычным 403, без challenge. Если patchright запущен без окна и `userAgent` не задан, сессия определяет реальный UA браузера (короткий дополнительный запуск при старте) и использует его, заменив `HeadlessChrome` на `Chrome`. Явный `userAgent` отключает эту замену.
@@ -504,6 +517,11 @@ session:
 - хранилище профилей должно подключаться как volume;
 - host и port API должны настраиваться;
 - базовый образ контейнера по умолчанию - `Ubuntu 24.04`.
+- Профиль seccomp Docker по умолчанию не оставляет Chromium рабочей песочницы, поэтому образ задаёт `AUTOBROWSER_BROWSER_SANDBOX=false`. Чтобы сохранить песочницу, ослабьте seccomp и включите её обратно (compose: `security_opt: [seccomp=unconfined]`):
+
+```bash
+docker run --rm --security-opt seccomp=unconfined -e AUTOBROWSER_BROWSER_SANDBOX=true autobrowser-client:dev ...
+```
 
 #### Движки браузера в Docker
 

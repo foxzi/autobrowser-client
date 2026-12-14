@@ -189,7 +189,8 @@ Each site produces `<name>.png` (full page), `<name>.html`, `<name>.json`
 (final URL, title, `navigator.webdriver`, UA, Cloudflare result).
 
 Launch flags: rod defaults minus `--enable-automation`, plus
-`--no-sandbox --fingerprint=<rand> --fingerprint-platform=<platform>`.
+`--fingerprint=<rand> --fingerprint-platform=<platform>`. `--no-sandbox` is added according to
+`browser.sandbox` (`AUTOBROWSER_BROWSER_SANDBOX`, default `true`): once when it is `false`, always when running as root.
 
 ### Results (2026-11-22, headless, inside Docker)
 
