@@ -18,6 +18,7 @@ from patchright.sync_api import sync_playwright, Playwright, Browser, BrowserCon
 
 from autobrowser_client.config import Settings
 from autobrowser_client.errors import BrowserStartError, PageNotFoundError, SessionNotFoundError
+from autobrowser_client.browser import binaries
 from autobrowser_client.fingerprint.config import (
     FingerprintConfig, Platform, load_fingerprint, merge_fingerprint,
 )
@@ -292,28 +293,35 @@ class BrowserSession:
             platform_info = _detect_platform_from_ua(ua) if ua else None
             is_mobile_ua = platform_info["mobile"] if platform_info else False
 
-            if self.settings.browser.engine == "cloakbrowser":
-                try:
-                    from cloakbrowser.download import ensure_binary as _cb_ensure_binary
-                    from cloakbrowser.browser import build_args as _cb_build_args
-                    from cloakbrowser.config import IGNORE_DEFAULT_ARGS as _CB_IGNORE_DEFAULT_ARGS
-                except ImportError as exc:
-                    raise BrowserStartError(
-                        "cloakbrowser engine requested but 'cloakbrowser' package is not installed. "
-                        "Install with: pip install cloakbrowser"
-                    ) from exc
-
-                binary_path = _cb_ensure_binary()
+            engine = self.settings.browser.engine
+            if engine != "patchright":
                 fp_platform = self.settings.browser.fingerprint_platform
                 if fp_platform:
                     launch_args.append(f"--fingerprint-platform={fp_platform}")
-                chrome_args = _cb_build_args(
-                    stealth_args=True,
-                    extra_args=launch_args,
-                    headless=is_headless,
-                    timezone=geo_tz,
-                    locale=geo_locale,
-                )
+                if engine == "cloakbrowser":
+                    try:
+                        from cloakbrowser.download import ensure_binary as _cb_ensure_binary
+                        from cloakbrowser.browser import build_args as _cb_build_args
+                        from cloakbrowser.config import IGNORE_DEFAULT_ARGS as ignore_default_args
+                    except ImportError as exc:
+                        raise BrowserStartError(
+                            "cloakbrowser engine requested but 'cloakbrowser' package is not installed. "
+                            "Install with: pip install cloakbrowser"
+                        ) from exc
+
+                    binary_path = _cb_ensure_binary()
+                    chrome_args = _cb_build_args(
+                        stealth_args=True,
+                        extra_args=launch_args,
+                        headless=is_headless,
+                        timezone=geo_tz,
+                        locale=geo_locale,
+                    )
+                else:
+                    # clearcote / fingerprint-chromium: pinned builds, --timezone/--accept-lang
+                    binary_path = binaries.ensure_binary(engine, self.settings.browser.executable_path)
+                    chrome_args = binaries.build_args(launch_args, is_headless, geo_tz, geo_locale)
+                    ignore_default_args = binaries.IGNORE_DEFAULT_ARGS
 
                 if profile:
                     profile_dir = Path(self.settings.profiles.dir) / profile
@@ -332,7 +340,7 @@ class BrowserSession:
                         "executable_path": binary_path,
                         "headless": is_headless,
                         "args": chrome_args,
-                        "ignore_default_args": _CB_IGNORE_DEFAULT_ARGS,
+                        "ignore_default_args": ignore_default_args,
                         "viewport": vp,
                     }
                     if ua:
@@ -352,7 +360,7 @@ class BrowserSession:
                         "executable_path": binary_path,
                         "headless": is_headless,
                         "args": chrome_args,
-                        "ignore_default_args": _CB_IGNORE_DEFAULT_ARGS,
+                        "ignore_default_args": ignore_default_args,
                     }
                     if proxy_server:
                         launch_kwargs["proxy"] = proxy_server

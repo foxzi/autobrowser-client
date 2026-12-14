@@ -23,8 +23,11 @@ class BrowserSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     headless: bool = True
-    engine: Literal["patchright", "cloakbrowser"] = "patchright"
-    # cloakbrowser only: OS fingerprint (--fingerprint-platform); None keeps cloakbrowser default
+    engine: Literal["patchright", "cloakbrowser", "clearcote", "fingerprint-chromium"] = "patchright"
+    # clearcote / fingerprint-chromium: use this browser binary instead of the pinned download
+    executable_path: str | None = Field(default=None, alias="executablePath")
+    # cloakbrowser, clearcote, fingerprint-chromium: OS fingerprint (--fingerprint-platform);
+    # None keeps the default (windows, macos on macOS)
     fingerprint_platform: Literal["windows", "linux", "macos"] | None = Field(
         default=None, alias="fingerprintPlatform"
     )
@@ -162,6 +165,7 @@ def _env_overrides(env: dict[str, str]) -> dict[str, Any]:
     mappings: list[tuple[str, tuple[str, ...], str]] = [
         ("AUTOBROWSER_HEADLESS", ("browser", "headless"), "bool"),
         ("AUTOBROWSER_BROWSER_ENGINE", ("browser", "engine"), "str"),
+        ("AUTOBROWSER_BROWSER_EXECUTABLE_PATH", ("browser", "executablePath"), "str"),
         ("AUTOBROWSER_FINGERPRINT_PLATFORM", ("browser", "fingerprintPlatform"), "str"),
         ("AUTOBROWSER_GEOIP", ("browser", "geoip"), "bool"),
         ("AUTOBROWSER_USER_AGENT", ("browser", "userAgent"), "str"),
