@@ -171,10 +171,10 @@ DOM access (`document.title`, `querySelector`) works in both modes.
 
 ### 8. Go binary
 
-The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) runs cloakbrowser, clearcote and fingerprint-chromium (not patchright).
+The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) runs clearcote, fingerprint-chromium and cloakbrowser (not patchright).
 
 - `CONFIG_ERROR "Go version does not support browser.engine=patchright; ..."`: set
-  `AUTOBROWSER_BROWSER_ENGINE` to `cloakbrowser`, `clearcote` or `fingerprint-chromium` (or `browser.engine` in the config).
+  `AUTOBROWSER_BROWSER_ENGINE` to `clearcote`, `fingerprint-chromium` or `cloakbrowser` (or `browser.engine` in the config).
   Sections 2 and 7 (patchright) do not apply; sections 3, 4 and 6 do.
 - The cloakbrowser browser is downloaded to `~/.cloakbrowser` (`CLOAKBROWSER_CACHE_DIR`) on first launch or by
   `autobrowser install`; `CLOAKBROWSER_BINARY_PATH` points to an existing binary. clearcote and
@@ -344,7 +344,7 @@ AUTOBROWSER_BROWSER_ENGINE=cloakbrowser AUTOBROWSER_FINGERPRINT_PLATFORM=linux \
 | Нужен отпечаток конкретной ОС (Windows / macOS) | cloakbrowser с `fingerprintPlatform`, лучше в Docker |
 | Нужен конкретный UA (мобильный, другая ОС) | patchright с `userAgent`; для не-Linux UA подмена платформы включается автоматически (см. `docs/configuration.md`) |
 
-`clearcote` и `fingerprint-chromium` - альтернативы cloakbrowser (новые сборки CloakBrowser требуют лицензионный ключ и ограничивают сессии); см. [configuration.md](configuration.md#движки-браузера).
+`clearcote` (рекомендуется) и `fingerprint-chromium` заменяют cloakbrowser в новых установках: начиная с cloakbrowser 0.8.1 его скачивание требует лицензионный ключ (раздел 12). Строки выше измерены с cloakbrowser; см. [configuration.md](configuration.md#движки-браузера).
 
 Ни один движок не проходит все случаи каждый раз. В тестах на двух сайтах с Cloudflare patchright после исправления UA прошёл все прогоны, а cloakbrowser через один из прокси однажды упал по таймауту после 5 кликов. Если один движок стабильно не проходит, попробуйте другой.
 
@@ -405,10 +405,10 @@ page.evaluate("() => typeof window._cf_chl_opt", isolated_context=False)
 
 ### 8. Go-бинарник
 
-Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) работает с cloakbrowser, clearcote и fingerprint-chromium (не с patchright).
+Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) работает с clearcote, fingerprint-chromium и cloakbrowser (не с patchright).
 
 - `CONFIG_ERROR "Go version does not support browser.engine=patchright; ..."`: задайте
-  `AUTOBROWSER_BROWSER_ENGINE` равным `cloakbrowser`, `clearcote` или `fingerprint-chromium` (или `browser.engine` в конфиге).
+  `AUTOBROWSER_BROWSER_ENGINE` равным `clearcote`, `fingerprint-chromium` или `cloakbrowser` (или `browser.engine` в конфиге).
   Разделы 2 и 7 (patchright) к нему не относятся, разделы 3, 4 и 6 - относятся.
 - Браузер cloakbrowser скачивается в `~/.cloakbrowser` (`CLOAKBROWSER_CACHE_DIR`) при первом запуске или командой
   `autobrowser install`; `CLOAKBROWSER_BINARY_PATH` указывает на уже имеющийся бинарник. clearcote и

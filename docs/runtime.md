@@ -2,7 +2,7 @@
 
 ## English
 
-The Go binary (see [go/README.md](../go/README.md)) implements the same profiles, proxy relay, platform and fingerprint spoofing with the `cloakbrowser`, `clearcote` and `fingerprint-chromium` engines (not patchright); small differences are listed in [Known differences](../go/README.md#known-differences).
+The Go binary (see [go/README.md](../go/README.md)) implements the same profiles, proxy relay, platform and fingerprint spoofing with the `clearcote`, `fingerprint-chromium` and `cloakbrowser` engines (not patchright); small differences are listed in [Known differences](../go/README.md#known-differences).
 
 ### Profiles
 
@@ -322,7 +322,7 @@ Environment variable: `AUTOBROWSER_SESSION_IDLE_MS`
 
 ## Русский
 
-Go-бинарь (см. [go/README.ru.md](../go/README.ru.md)) реализует те же профили, прокси-relay, подмену платформы и отпечатка, но только с движками `cloakbrowser`, `clearcote` и `fingerprint-chromium` (не patchright); небольшие отличия перечислены в разделе [Известные отличия](../go/README.ru.md#известные-отличия).
+Go-бинарь (см. [go/README.ru.md](../go/README.ru.md)) реализует те же профили, прокси-relay, подмену платформы и отпечатка, но только с движками `clearcote`, `fingerprint-chromium` и `cloakbrowser` (не patchright); небольшие отличия перечислены в разделе [Известные отличия](../go/README.ru.md#известные-отличия).
 
 ### Профили
 

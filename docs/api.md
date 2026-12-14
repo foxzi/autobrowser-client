@@ -245,7 +245,7 @@ Without a locator it waits for the page load state `waitUntil`: `load` (default)
 
 #### Start browser session
 
-Note: the browser engine (`patchright`, `cloakbrowser`, `clearcote` or `fingerprint-chromium`) is a process-wide setting configured via config file or `AUTOBROWSER_BROWSER_ENGINE` env var. It is not a per-session or per-request parameter.
+Note: the browser engine (`patchright`, `clearcote`, `fingerprint-chromium` or `cloakbrowser`) is a process-wide setting configured via config file or `AUTOBROWSER_BROWSER_ENGINE` env var. It is not a per-session or per-request parameter.
 
 ```json
 {
@@ -596,7 +596,7 @@ Authorization: Bearer <token>
 
 #### Запуск браузерной сессии
 
-Примечание: движок браузера (`patchright`, `cloakbrowser`, `clearcote` или `fingerprint-chromium`) — это настройка уровня процесса, задаётся через конфиг-файл или переменную окружения `AUTOBROWSER_BROWSER_ENGINE`. Изменить его на уровне сессии или API-запроса нельзя.
+Примечание: движок браузера (`patchright`, `clearcote`, `fingerprint-chromium` или `cloakbrowser`) — это настройка уровня процесса, задаётся через конфиг-файл или переменную окружения `AUTOBROWSER_BROWSER_ENGINE`. Изменить его на уровне сессии или API-запроса нельзя.
 
 ```json
 {
