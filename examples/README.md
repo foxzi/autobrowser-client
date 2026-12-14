@@ -84,6 +84,12 @@ Pass an env var to a single run:
 AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser run-script --file examples/cloakbrowser.yaml
 ```
 
+Since cloakbrowser 0.8.1 its browser download needs a license key. The same scenario runs with clearcote (output names stay):
+
+```bash
+AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser run-script --file examples/cloakbrowser.yaml
+```
+
 Or via Docker:
 
 ```bash
@@ -208,6 +214,12 @@ AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser-go-linux-amd64 run-script --
 
 ```bash
 AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser run-script --file examples/cloakbrowser.yaml
+```
+
+Начиная с cloakbrowser 0.8.1 его скачивание требует лицензионный ключ. Тот же сценарий запускается с clearcote (имена выходных файлов те же):
+
+```bash
+AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser run-script --file examples/cloakbrowser.yaml
 ```
 
 Или через Docker:
