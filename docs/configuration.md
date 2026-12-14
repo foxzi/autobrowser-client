@@ -266,6 +266,9 @@ Switch engines at runtime — no rebuild needed:
 # use cloakbrowser
 docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser-client:dev ...
 
+# use clearcote (downloaded on first launch)
+docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-client:dev ...
+
 # use patchright (default)
 docker run --rm autobrowser-client:dev ...
 ```
@@ -541,6 +544,9 @@ Relay `socks2http` также предустановлен по пути `/usr/l
 ```bash
 # использовать cloakbrowser
 docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser-client:dev ...
+
+# использовать clearcote (скачивается при первом запуске)
+docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-client:dev ...
 
 # использовать patchright (по умолчанию)
 docker run --rm autobrowser-client:dev ...

@@ -63,17 +63,17 @@ Build the image first if needed:
 docker compose -f python/compose.yaml build
 ```
 
-The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) runs the same scenarios, cloakbrowser engine only:
+The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) runs the same scenarios, with the clearcote, fingerprint-chromium or cloakbrowser engine (not patchright):
 
 ```bash
-AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser-go-linux-amd64 run-script --file examples/simple.yaml
+AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-go-linux-amd64 run-script --file examples/simple.yaml
 ```
 
 ### Environment variables
 
 | Variable | Description | Example |
 |---|---|---|
-| `AUTOBROWSER_BROWSER_ENGINE` | Browser engine: `patchright` (default) or `cloakbrowser` | `patchright` |
+| `AUTOBROWSER_BROWSER_ENGINE` | Browser engine: `patchright` (default), `clearcote` (recommended), `fingerprint-chromium` or `cloakbrowser` | `patchright` |
 | `AUTOBROWSER_FINGERPRINT_PLATFORM` | cloakbrowser OS fingerprint: `windows` (default), `linux`, `macos` | `linux` |
 | `AUTOBROWSER_PROFILE_DIR` | Root directory for named profiles | `.profiles` |
 | `AUTOBROWSER_LOG_LEVEL` | Log verbosity: `DEBUG`, `INFO`, `WARNING`, `ERROR` | `INFO` |
@@ -195,17 +195,17 @@ docker compose -f python/compose.yaml run --rm \
 docker compose -f python/compose.yaml build
 ```
 
-Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) запускает те же сценарии, только с движком cloakbrowser:
+Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) запускает те же сценарии, с движком clearcote, fingerprint-chromium или cloakbrowser (не patchright):
 
 ```bash
-AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser-go-linux-amd64 run-script --file examples/simple.yaml
+AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-go-linux-amd64 run-script --file examples/simple.yaml
 ```
 
 ### Переменные окружения
 
 | Переменная | Описание | Пример значения |
 |---|---|---|
-| `AUTOBROWSER_BROWSER_ENGINE` | Движок браузера: `patchright` (по умолчанию) или `cloakbrowser` | `patchright` |
+| `AUTOBROWSER_BROWSER_ENGINE` | Движок браузера: `patchright` (по умолчанию), `clearcote` (рекомендуется), `fingerprint-chromium` или `cloakbrowser` | `patchright` |
 | `AUTOBROWSER_FINGERPRINT_PLATFORM` | ОС-отпечаток cloakbrowser: `windows` (по умолчанию), `linux`, `macos` | `linux` |
 | `AUTOBROWSER_PROFILE_DIR` | Корневая директория именованных профилей | `.profiles` |
 | `AUTOBROWSER_LOG_LEVEL` | Уровень логирования: `DEBUG`, `INFO`, `WARNING`, `ERROR` | `INFO` |
