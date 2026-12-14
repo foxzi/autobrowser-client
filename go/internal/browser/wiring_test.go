@@ -17,18 +17,35 @@ import (
 )
 
 func TestBuildArgsGeoAndFontMetrics(t *testing.T) {
-	args := BuildArgs([]string{"--lang=de", "--fingerprint-windows-font-metrics", "--enable-features=A"}, true, "Europe/Berlin", "de-DE")
+	args := BuildArgs("cloakbrowser", []string{"--lang=de", "--fingerprint-windows-font-metrics", "--enable-features=A"}, true, "Europe/Berlin", "de-DE")
 	joined := strings.Join(args, " ")
 	for _, w := range []string{"--fingerprint-timezone=Europe/Berlin", "--lang=de-DE", "--fingerprint-locale=de-DE", "--enable-features=A,MediaRouter"} {
 		if !strings.Contains(joined, w) {
 			t.Errorf("missing %s in %s", w, joined)
 		}
 	}
-	if strings.Contains(joined, "--lang=de ") || strings.Contains(BuildArgs(nil, true, "", "")[0], "timezone") {
+	if strings.Contains(joined, "--lang=de ") || strings.Contains(BuildArgs("cloakbrowser", nil, true, "", "")[0], "timezone") {
 		t.Errorf("unexpected args: %s", joined)
 	}
-	if got := strings.Join(BuildArgs([]string{"--fingerprint-windows-font-metrics"}, true, "", ""), " "); !strings.HasSuffix(got, "--enable-features=MediaRouter") {
+	if got := strings.Join(BuildArgs("cloakbrowser", []string{"--fingerprint-windows-font-metrics"}, true, "", ""), " "); !strings.HasSuffix(got, "--enable-features=MediaRouter") {
 		t.Errorf("font metrics alone: %s", got)
+	}
+}
+
+func TestBuildArgsOtherEngines(t *testing.T) {
+	for _, engine := range []string{"clearcote", "fingerprint-chromium"} {
+		args := BuildArgs(engine, []string{"--fingerprint-windows-font-metrics"}, true, "Europe/Berlin", "de-DE")
+		joined := strings.Join(args, " ")
+		for _, w := range []string{"--no-sandbox", "--fingerprint=", "--fingerprint-platform=", "--timezone=Europe/Berlin", "--accept-lang=de-DE"} {
+			if !strings.Contains(joined, w) {
+				t.Errorf("%s: missing %s in %s", engine, w, joined)
+			}
+		}
+		for _, bad := range []string{"MediaRouter", "--fingerprint-timezone", "--fingerprint-locale", "--lang="} {
+			if strings.Contains(joined, bad) {
+				t.Errorf("%s: unexpected %s in %s", engine, bad, joined)
+			}
+		}
 	}
 }
 

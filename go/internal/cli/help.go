@@ -38,12 +38,13 @@ var helpOption = option{"-h", "--help", "", "Show this message and exit."}
 
 const rootEnv = `Environment
 
-  AUTOBROWSER_BROWSER_ENGINE   cloakbrowser (the only engine in the Go version)
-  AUTOBROWSER_HEADLESS         true / false
-  AUTOBROWSER_PROFILE_DIR      directory of persistent profiles
-  AUTOBROWSER_PROXY_*          ENABLED, SCHEME, HOST, PORT, USERNAME, PASSWORD
-  AUTOBROWSER_LOG_LEVEL        DEBUG, INFO, WARNING, ERROR
-  AUTOBROWSER_NO_AUTO_UPDATE   1 turns off the binary self-update
+  AUTOBROWSER_BROWSER_ENGINE           cloakbrowser, clearcote, fingerprint-chromium (patchright is Python only)
+  AUTOBROWSER_BROWSER_EXECUTABLE_PATH  local clearcote / fingerprint-chromium binary
+  AUTOBROWSER_HEADLESS                 true / false
+  AUTOBROWSER_PROFILE_DIR              directory of persistent profiles
+  AUTOBROWSER_PROXY_*                  ENABLED, SCHEME, HOST, PORT, USERNAME, PASSWORD
+  AUTOBROWSER_LOG_LEVEL                DEBUG, INFO, WARNING, ERROR
+  AUTOBROWSER_NO_AUTO_UPDATE           1 turns off the binary self-update
 
 Docs: https://github.com/foxzi/autobrowser-client
 `

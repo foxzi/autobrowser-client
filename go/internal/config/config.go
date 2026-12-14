@@ -21,6 +21,7 @@ type ViewportSettings struct {
 type BrowserSettings struct {
 	Headless            bool
 	Engine              string
+	ExecutablePath      *string
 	FingerprintPlatform *string
 	Geoip               bool
 	LaunchArgs          []string
@@ -105,10 +106,9 @@ func (p ProxySettings) ProxyURL() string {
 // Validate checks what the Go build cannot run. It is called at launch time
 // (not by LoadSettings), so show-config works for any engine like in Python.
 func (s *Settings) Validate() error {
-	if s.Browser.Engine != "cloakbrowser" {
-		return apperr.Config(fmt.Sprintf(
-			"Go version supports only browser.engine=cloakbrowser (got %q); "+
-				"set AUTOBROWSER_BROWSER_ENGINE=cloakbrowser or browser.engine in the config", s.Browser.Engine))
+	if s.Browser.Engine == "patchright" {
+		return apperr.Config("Go version does not support browser.engine=patchright; " +
+			"set AUTOBROWSER_BROWSER_ENGINE to cloakbrowser, clearcote or fingerprint-chromium")
 	}
 	return nil
 }
@@ -118,10 +118,11 @@ func newSettings(root map[string]any) (*Settings, error) {
 	s := &Settings{}
 	d.extra(nil, root, "browser", "profiles", "api", "timeouts", "proxy", "logging", "output")
 
-	b := d.obj(nil, root, "browser", "headless", "engine", "fingerprintPlatform", "geoip", "launchArgs", "userAgent", "viewport")
+	b := d.obj(nil, root, "browser", "headless", "engine", "executablePath", "fingerprintPlatform", "geoip", "launchArgs", "userAgent", "viewport")
 	bl := []string{"browser"}
 	s.Browser.Headless = d.boolean(bl, b, "headless", true)
-	s.Browser.Engine = d.literal(bl, b, "engine", "patchright", "patchright", "cloakbrowser")
+	s.Browser.Engine = d.literal(bl, b, "engine", "patchright", "patchright", "cloakbrowser", "clearcote", "fingerprint-chromium")
+	s.Browser.ExecutablePath = d.optStr(bl, b, "executablePath")
 	s.Browser.FingerprintPlatform = d.optLiteral(bl, b, "fingerprintPlatform", "windows", "linux", "macos")
 	s.Browser.Geoip = d.boolean(bl, b, "geoip", false)
 	s.Browser.LaunchArgs = d.strList(bl, b, "launchArgs")
@@ -189,6 +190,7 @@ func (s *Settings) SafeDump() *omap.Map {
 		}
 	}
 	browser := omap.New("headless", s.Browser.Headless, "engine", s.Browser.Engine)
+	put(browser, "executablePath", s.Browser.ExecutablePath)
 	put(browser, "fingerprintPlatform", s.Browser.FingerprintPlatform)
 	browser.Set("geoip", s.Browser.Geoip)
 	args := make([]any, len(s.Browser.LaunchArgs))
@@ -355,6 +357,7 @@ type envMapping struct {
 var envMappings = []envMapping{
 	{"AUTOBROWSER_HEADLESS", []string{"browser", "headless"}, "bool"},
 	{"AUTOBROWSER_BROWSER_ENGINE", []string{"browser", "engine"}, "str"},
+	{"AUTOBROWSER_BROWSER_EXECUTABLE_PATH", []string{"browser", "executablePath"}, "str"},
 	{"AUTOBROWSER_FINGERPRINT_PLATFORM", []string{"browser", "fingerprintPlatform"}, "str"},
 	{"AUTOBROWSER_GEOIP", []string{"browser", "geoip"}, "bool"},
 	{"AUTOBROWSER_USER_AGENT", []string{"browser", "userAgent"}, "str"},

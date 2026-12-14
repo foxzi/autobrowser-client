@@ -99,7 +99,7 @@ AUTOBROWSER_BROWSER_ENGINE=cloakbrowser AUTOBROWSER_FINGERPRINT_PLATFORM=linux \
   autobrowser run-script --file examples/cloudflare.yaml
 ```
 
-Config: `browser.fingerprintPlatform: linux` (`windows`, `linux`, `macos`; cloakbrowser only). Do not force `userAgent` with cloakbrowser: a UA that disagrees with the fingerprint is an easy bot signal.
+Config: `browser.fingerprintPlatform: linux` (`windows`, `linux`, `macos`; ignored by patchright). Do not force `userAgent` with cloakbrowser: a UA that disagrees with the fingerprint is an easy bot signal.
 
 ### 5. Which engine to choose
 
@@ -110,7 +110,9 @@ Config: `browser.fingerprintPlatform: linux` (`windows`, `linux`, `macos`; cloak
 | Need a specific OS fingerprint (Windows / macOS) | cloakbrowser with `fingerprintPlatform`, preferably in Docker |
 | Need a specific UA (mobile, other OS) | patchright with `userAgent`; non-Linux UAs get platform spoofing automatically (see `docs/configuration.md`) |
 
-Neither engine passes every case every time. In tests on two Cloudflare sites, patchright passed all runs after the UA fix, while cloakbrowser through one proxy once failed with a timeout after 5 clicks. If one engine fails steadily, try the other.
+`clearcote` and `fingerprint-chromium` are alternatives to cloakbrowser (newer CloakBrowser builds need a license key and limit sessions); see [configuration.md](configuration.md#browser-engines).
+
+No engine passes every case every time. In tests on two Cloudflare sites, patchright passed all runs after the UA fix, while cloakbrowser through one proxy once failed with a timeout after 5 clicks. If one engine fails steadily, try the other.
 
 ### 6. SOCKS5 proxy and socks2http
 
@@ -169,13 +171,14 @@ DOM access (`document.title`, `querySelector`) works in both modes.
 
 ### 8. Go binary
 
-The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) runs only cloakbrowser.
+The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) runs cloakbrowser, clearcote and fingerprint-chromium (not patchright).
 
-- `CONFIG_ERROR "Go version supports only browser.engine=cloakbrowser (got \"patchright\")..."`: set
-  `AUTOBROWSER_BROWSER_ENGINE=cloakbrowser` or `browser.engine: cloakbrowser` in the config.
+- `CONFIG_ERROR "Go version does not support browser.engine=patchright; ..."`: set
+  `AUTOBROWSER_BROWSER_ENGINE` to `cloakbrowser`, `clearcote` or `fingerprint-chromium` (or `browser.engine` in the config).
   Sections 2 and 7 (patchright) do not apply; sections 3, 4 and 6 do.
-- The browser is downloaded to `~/.cloakbrowser` (`CLOAKBROWSER_CACHE_DIR`) on first launch or by
-  `autobrowser install`; `CLOAKBROWSER_BINARY_PATH` points to an existing binary.
+- The cloakbrowser browser is downloaded to `~/.cloakbrowser` (`CLOAKBROWSER_CACHE_DIR`) on first launch or by
+  `autobrowser install`; `CLOAKBROWSER_BINARY_PATH` points to an existing binary. clearcote and
+  fingerprint-chromium go to `~/.autobrowser/browsers/` (see section 10).
 - Without `socks2http` the Go binary uses its own built-in relay (same log line
   `Built-in proxy relay is ready`).
 - Other differences: [go/README.md](../go/README.md#known-differences).
@@ -188,6 +191,16 @@ The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)
 4. Loop on cloakbrowser: `AUTOBROWSER_FINGERPRINT_PLATFORM=linux`, or run in Docker.
 5. Still blocked: switch the engine, then the exit IP.
 6. Proxy: check its type with curl, check which relay started in the log, verify the exit IP.
+
+### 10. clearcote / fingerprint-chromium: download errors
+
+- `<engine> is not available for <os-arch>; set browser.executablePath to a local build`: there is no pinned
+  build for this platform (clearcote: linux x64/arm64, windows x64; fingerprint-chromium: linux x64, windows x64).
+  Build or download the browser yourself and set `browser.executablePath` (`AUTOBROWSER_BROWSER_EXECUTABLE_PATH`).
+- Checksum mismatch (the archive does not match the sha256 pinned in autobrowser, or for clearcote the pinned
+  hash differs from the release's `SHA256SUMS.txt`): usually a broken download or a proxy/captive portal
+  returning a wrong file. Delete `~/.autobrowser/browsers/<engine>-<chromium version>/` if it exists, check the
+  network and run `autobrowser install` again. Never bypass the check; if it keeps failing, treat the build as untrusted.
 
 ## Русский
 
@@ -288,7 +301,7 @@ AUTOBROWSER_BROWSER_ENGINE=cloakbrowser AUTOBROWSER_FINGERPRINT_PLATFORM=linux \
   autobrowser run-script --file examples/cloudflare.yaml
 ```
 
-В конфиге: `browser.fingerprintPlatform: linux` (`windows`, `linux`, `macos`; только cloakbrowser). Не задавайте `userAgent` для cloakbrowser: UA, не совпадающий с отпечатком, легко выдаёт бота.
+В конфиге: `browser.fingerprintPlatform: linux` (`windows`, `linux`, `macos`; patchright игнорирует). Не задавайте `userAgent` для cloakbrowser: UA, не совпадающий с отпечатком, легко выдаёт бота.
 
 ### 5. Какой движок выбрать
 
@@ -298,6 +311,8 @@ AUTOBROWSER_BROWSER_ENGINE=cloakbrowser AUTOBROWSER_FINGERPRINT_PLATFORM=linux \
 | patchright блокируется после проверки или зацикливается | cloakbrowser с `AUTOBROWSER_FINGERPRINT_PLATFORM=linux` на Linux-хосте |
 | Нужен отпечаток конкретной ОС (Windows / macOS) | cloakbrowser с `fingerprintPlatform`, лучше в Docker |
 | Нужен конкретный UA (мобильный, другая ОС) | patchright с `userAgent`; для не-Linux UA подмена платформы включается автоматически (см. `docs/configuration.md`) |
+
+`clearcote` и `fingerprint-chromium` - альтернативы cloakbrowser (новые сборки CloakBrowser требуют лицензионный ключ и ограничивают сессии); см. [configuration.md](configuration.md#движки-браузера).
 
 Ни один движок не проходит все случаи каждый раз. В тестах на двух сайтах с Cloudflare patchright после исправления UA прошёл все прогоны, а cloakbrowser через один из прокси однажды упал по таймауту после 5 кликов. Если один движок стабильно не проходит, попробуйте другой.
 
@@ -358,13 +373,14 @@ page.evaluate("() => typeof window._cf_chl_opt", isolated_context=False)
 
 ### 8. Go-бинарник
 
-Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) работает только с cloakbrowser.
+Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) работает с cloakbrowser, clearcote и fingerprint-chromium (не с patchright).
 
-- `CONFIG_ERROR "Go version supports only browser.engine=cloakbrowser (got \"patchright\")..."`: задайте
-  `AUTOBROWSER_BROWSER_ENGINE=cloakbrowser` или `browser.engine: cloakbrowser` в конфиге.
+- `CONFIG_ERROR "Go version does not support browser.engine=patchright; ..."`: задайте
+  `AUTOBROWSER_BROWSER_ENGINE` равным `cloakbrowser`, `clearcote` или `fingerprint-chromium` (или `browser.engine` в конфиге).
   Разделы 2 и 7 (patchright) к нему не относятся, разделы 3, 4 и 6 - относятся.
-- Браузер скачивается в `~/.cloakbrowser` (`CLOAKBROWSER_CACHE_DIR`) при первом запуске или командой
-  `autobrowser install`; `CLOAKBROWSER_BINARY_PATH` указывает на уже имеющийся бинарник.
+- Браузер cloakbrowser скачивается в `~/.cloakbrowser` (`CLOAKBROWSER_CACHE_DIR`) при первом запуске или командой
+  `autobrowser install`; `CLOAKBROWSER_BINARY_PATH` указывает на уже имеющийся бинарник. clearcote и
+  fingerprint-chromium скачиваются в `~/.autobrowser/browsers/` (см. раздел 10).
 - Без `socks2http` Go-бинарник использует свой встроенный relay (та же строка в логе
   `Built-in proxy relay is ready`).
 - Остальные отличия: [go/README.ru.md](../go/README.ru.md#известные-отличия).
@@ -377,3 +393,13 @@ Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go
 4. Зацикливание на cloakbrowser: `AUTOBROWSER_FINGERPRINT_PLATFORM=linux` или запуск в Docker.
 5. Всё ещё блокирует: смените движок, затем внешний IP.
 6. Прокси: проверьте тип через curl, посмотрите в логе, какой relay запущен, проверьте внешний IP.
+
+### 10. clearcote / fingerprint-chromium: ошибки загрузки
+
+- `<engine> is not available for <os-arch>; set browser.executablePath to a local build`: для этой платформы нет
+  зафиксированной сборки (clearcote: linux x64/arm64, windows x64; fingerprint-chromium: linux x64, windows x64).
+  Соберите или скачайте браузер сами и задайте `browser.executablePath` (`AUTOBROWSER_BROWSER_EXECUTABLE_PATH`).
+- Несовпадение контрольной суммы (архив не совпадает с sha256, зафиксированным в autobrowser, или для clearcote
+  зафиксированный хеш отличается от `SHA256SUMS.txt` релиза): обычно битая загрузка или прокси/captive-портал,
+  подменивший файл. Удалите `~/.autobrowser/browsers/<движок>-<версия chromium>/`, если она есть, проверьте сеть
+  и снова выполните `autobrowser install`. Проверку не обходите; если ошибка повторяется, считайте сборку недоверенной.

@@ -259,8 +259,34 @@ func TestValidateEngine(t *testing.T) {
 	if err := s.Validate(); err == nil || !strings.Contains(err.Error(), "cloakbrowser") {
 		t.Fatal(err)
 	}
-	s = load(t, "", nil, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser"})
-	if err := s.Validate(); err != nil {
-		t.Fatal(err)
+	for _, engine := range []string{"cloakbrowser", "clearcote", "fingerprint-chromium"} {
+		s = load(t, "", nil, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": engine})
+		if err := s.Validate(); err != nil {
+			t.Fatal(engine, err)
+		}
+	}
+}
+
+func TestExecutablePath(t *testing.T) {
+	s := load(t, "", nil, nil)
+	if s.Browser.ExecutablePath != nil {
+		t.Fatal(*s.Browser.ExecutablePath)
+	}
+	s = load(t, "", nil, map[string]string{
+		"AUTOBROWSER_BROWSER_ENGINE":          "fingerprint-chromium",
+		"AUTOBROWSER_BROWSER_EXECUTABLE_PATH": "/opt/chrome",
+	})
+	if s.Browser.Engine != "fingerprint-chromium" || s.Browser.ExecutablePath == nil || *s.Browser.ExecutablePath != "/opt/chrome" {
+		t.Fatalf("%+v", s.Browser)
+	}
+	want := `"engine": "fingerprint-chromium",
+    "executablePath": "/opt/chrome",
+    "geoip"`
+	if out := omap.Marshal(s.SafeDump(), 2); !strings.Contains(out, want) {
+		t.Fatal(out)
+	}
+	s = load(t, "", map[string]any{"browser": map[string]any{"engine": "clearcote", "executablePath": "/x/chrome"}}, nil)
+	if s.Browser.Engine != "clearcote" || *s.Browser.ExecutablePath != "/x/chrome" {
+		t.Fatalf("%+v", s.Browser)
 	}
 }

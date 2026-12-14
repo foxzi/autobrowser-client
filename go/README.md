@@ -1,7 +1,7 @@
 # autobrowser (Go)
 
-Go port of the Python `autobrowser` client (see `../python`). It supports only the
-cloakbrowser engine (plain CDP via go-rod, no Node, no patchright). Static binary, no
+Go port of the Python `autobrowser` client (see `../python`). It supports the
+cloakbrowser, clearcote and fingerprint-chromium engines (plain CDP via go-rod, no Node, no patchright). Static binary, no
 runtime dependencies. The port is at parity with the Python client except for the
 [known differences](#known-differences) below.
 
@@ -19,7 +19,7 @@ windows amd64) with a `.sha256` next to each; `autobrowser update` picks them.
 The default engine in the config is `patchright`, which the Go build does not run. Set the engine:
 
 ```bash
-export AUTOBROWSER_BROWSER_ENGINE=cloakbrowser   # or browser.engine in the config file
+export AUTOBROWSER_BROWSER_ENGINE=cloakbrowser   # or clearcote / fingerprint-chromium; or browser.engine in the config file
 autobrowser install                              # download the browser
 autobrowser run-script -f file.yaml [--var K=V] [-c config.yaml] [-p profile] \
     [--proxy URL] [--viewport WxH] [-o result.json] [--preserve-session] [--artifacts DIR]
@@ -32,6 +32,8 @@ Commands: `version`, `show-config`, `validate-script`, `run-script`, `run`, `ser
 `--var` is repeatable. The result JSON goes to stdout or to the `-o` file.
 
 ## Browser binary lookup
+
+The clearcote and fingerprint-chromium builds are downloaded to `~/.autobrowser/browsers/<engine>-<chromium version>/` (pinned sha256) or taken from `browser.executablePath`; see [docs/configuration.md](../docs/configuration.md#browser-engines).
 
 The cloakbrowser Chromium is found and, when missing, downloaded like cloakbrowser
 `ensure_binary` does (`internal/cloak`): `CLOAKBROWSER_BINARY_PATH`, `CLOAKBROWSER_VERSION`,
@@ -54,6 +56,7 @@ against an Ed25519-signed SHA256SUMS before it is extracted.
 | Regex conditions | done | done (RE2: no lookahead or backreferences) |
 | Headless, viewport, userAgent, mobile emulation | done | done |
 | cloakbrowser engine | done | done |
+| clearcote, fingerprint-chromium engines | done | done |
 | patchright engine | done | not supported (error at launch) |
 | Proxy (http, socks5, with login and password) | done (relay) | done (`socks2http` if installed, otherwise a built-in relay) |
 | geoip (timezone and locale from the exit IP) | done | done (`internal/cloak`, GeoLite2) |
@@ -73,7 +76,7 @@ environment variables and exit codes are the same unless listed here.
 
 ### Engine
 
-- Only `cloakbrowser`. `browser.engine=patchright` fails at launch with a `CONFIG_ERROR`
+- Only `cloakbrowser`, `clearcote` and `fingerprint-chromium`. `browser.engine=patchright` fails at launch with a `CONFIG_ERROR`
   (`show-config` works for any engine); `install` does not run `patchright install chrome`.
 - A browser that dies at launch (for example `headless: false` without an X server) gives
   `BROWSER_START_FAILED "browser exited during startup: <chrome stderr>"` instead of Playwright's text.

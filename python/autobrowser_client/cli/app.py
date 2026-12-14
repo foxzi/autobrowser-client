@@ -586,7 +586,7 @@ def install(config: ConfigOpt = None) -> None:
     """Download the browser for the configured engine.
 
     patchright installs Google Chrome (on Linux it may ask for sudo),
-    cloakbrowser downloads its own Chromium build.
+    cloakbrowser, clearcote and fingerprint-chromium download their own Chromium build.
 
     [green]AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser install[/green]
     """
@@ -597,6 +597,10 @@ def install(config: ConfigOpt = None) -> None:
         from cloakbrowser.download import ensure_binary
 
         typer.echo(ensure_binary())
+    elif settings.browser.engine != "patchright":
+        from autobrowser_client.browser import binaries
+
+        typer.echo(binaries.ensure_binary(settings.browser.engine, settings.browser.executable_path))
     else:
         # Google Chrome; on Linux this installs a system package and may ask for sudo.
         # Call the driver directly: in a frozen binary sys.executable is not Python.
