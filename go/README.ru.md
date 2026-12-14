@@ -1,7 +1,7 @@
 # autobrowser (Go)
 
-Порт Python-клиента `autobrowser` на Go (см. `../python`). Поддерживается только движок
-cloakbrowser (чистый CDP через go-rod, без Node и patchright). Статический бинарник без
+Порт Python-клиента `autobrowser` на Go (см. `../python`). Поддерживаются движки
+cloakbrowser, clearcote и fingerprint-chromium (чистый CDP через go-rod, без Node и patchright). Статический бинарник без
 внешних зависимостей. Порт соответствует Python-клиенту, кроме
 [известных отличий](#известные-отличия) ниже.
 
@@ -19,7 +19,7 @@ windows amd64), рядом лежит `.sha256`; `autobrowser update` берёт
 Движок по умолчанию в конфиге - `patchright`, Go-версия его не запускает. Укажите движок:
 
 ```bash
-export AUTOBROWSER_BROWSER_ENGINE=cloakbrowser   # или browser.engine в конфиге
+export AUTOBROWSER_BROWSER_ENGINE=cloakbrowser   # или clearcote / fingerprint-chromium; или browser.engine в конфиге
 autobrowser install                              # скачать браузер
 autobrowser run-script -f file.yaml [--var K=V] [-c config.yaml] [-p profile] \
     [--proxy URL] [--viewport WxH] [-o result.json] [--preserve-session] [--artifacts DIR]
@@ -32,6 +32,8 @@ autobrowser serve                                # HTTP API
 `--var` можно повторять. JSON-результат выводится в stdout или в файл `-o`.
 
 ## Поиск бинарника браузера
+
+Сборки clearcote и fingerprint-chromium скачиваются в `~/.autobrowser/browsers/<движок>-<версия chromium>/` (зафиксированный sha256) или берутся из `browser.executablePath`; см. [docs/configuration.md](../docs/configuration.md#движки-браузера).
 
 Chromium из cloakbrowser ищется и, если его нет, скачивается так же, как в cloakbrowser
 `ensure_binary` (`internal/cloak`): `CLOAKBROWSER_BINARY_PATH`, `CLOAKBROWSER_VERSION`,
@@ -54,6 +56,7 @@ Chromium из cloakbrowser ищется и, если его нет, скачив
 | Regex в условиях | готово | готово (RE2: без lookahead и обратных ссылок) |
 | Headless, viewport, userAgent, мобильная эмуляция | готово | готово |
 | Движок cloakbrowser | готово | готово |
+| Движки clearcote, fingerprint-chromium | готово | готово |
 | Движок patchright | готово | не поддерживается (ошибка при запуске) |
 | Прокси (http, socks5, с логином и паролем) | готово (relay) | готово (`socks2http`, если установлен, иначе встроенный relay) |
 | geoip (часовой пояс и локаль по IP выхода) | готово | готово (`internal/cloak`, GeoLite2) |
@@ -73,7 +76,7 @@ Chromium из cloakbrowser ищется и, если его нет, скачив
 
 ### Движок
 
-- Только `cloakbrowser`. `browser.engine=patchright` при запуске даёт `CONFIG_ERROR`
+- Только `cloakbrowser`, `clearcote` и `fingerprint-chromium`. `browser.engine=patchright` при запуске даёт `CONFIG_ERROR`
   (`show-config` работает с любым движком); `install` не выполняет `patchright install chrome`.
 - Браузер, упавший при запуске (например, `headless: false` без X-сервера), даёт
   `BROWSER_START_FAILED "browser exited during startup: <stderr chrome>"` вместо текста Playwright.

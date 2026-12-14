@@ -25,8 +25,8 @@ autobrowser run-script -f examples/google-search.yaml \
 AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser run-script -f s.yaml   # choose the engine
 ```
 
-The Go binary takes the same commands and flags but runs only cloakbrowser: set
-`AUTOBROWSER_BROWSER_ENGINE=cloakbrowser` (see [go/README.md](../go/README.md#known-differences)).
+The Go binary takes the same commands and flags but runs only cloakbrowser, clearcote or fingerprint-chromium: set
+`AUTOBROWSER_BROWSER_ENGINE` to one of them (see [go/README.md](../go/README.md#known-differences)).
 
 The result is JSON `{success, sessionId, profile, steps, vars}`; the exit code is 1 when `success` is false.
 Read a value from it: `jq '.vars.results.items' result.json`.
@@ -335,8 +335,8 @@ autobrowser run-script -f examples/google-search.yaml \
 AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser run-script -f s.yaml   # выбор движка
 ```
 
-Go-бинарник принимает те же команды и флаги, но работает только с cloakbrowser: задайте
-`AUTOBROWSER_BROWSER_ENGINE=cloakbrowser` (см. [go/README.ru.md](../go/README.ru.md#известные-отличия)).
+Go-бинарник принимает те же команды и флаги, но работает только с cloakbrowser, clearcote или fingerprint-chromium: задайте
+`AUTOBROWSER_BROWSER_ENGINE` одним из них (см. [go/README.ru.md](../go/README.ru.md#известные-отличия)).
 
 Результат - JSON `{success, sessionId, profile, steps, vars}`; код выхода 1, если `success` false.
 Достать значение: `jq '.vars.results.items' result.json`.

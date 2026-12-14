@@ -2,7 +2,7 @@
 
 ## English
 
-The Go binary (see [go/README.md](../go/README.md)) implements the same profiles, proxy relay, platform and fingerprint spoofing with the `cloakbrowser` engine only; small differences are listed in [Known differences](../go/README.md#known-differences).
+The Go binary (see [go/README.md](../go/README.md)) implements the same profiles, proxy relay, platform and fingerprint spoofing with the `cloakbrowser`, `clearcote` and `fingerprint-chromium` engines (not patchright); small differences are listed in [Known differences](../go/README.md#known-differences).
 
 ### Profiles
 
@@ -222,7 +222,7 @@ Mobile User-Agents automatically enable `is_mobile: true` and `has_touch: true` 
 
 ### Fingerprint spoofing
 
-When a session uses a profile, the browser injects JavaScript that modifies browser APIs to produce a unique but consistent fingerprint for that profile. It works with both engines. `fingerprint: false` in the scenario `session` turns it off. Without a profile the injection is off unless the scenario sets `fingerprint` overrides (a mapping, see below); `fingerprint: true` alone does nothing without a profile.
+When a session uses a profile, the browser injects JavaScript that modifies browser APIs to produce a unique but consistent fingerprint for that profile. It works with all engines. `fingerprint: false` in the scenario `session` turns it off. Without a profile the injection is off unless the scenario sets `fingerprint` overrides (a mapping, see below); `fingerprint: true` alone does nothing without a profile.
 
 #### Spoofed APIs
 
@@ -322,7 +322,7 @@ Environment variable: `AUTOBROWSER_SESSION_IDLE_MS`
 
 ## Русский
 
-Go-бинарь (см. [go/README.ru.md](../go/README.ru.md)) реализует те же профили, прокси-relay, подмену платформы и отпечатка, но только с движком `cloakbrowser`; небольшие отличия перечислены в разделе [Известные отличия](../go/README.ru.md#известные-отличия).
+Go-бинарь (см. [go/README.ru.md](../go/README.ru.md)) реализует те же профили, прокси-relay, подмену платформы и отпечатка, но только с движками `cloakbrowser`, `clearcote` и `fingerprint-chromium` (не patchright); небольшие отличия перечислены в разделе [Известные отличия](../go/README.ru.md#известные-отличия).
 
 ### Профили
 
@@ -542,7 +542,7 @@ session:
 
 ### Подмена отпечатка браузера (fingerprint spoofing)
 
-Если сессия использует профиль, браузер инжектирует JavaScript, который модифицирует API браузера для создания уникального, но постоянного отпечатка этого профиля. Работает с обоими движками. `fingerprint: false` в блоке `session` сценария отключает инъекцию. Без профиля инъекция выключена, если сценарий не задаёт переопределения `fingerprint` (mapping, см. ниже); один `fingerprint: true` без профиля ничего не делает.
+Если сессия использует профиль, браузер инжектирует JavaScript, который модифицирует API браузера для создания уникального, но постоянного отпечатка этого профиля. Работает со всеми движками. `fingerprint: false` в блоке `session` сценария отключает инъекцию. Без профиля инъекция выключена, если сценарий не задаёт переопределения `fingerprint` (mapping, см. ниже); один `fingerprint: true` без профиля ничего не делает.
 
 #### Подменяемые API
 
