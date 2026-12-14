@@ -1,7 +1,7 @@
 # autobrowser (Go)
 
 Порт Python-клиента `autobrowser` на Go (см. `../python`). Поддерживаются движки
-cloakbrowser, clearcote и fingerprint-chromium (чистый CDP через go-rod, без Node и patchright). Статический бинарник без
+clearcote, fingerprint-chromium и cloakbrowser (чистый CDP через go-rod, без Node и patchright). Статический бинарник без
 внешних зависимостей. Порт соответствует Python-клиенту, кроме
 [известных отличий](#известные-отличия) ниже.
 
@@ -19,7 +19,7 @@ windows amd64), рядом лежит `.sha256`; `autobrowser update` берёт
 Движок по умолчанию в конфиге - `patchright`, Go-версия его не запускает. Укажите движок:
 
 ```bash
-export AUTOBROWSER_BROWSER_ENGINE=cloakbrowser   # или clearcote / fingerprint-chromium; или browser.engine в конфиге
+export AUTOBROWSER_BROWSER_ENGINE=clearcote   # или fingerprint-chromium / cloakbrowser (нужен лицензионный ключ); или browser.engine в конфиге
 autobrowser install                              # скачать браузер
 autobrowser run-script -f file.yaml [--var K=V] [-c config.yaml] [-p profile] \
     [--proxy URL] [--viewport WxH] [-o result.json] [--preserve-session] [--artifacts DIR]
@@ -39,6 +39,7 @@ Chromium из cloakbrowser ищется и, если его нет, скачив
 `ensure_binary` (`internal/cloak`): `CLOAKBROWSER_BINARY_PATH`, `CLOAKBROWSER_VERSION`,
 `CLOAKBROWSER_CACHE_DIR` (по умолчанию `~/.cloakbrowser`) работают так же. Загрузка проверяется
 по подписанному Ed25519 файлу SHA256SUMS до распаковки.
+Начиная с cloakbrowser 0.8.1 его скачивание требует лицензионный ключ; рекомендуется clearcote.
 
 ## Паритет с Python-клиентом
 
@@ -76,7 +77,7 @@ Chromium из cloakbrowser ищется и, если его нет, скачив
 
 ### Движок
 
-- Только `cloakbrowser`, `clearcote` и `fingerprint-chromium`. `browser.engine=patchright` при запуске даёт `CONFIG_ERROR`
+- Только `clearcote`, `fingerprint-chromium` и `cloakbrowser`. `browser.engine=patchright` при запуске даёт `CONFIG_ERROR`
   (`show-config` работает с любым движком); `install` не выполняет `patchright install chrome`.
 - Браузер, упавший при запуске (например, `headless: false` без X-сервера), даёт
   `BROWSER_START_FAILED "browser exited during startup: <stderr chrome>"` вместо текста Playwright.

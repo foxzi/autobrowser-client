@@ -1,7 +1,7 @@
 # autobrowser (Go)
 
 Go port of the Python `autobrowser` client (see `../python`). It supports the
-cloakbrowser, clearcote and fingerprint-chromium engines (plain CDP via go-rod, no Node, no patchright). Static binary, no
+clearcote, fingerprint-chromium and cloakbrowser engines (plain CDP via go-rod, no Node, no patchright). Static binary, no
 runtime dependencies. The port is at parity with the Python client except for the
 [known differences](#known-differences) below.
 
@@ -19,7 +19,7 @@ windows amd64) with a `.sha256` next to each; `autobrowser update` picks them.
 The default engine in the config is `patchright`, which the Go build does not run. Set the engine:
 
 ```bash
-export AUTOBROWSER_BROWSER_ENGINE=cloakbrowser   # or clearcote / fingerprint-chromium; or browser.engine in the config file
+export AUTOBROWSER_BROWSER_ENGINE=clearcote   # or fingerprint-chromium / cloakbrowser (needs a license key); or browser.engine in the config file
 autobrowser install                              # download the browser
 autobrowser run-script -f file.yaml [--var K=V] [-c config.yaml] [-p profile] \
     [--proxy URL] [--viewport WxH] [-o result.json] [--preserve-session] [--artifacts DIR]
@@ -39,6 +39,7 @@ The cloakbrowser Chromium is found and, when missing, downloaded like cloakbrows
 `ensure_binary` does (`internal/cloak`): `CLOAKBROWSER_BINARY_PATH`, `CLOAKBROWSER_VERSION`,
 `CLOAKBROWSER_CACHE_DIR` (default `~/.cloakbrowser`) work the same. The download is verified
 against an Ed25519-signed SHA256SUMS before it is extracted.
+Since cloakbrowser 0.8.1 its download needs a license key; clearcote is recommended instead.
 
 ## Parity with the Python client
 
@@ -76,7 +77,7 @@ environment variables and exit codes are the same unless listed here.
 
 ### Engine
 
-- Only `cloakbrowser`, `clearcote` and `fingerprint-chromium`. `browser.engine=patchright` fails at launch with a `CONFIG_ERROR`
+- Only `clearcote`, `fingerprint-chromium` and `cloakbrowser`. `browser.engine=patchright` fails at launch with a `CONFIG_ERROR`
   (`show-config` works for any engine); `install` does not run `patchright install chrome`.
 - A browser that dies at launch (for example `headless: false` without an X server) gives
   `BROWSER_START_FAILED "browser exited during startup: <chrome stderr>"` instead of Playwright's text.
