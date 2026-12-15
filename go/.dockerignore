@@ -1,0 +1,8 @@
+.git
+.github
+.profiles
+output/
+Dockerfile
+compose.yaml
+.dockerignore
+README*.md
