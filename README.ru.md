@@ -177,7 +177,7 @@ docker compose -f python/compose.yaml run --rm cli show-config
 docker compose -f python/compose.yaml run --rm cli run-script --file examples/simple.yaml
 ```
 
-Образ содержит скачанные Chrome для `patchright` и браузер `clearcote`; движок выбирается через `-e AUTOBROWSER_BROWSER_ENGINE=clearcote`. Браузер `cloakbrowser` не входит (нужен лицензионный ключ).
+Образ содержит скачанный браузер `clearcote` (движок образа по умолчанию) и, на amd64, Chrome для `patchright` (`-e AUTOBROWSER_BROWSER_ENGINE=patchright`). Браузер `cloakbrowser` не входит (нужен лицензионный ключ).
 
 ### Локальный venv (режим разработки)
 

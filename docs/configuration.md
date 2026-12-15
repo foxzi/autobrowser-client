@@ -254,8 +254,8 @@ The Docker image pre-installs patchright and clearcote and pre-downloads their b
 
 | Engine | Binary location | Enabled by default |
 |---|---|---|
-| `patchright` | Google Chrome, amd64 only (no Linux arm64 build: on arm64 set `AUTOBROWSER_BROWSER_ENGINE=clearcote`) | yes |
-| `clearcote` | `/home/browser/.autobrowser/browsers/` (linux x64 and arm64) | opt-in (`AUTOBROWSER_BROWSER_ENGINE=clearcote`) |
+| `clearcote` | `/home/browser/.autobrowser/browsers/` (linux x64 and arm64) | yes (the image sets `AUTOBROWSER_BROWSER_ENGINE=clearcote`) |
+| `patchright` | Google Chrome, amd64 only (no Linux arm64 build) | opt-in (`AUTOBROWSER_BROWSER_ENGINE=patchright`) |
 | `cloakbrowser` | not pre-downloaded: since cloakbrowser 0.8.1 the download needs a license key; with `CLOAKBROWSER_LICENSE_KEY` set it is fetched on first launch to `/home/browser/.cloakbrowser/` | opt-in |
 
 The image includes the `cloak` extra, so `browser.geoip` works with every engine.
@@ -265,14 +265,14 @@ The `socks2http` relay is also pre-installed at `/usr/local/bin/socks2http`. SOC
 Switch engines at runtime — no rebuild needed:
 
 ```bash
-# use clearcote
-docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-client:dev ...
+# use clearcote (default)
+docker run --rm autobrowser-client:dev ...
+
+# use patchright (amd64 only)
+docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=patchright autobrowser-client:dev ...
 
 # use cloakbrowser (needs a license key)
 docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser -e CLOAKBROWSER_LICENSE_KEY=... autobrowser-client:dev ...
-
-# use patchright (default)
-docker run --rm autobrowser-client:dev ...
 ```
 
 ## Русский
@@ -529,8 +529,8 @@ Docker-образ содержит patchright и clearcote, их браузер�
 
 | Движок | Расположение бинарника | По умолчанию |
 |---|---|---|
-| `patchright` | Google Chrome, только amd64 (под Linux arm64 сборки нет: на arm64 задайте `AUTOBROWSER_BROWSER_ENGINE=clearcote`) | да |
-| `clearcote` | `/home/browser/.autobrowser/browsers/` (linux x64 и arm64) | включается явно (`AUTOBROWSER_BROWSER_ENGINE=clearcote`) |
+| `clearcote` | `/home/browser/.autobrowser/browsers/` (linux x64 и arm64) | да (образ задаёт `AUTOBROWSER_BROWSER_ENGINE=clearcote`) |
+| `patchright` | Google Chrome, только amd64 (под Linux arm64 сборки нет) | включается явно (`AUTOBROWSER_BROWSER_ENGINE=patchright`) |
 | `cloakbrowser` | не предустановлен: начиная с cloakbrowser 0.8.1 скачивание требует лицензионный ключ; при заданном `CLOAKBROWSER_LICENSE_KEY` скачивается при первом запуске в `/home/browser/.cloakbrowser/` | включается явно |
 
 В образ входит extra `cloak`, поэтому `browser.geoip` работает со всеми движками.
@@ -540,12 +540,12 @@ Relay `socks2http` также предустановлен по пути `/usr/l
 Переключить движок можно в рантайме без пересборки образа:
 
 ```bash
-# использовать clearcote
-docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-client:dev ...
+# использовать clearcote (по умолчанию)
+docker run --rm autobrowser-client:dev ...
+
+# использовать patchright (только amd64)
+docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=patchright autobrowser-client:dev ...
 
 # использовать cloakbrowser (нужен лицензионный ключ)
 docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser -e CLOAKBROWSER_LICENSE_KEY=... autobrowser-client:dev ...
-
-# использовать patchright (по умолчанию)
-docker run --rm autobrowser-client:dev ...
 ```

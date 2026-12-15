@@ -9,7 +9,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
     AUTOBROWSER_SOCKS2HTTP_BIN=/usr/local/bin/socks2http \
     # Docker's default seccomp profile leaves Chromium no usable sandbox;
     # set it to true when running with --security-opt seccomp=unconfined
-    AUTOBROWSER_BROWSER_SANDBOX=false
+    AUTOBROWSER_BROWSER_SANDBOX=false \
+    # clearcote is pre-downloaded for amd64 and arm64; cloakbrowser needs a license key
+    AUTOBROWSER_BROWSER_ENGINE=clearcote
 
 # System deps + browser runtime libraries
 RUN apt-get update && apt-get install -y --no-install-recommends \
