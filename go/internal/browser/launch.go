@@ -259,6 +259,7 @@ func (s *Session) start(opts Options) (err error) {
 	if fp := settings.Browser.FingerprintPlatform; fp != nil && *fp != "" {
 		launchArgs = append(launchArgs, "--fingerprint-platform="+*fp)
 	}
+	launchArgs = append(launchArgs, fingerprintOptionArgs(settings.Browser.Engine, settings.Browser.FingerprintOptions)...)
 	chromeArgs := BuildArgs(settings.Browser.Engine, launchArgs, headless, geoTZ, geoLocale)
 
 	userDataDir := ""
@@ -368,6 +369,65 @@ func writeWebrtcPolicy(userDataDir, policy string) error {
 	}
 	slog.Info("WebRTC IP handling policy: " + policy)
 	return nil
+}
+
+var warnedOptions sync.Map // "engine/key" already warned about
+
+// fingerprintOptionArgs returns --switch=value for each set
+// browser.fingerprintOptions entry the engine supports. An unsupported entry is
+// skipped with a warning, once per process.
+func fingerprintOptionArgs(engine string, o config.FingerprintOptions) []string {
+	type opt struct {
+		key, switchName, fpcSwitch string // fpcSwitch "" = unsupported by fingerprint-chromium
+		value                      any
+	}
+	var opts []opt
+	add := func(key, sw, fpc string, v any) { opts = append(opts, opt{key, sw, fpc, v}) }
+	if o.HardwareConcurrency != nil {
+		add("hardwareConcurrency", "--fingerprint-hardware-concurrency", "--fingerprint-hardware-concurrency", *o.HardwareConcurrency)
+	}
+	if o.DeviceMemory != nil {
+		add("deviceMemory", "--fingerprint-device-memory", "--fingerprint-memory", *o.DeviceMemory)
+	}
+	if o.Brand != nil {
+		add("brand", "--fingerprint-brand", "--fingerprint-brand", *o.Brand)
+	}
+	if o.BrandVersion != nil {
+		add("brandVersion", "--fingerprint-brand-version", "--fingerprint-brand-version", *o.BrandVersion)
+	}
+	if o.PlatformVersion != nil {
+		add("platformVersion", "--fingerprint-platform-version", "--fingerprint-platform-version", *o.PlatformVersion)
+	}
+	if o.ScreenWidth != nil {
+		add("screenWidth", "--fingerprint-screen-width", "", *o.ScreenWidth)
+	}
+	if o.ScreenHeight != nil {
+		add("screenHeight", "--fingerprint-screen-height", "", *o.ScreenHeight)
+	}
+	if o.GpuVendor != nil {
+		add("gpuVendor", "--fingerprint-gpu-vendor", "", *o.GpuVendor)
+	}
+	if o.GpuRenderer != nil {
+		add("gpuRenderer", "--fingerprint-gpu-renderer", "", *o.GpuRenderer)
+	}
+	var args []string
+	for _, p := range opts {
+		name := ""
+		switch engine {
+		case "clearcote", "cloakbrowser":
+			name = p.switchName
+		case "fingerprint-chromium":
+			name = p.fpcSwitch
+		}
+		if name == "" {
+			if _, seen := warnedOptions.LoadOrStore(engine+"/"+p.key, true); !seen {
+				slog.Warn("browser.fingerprintOptions." + p.key + " is not supported by " + engine + ", ignored")
+			}
+			continue
+		}
+		args = append(args, fmt.Sprintf("%s=%v", name, p.value))
+	}
+	return args
 }
 
 // fingerprintPlatform picks the GPU pool for the user agent like _start.

@@ -378,6 +378,9 @@ class BrowserSession:
                 fp_platform = self.settings.browser.fingerprint_platform
                 if fp_platform:
                     launch_args.append(f"--fingerprint-platform={fp_platform}")
+                launch_args += binaries.fingerprint_option_args(
+                    engine, self.settings.browser.fingerprint_options
+                )
                 if engine == "cloakbrowser":
                     try:
                         from cloakbrowser.download import ensure_binary as _cb_ensure_binary
@@ -448,6 +451,7 @@ class BrowserSession:
                         ctx_opts["has_touch"] = True
                     self._context = self._browser.new_context(**ctx_opts)
             else:
+                binaries.fingerprint_option_args(engine, self.settings.browser.fingerprint_options)
                 user_data_dir = self._prepare_user_data_dir(profile, launch_args, policy)
                 if user_data_dir:
                     ctx_kwargs: dict[str, Any] = {

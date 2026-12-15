@@ -18,6 +18,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+from autobrowser_client.config import FingerprintOptions
 from autobrowser_client.errors import BrowserStartError
 
 logger = logging.getLogger(__name__)
@@ -210,3 +211,44 @@ def build_args(
     if locale:
         put(f"--accept-lang={locale}")
     return list(seen.values())
+
+
+# (config key, FingerprintOptions field, switch, switch on fingerprint-chromium or None)
+_FINGERPRINT_OPTIONS = [
+    ("hardwareConcurrency", "hardware_concurrency", "--fingerprint-hardware-concurrency", "--fingerprint-hardware-concurrency"),
+    ("deviceMemory", "device_memory", "--fingerprint-device-memory", "--fingerprint-memory"),
+    ("brand", "brand", "--fingerprint-brand", "--fingerprint-brand"),
+    ("brandVersion", "brand_version", "--fingerprint-brand-version", "--fingerprint-brand-version"),
+    ("platformVersion", "platform_version", "--fingerprint-platform-version", "--fingerprint-platform-version"),
+    ("screenWidth", "screen_width", "--fingerprint-screen-width", None),
+    ("screenHeight", "screen_height", "--fingerprint-screen-height", None),
+    ("gpuVendor", "gpu_vendor", "--fingerprint-gpu-vendor", None),
+    ("gpuRenderer", "gpu_renderer", "--fingerprint-gpu-renderer", None),
+]
+_warned_options: set[tuple[str, str]] = set()
+
+
+def fingerprint_option_args(engine: str, options: FingerprintOptions) -> list[str]:
+    """--switch=value for each set browser.fingerprintOptions entry the engine supports.
+
+    An unsupported entry (patchright: all) is skipped with a warning, once per process.
+    """
+    args: list[str] = []
+    for key, field, switch, fpc_switch in _FINGERPRINT_OPTIONS:
+        value = getattr(options, field)
+        if value is None:
+            continue
+        name = {
+            "fingerprint-chromium": fpc_switch,
+            "clearcote": switch,
+            "cloakbrowser": switch,
+        }.get(engine)
+        if name is None:
+            if (engine, key) not in _warned_options:
+                _warned_options.add((engine, key))
+                logger.warning(
+                    "browser.fingerprintOptions.%s is not supported by %s, ignored", key, engine
+                )
+            continue
+        args.append(f"{name}={value}")
+    return args

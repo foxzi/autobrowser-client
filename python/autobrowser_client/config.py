@@ -19,6 +19,22 @@ class ViewportSettings(BaseModel):
     height: int = Field(default=720, gt=0)
 
 
+class FingerprintOptions(BaseModel):
+    """Explicit fingerprint switches (cloakbrowser, clearcote, fingerprint-chromium); None: engine default."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    hardware_concurrency: int | None = Field(default=None, gt=0, alias="hardwareConcurrency")
+    device_memory: int | None = Field(default=None, gt=0, alias="deviceMemory")
+    brand: str | None = None
+    brand_version: str | None = Field(default=None, alias="brandVersion")
+    platform_version: str | None = Field(default=None, alias="platformVersion")
+    screen_width: int | None = Field(default=None, gt=0, alias="screenWidth")
+    screen_height: int | None = Field(default=None, gt=0, alias="screenHeight")
+    gpu_vendor: str | None = Field(default=None, alias="gpuVendor")
+    gpu_renderer: str | None = Field(default=None, alias="gpuRenderer")
+
+
 class BrowserSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -42,6 +58,9 @@ class BrowserSettings(BaseModel):
         ]
         | None
     ) = Field(default=None, alias="webrtcPolicy")
+    fingerprint_options: FingerprintOptions = Field(
+        default_factory=FingerprintOptions, alias="fingerprintOptions"
+    )
     # Set timezone and locale from the exit IP (proxy or own); needs cloakbrowser[geoip]
     geoip: bool = False
     # Chromium sandbox; off adds --no-sandbox (always added when running as root)
@@ -181,6 +200,15 @@ def _env_overrides(env: dict[str, str]) -> dict[str, Any]:
         ("AUTOBROWSER_BROWSER_EXECUTABLE_PATH", ("browser", "executablePath"), "str"),
         ("AUTOBROWSER_FINGERPRINT_PLATFORM", ("browser", "fingerprintPlatform"), "str"),
         ("AUTOBROWSER_BROWSER_WEBRTC_POLICY", ("browser", "webrtcPolicy"), "str"),
+        ("AUTOBROWSER_FINGERPRINT_HARDWARE_CONCURRENCY", ("browser", "fingerprintOptions", "hardwareConcurrency"), "int"),
+        ("AUTOBROWSER_FINGERPRINT_DEVICE_MEMORY", ("browser", "fingerprintOptions", "deviceMemory"), "int"),
+        ("AUTOBROWSER_FINGERPRINT_BRAND", ("browser", "fingerprintOptions", "brand"), "str"),
+        ("AUTOBROWSER_FINGERPRINT_BRAND_VERSION", ("browser", "fingerprintOptions", "brandVersion"), "str"),
+        ("AUTOBROWSER_FINGERPRINT_PLATFORM_VERSION", ("browser", "fingerprintOptions", "platformVersion"), "str"),
+        ("AUTOBROWSER_FINGERPRINT_SCREEN_WIDTH", ("browser", "fingerprintOptions", "screenWidth"), "int"),
+        ("AUTOBROWSER_FINGERPRINT_SCREEN_HEIGHT", ("browser", "fingerprintOptions", "screenHeight"), "int"),
+        ("AUTOBROWSER_FINGERPRINT_GPU_VENDOR", ("browser", "fingerprintOptions", "gpuVendor"), "str"),
+        ("AUTOBROWSER_FINGERPRINT_GPU_RENDERER", ("browser", "fingerprintOptions", "gpuRenderer"), "str"),
         ("AUTOBROWSER_GEOIP", ("browser", "geoip"), "bool"),
         ("AUTOBROWSER_BROWSER_SANDBOX", ("browser", "sandbox"), "bool"),
         ("AUTOBROWSER_USER_AGENT", ("browser", "userAgent"), "str"),

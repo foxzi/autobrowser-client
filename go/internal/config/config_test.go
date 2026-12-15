@@ -224,6 +224,56 @@ func TestWebrtcPolicy(t *testing.T) {
 	}
 }
 
+func TestFingerprintOptions(t *testing.T) {
+	s := load(t, "", nil, map[string]string{
+		"AUTOBROWSER_FINGERPRINT_HARDWARE_CONCURRENCY": "8",
+		"AUTOBROWSER_FINGERPRINT_DEVICE_MEMORY":        "16",
+		"AUTOBROWSER_FINGERPRINT_BRAND":                "Edge",
+		"AUTOBROWSER_FINGERPRINT_BRAND_VERSION":        "140.0.3485.54",
+		"AUTOBROWSER_FINGERPRINT_PLATFORM_VERSION":     "10.0.0",
+		"AUTOBROWSER_FINGERPRINT_SCREEN_WIDTH":         "1920",
+		"AUTOBROWSER_FINGERPRINT_SCREEN_HEIGHT":        "1080",
+		"AUTOBROWSER_FINGERPRINT_GPU_VENDOR":           "NVIDIA",
+		"AUTOBROWSER_FINGERPRINT_GPU_RENDERER":         "RTX 3060",
+	})
+	o := s.Browser.FingerprintOptions
+	if *o.HardwareConcurrency != 8 || *o.DeviceMemory != 16 || *o.Brand != "Edge" || *o.BrandVersion != "140.0.3485.54" ||
+		*o.PlatformVersion != "10.0.0" || *o.ScreenWidth != 1920 || *o.ScreenHeight != 1080 || *o.GpuVendor != "NVIDIA" || *o.GpuRenderer != "RTX 3060" {
+		t.Fatalf("%+v", o)
+	}
+	if load(t, "", nil, nil).Browser.FingerprintOptions != (FingerprintOptions{}) {
+		t.Fatal("expected all nil")
+	}
+}
+
+func TestFingerprintOptionsInvalid(t *testing.T) {
+	for _, opts := range []map[string]any{
+		{"hardwareConcurrency": 0}, {"screenWidth": -1}, {"deviceMemory": "x"}, {"unknown": 1},
+	} {
+		if _, err := LoadSettings("", map[string]any{"browser": map[string]any{"fingerprintOptions": opts}}, map[string]string{}); err == nil {
+			t.Errorf("expected error for %v", opts)
+		}
+	}
+}
+
+func TestFingerprintOptionsSafeDump(t *testing.T) {
+	dump := func(overrides map[string]any) *omap.Map {
+		browser, _ := load(t, "", overrides, nil).SafeDump().Get("browser")
+		opts, ok := browser.(*omap.Map).Get("fingerprintOptions")
+		if !ok {
+			t.Fatal("no fingerprintOptions")
+		}
+		return opts.(*omap.Map)
+	}
+	if got := dump(nil); got.Len() != 0 {
+		t.Fatalf("empty: %v", got.Keys())
+	}
+	got := dump(map[string]any{"browser": map[string]any{"fingerprintOptions": map[string]any{"brand": "Edge", "deviceMemory": 8}}})
+	if k := strings.Join(got.Keys(), ","); k != "deviceMemory,brand" {
+		t.Fatalf("keys: %s", k)
+	}
+}
+
 func TestSafeDumpMasksSecrets(t *testing.T) {
 	s := load(t, "", map[string]any{"proxy": map[string]any{"password": "topsecret", "host": "h"}},
 		map[string]string{"AUTOBROWSER_API_TOKEN": "abc"})
@@ -238,6 +288,7 @@ func TestSafeDumpDefaults(t *testing.T) {
   "browser": {
     "headless": true,
     "engine": "patchright",
+    "fingerprintOptions": {},
     "geoip": false,
     "sandbox": true,
     "launchArgs": [],
@@ -307,6 +358,7 @@ func TestExecutablePath(t *testing.T) {
 	}
 	want := `"engine": "fingerprint-chromium",
     "executablePath": "/opt/chrome",
+    "fingerprintOptions": {},
     "geoip"`
 	if out := omap.Marshal(s.SafeDump(), 2); !strings.Contains(out, want) {
 		t.Fatal(out)

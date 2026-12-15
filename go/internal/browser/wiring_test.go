@@ -3,6 +3,7 @@ package browser
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -126,6 +127,59 @@ func TestWriteWebrtcPolicy(t *testing.T) {
 	}
 	if got := read(dir); len(got) != 1 {
 		t.Fatalf("invalid: %v", got)
+	}
+}
+
+func TestFingerprintOptionArgs(t *testing.T) {
+	i := func(v int) *int { return &v }
+	str := func(v string) *string { return &v }
+	all := config.FingerprintOptions{
+		HardwareConcurrency: i(8), DeviceMemory: i(16), Brand: str("Edge"), BrandVersion: str("140.0.3485.54"),
+		PlatformVersion: str("10.0.0"), ScreenWidth: i(1920), ScreenHeight: i(1080),
+		GpuVendor: str("NVIDIA"), GpuRenderer: str("RTX 3060"),
+	}
+	full := []string{
+		"--fingerprint-hardware-concurrency=8",
+		"--fingerprint-device-memory=16",
+		"--fingerprint-brand=Edge",
+		"--fingerprint-brand-version=140.0.3485.54",
+		"--fingerprint-platform-version=10.0.0",
+		"--fingerprint-screen-width=1920",
+		"--fingerprint-screen-height=1080",
+		"--fingerprint-gpu-vendor=NVIDIA",
+		"--fingerprint-gpu-renderer=RTX 3060",
+	}
+	fpc := []string{
+		"--fingerprint-hardware-concurrency=8",
+		"--fingerprint-memory=16",
+		"--fingerprint-brand=Edge",
+		"--fingerprint-brand-version=140.0.3485.54",
+		"--fingerprint-platform-version=10.0.0",
+	}
+	for engine, want := range map[string][]string{
+		"clearcote": full, "cloakbrowser": full, "fingerprint-chromium": fpc, "patchright": nil,
+	} {
+		if got := fingerprintOptionArgs(engine, all); strings.Join(got, "\n") != strings.Join(want, "\n") {
+			t.Errorf("%s: %q, want %q", engine, got, want)
+		}
+	}
+	if got := fingerprintOptionArgs("clearcote", config.FingerprintOptions{}); len(got) != 0 {
+		t.Errorf("unset: %q", got)
+	}
+}
+
+func TestFingerprintOptionArgsWarnsOnce(t *testing.T) {
+	var buf strings.Builder
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	defer slog.SetDefault(prev)
+	warnedOptions.Clear()
+	o := config.FingerprintOptions{ScreenWidth: new(int)}
+	fingerprintOptionArgs("fingerprint-chromium", o)
+	fingerprintOptionArgs("fingerprint-chromium", o)
+	want := "browser.fingerprintOptions.screenWidth is not supported by fingerprint-chromium, ignored"
+	if n := strings.Count(buf.String(), want); n != 1 {
+		t.Fatalf("warned %d times: %s", n, buf.String())
 	}
 }
 
