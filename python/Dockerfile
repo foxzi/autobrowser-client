@@ -68,6 +68,7 @@ WORKDIR /app
 ARG INSTALL_CLOAKBROWSER=1
 COPY pyproject.toml README.md ./
 COPY autobrowser_client ./autobrowser_client
+COPY skills ./skills
 
 RUN pip install --upgrade pip && \
     if [ "$INSTALL_CLOAKBROWSER" = "1" ]; then pip install ".[cloak]"; else pip install .; fi
