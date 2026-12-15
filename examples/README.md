@@ -51,7 +51,7 @@ docker run --rm \
 **3. Docker Compose**
 
 ```bash
-docker compose -f python/compose.yaml run --rm \
+docker compose -f go/compose.yaml run --rm \
   -v $(pwd)/examples:/scenarios \
   -v $(pwd)/output:/app/output \
   cli run-script --file /scenarios/simple.yaml
@@ -60,7 +60,7 @@ docker compose -f python/compose.yaml run --rm \
 Build the image first if needed:
 
 ```bash
-docker compose -f python/compose.yaml build
+docker compose -f go/compose.yaml build
 ```
 
 The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) runs the same scenarios, with the clearcote, fingerprint-chromium or cloakbrowser engine (not patchright):
@@ -90,7 +90,7 @@ Since cloakbrowser 0.8.1 its browser download needs a license key. The same scen
 AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser run-script --file examples/cloakbrowser.yaml
 ```
 
-Or via Docker:
+Or via Docker (the image runs the Go build: it downloads the free cloakbrowser build on first launch, no license key needed):
 
 ```bash
 docker run --rm \
@@ -183,7 +183,7 @@ docker run --rm \
 **3. Docker Compose**
 
 ```bash
-docker compose -f python/compose.yaml run --rm \
+docker compose -f go/compose.yaml run --rm \
   -v $(pwd)/examples:/scenarios \
   -v $(pwd)/output:/app/output \
   cli run-script --file /scenarios/simple.yaml
@@ -192,7 +192,7 @@ docker compose -f python/compose.yaml run --rm \
 Сборка образа перед первым запуском:
 
 ```bash
-docker compose -f python/compose.yaml build
+docker compose -f go/compose.yaml build
 ```
 
 Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) запускает те же сценарии, с движком clearcote, fingerprint-chromium или cloakbrowser (не patchright):
@@ -222,7 +222,7 @@ AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser run-script --file examples/c
 AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser run-script --file examples/cloakbrowser.yaml
 ```
 
-Или через Docker:
+Или через Docker (в образе работает Go-сборка: она сама скачивает бесплатную сборку cloakbrowser при первом запуске, лицензионный ключ не нужен):
 
 ```bash
 docker run --rm \

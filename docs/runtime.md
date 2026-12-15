@@ -171,7 +171,7 @@ Environment variables:
 - `AUTOBROWSER_SOCKS2HTTP_BIN`
 - `AUTOBROWSER_PROXY_LOCAL_PORT`
 
-> **Docker:** the `socks2http` binary is pre-installed at `/usr/local/bin/socks2http`. SOCKS5 proxy works out of the box — no additional setup needed.
+> **Docker:** the image (Go build) does not ship `socks2http`; SOCKS5/HTTP proxies with auth work out of the box through the Go built-in relay — no additional setup needed.
 
 #### CLI usage
 
@@ -491,7 +491,7 @@ proxy:
 - `AUTOBROWSER_SOCKS2HTTP_BIN`
 - `AUTOBROWSER_PROXY_LOCAL_PORT`
 
-> **Docker:** бинарник `socks2http` предустановлен по пути `/usr/local/bin/socks2http`. SOCKS5-прокси работает из коробки — дополнительная настройка не нужна.
+> **Docker:** образ (Go-сборка) не содержит `socks2http`; SOCKS5/HTTP-прокси с авторизацией работают из коробки через встроенный relay Go — дополнительная настройка не нужна.
 
 #### Использование CLI
 

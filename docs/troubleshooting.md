@@ -118,7 +118,7 @@ No engine passes every case every time. In tests on two Cloudflare sites, patchr
 
 Chromium cannot use a SOCKS5 proxy with authentication, so autobrowser starts a local HTTP relay (`socks2http`) that forwards to the upstream proxy.
 
-**socks2http is optional.** The binary is searched in `proxy.socks2httpBin` / `AUTOBROWSER_SOCKS2HTTP_BIN`, then in `PATH`; if it is not found, the built-in Python relay is used (log line `Built-in proxy relay is ready`). If `socks2httpBin` is set explicitly but the file does not exist, the session fails with `socks2http binary not found`. In the Docker image the binary is at `/usr/local/bin/socks2http`. To use it outside Docker, download a release from https://github.com/foxzi/socks2http/releases, check the sha256 and put it in `PATH`:
+**socks2http is optional.** The binary is searched in `proxy.socks2httpBin` / `AUTOBROWSER_SOCKS2HTTP_BIN`, then in `PATH`; if it is not found, the built-in Python relay is used (log line `Built-in proxy relay is ready`). If `socks2httpBin` is set explicitly but the file does not exist, the session fails with `socks2http binary not found`. The Docker image (Go build) does not ship it and uses the Go built-in relay, which needs no setup. To install it, download a release from https://github.com/foxzi/socks2http/releases, check the sha256 and put it in `PATH`:
 
 ```bash
 curl -fsSL -o socks2http https://github.com/foxzi/socks2http/releases/download/v1.0.0/socks2http-linux-amd64
@@ -203,7 +203,7 @@ The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)
   returning a wrong file. Delete `~/.autobrowser/browsers/<engine>-<chromium version>/` if it exists, check the
   network and run `autobrowser install` again. Never bypass the check; if it keeps failing, treat the build as untrusted.
 - The Docker image downloads clearcote at build time (`autobrowser install` as the `browser` user, into
-  `/home/browser/.autobrowser/browsers/`), so these errors show up in `docker build`; rerun the build.
+  `/home/browser/.autobrowser/browsers/`; fingerprint-chromium is downloaded on first launch), so these errors show up in `docker build`; rerun the build.
 
 ### 11. No usable sandbox
 
@@ -234,7 +234,7 @@ export AUTOBROWSER_BROWSER_ENGINE=clearcote
 autobrowser install
 ```
 
-Update `AUTOBROWSER_BROWSER_ENGINE` in the MCP client config too. Fallback: `fingerprint-chromium` (Linux x64, Windows x64). On macOS use patchright. If you have a key, cloakbrowser keeps working in the Python build: set `CLOAKBROWSER_LICENSE_KEY`. The Cloudflare results in sections 3-5 were measured with cloakbrowser; clearcote takes the same `fingerprintPlatform` setting.
+Update `AUTOBROWSER_BROWSER_ENGINE` in the MCP client config too. Fallback: `fingerprint-chromium` (Linux x64, Windows x64). On macOS use patchright. If you have a key, cloakbrowser keeps working in the Python build: set `CLOAKBROWSER_LICENSE_KEY`. The Go build (and the Docker image, which runs it) downloads the pinned free cloakbrowser build without a key and ignores `CLOAKBROWSER_LICENSE_KEY`. The Cloudflare results in sections 3-5 were measured with cloakbrowser; clearcote takes the same `fingerprintPlatform` setting.
 
 ## Русский
 
@@ -354,7 +354,7 @@ AUTOBROWSER_BROWSER_ENGINE=cloakbrowser AUTOBROWSER_FINGERPRINT_PLATFORM=linux \
 
 Chromium не умеет работать с SOCKS5-прокси с авторизацией, поэтому autobrowser запускает локальный HTTP-релей (`socks2http`), который пересылает трафик на внешний прокси.
 
-**socks2http не обязателен.** Программа ищется в `proxy.socks2httpBin` / `AUTOBROWSER_SOCKS2HTTP_BIN`, затем в `PATH`; если её нет, используется встроенный relay на Python (в логе `Built-in proxy relay is ready`). Если `socks2httpBin` задан явно, а файла нет, сессия падает с `socks2http binary not found`. В Docker-образе программа лежит в `/usr/local/bin/socks2http`. Чтобы использовать её без Docker, скачайте релиз с https://github.com/foxzi/socks2http/releases, проверьте sha256 и положите в `PATH`:
+**socks2http не обязателен.** Программа ищется в `proxy.socks2httpBin` / `AUTOBROWSER_SOCKS2HTTP_BIN`, затем в `PATH`; если её нет, используется встроенный relay на Python (в логе `Built-in proxy relay is ready`). Если `socks2httpBin` задан явно, а файла нет, сессия падает с `socks2http binary not found`. Docker-образ (Go-сборка) её не содержит и использует встроенный relay Go, который не требует настройки. Чтобы установить её, скачайте релиз с https://github.com/foxzi/socks2http/releases, проверьте sha256 и положите в `PATH`:
 
 ```bash
 curl -fsSL -o socks2http https://github.com/foxzi/socks2http/releases/download/v1.0.0/socks2http-linux-amd64
@@ -439,7 +439,7 @@ Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go
   подменивший файл. Удалите `~/.autobrowser/browsers/<движок>-<версия chromium>/`, если она есть, проверьте сеть
   и снова выполните `autobrowser install`. Проверку не обходите; если ошибка повторяется, считайте сборку недоверенной.
 - Docker-образ скачивает clearcote при сборке (`autobrowser install` от пользователя `browser`, в
-  `/home/browser/.autobrowser/browsers/`), поэтому эти ошибки появляются в `docker build`; повторите сборку.
+  `/home/browser/.autobrowser/browsers/`; fingerprint-chromium скачивается при первом запуске), поэтому эти ошибки появляются в `docker build`; повторите сборку.
 
 ### 11. No usable sandbox (нет песочницы)
 
@@ -470,4 +470,4 @@ export AUTOBROWSER_BROWSER_ENGINE=clearcote
 autobrowser install
 ```
 
-Поменяйте `AUTOBROWSER_BROWSER_ENGINE` и в конфиге MCP-клиента. Запасной вариант: `fingerprint-chromium` (Linux x64, Windows x64). На macOS используйте patchright. Если ключ есть, cloakbrowser продолжает работать в Python-версии: задайте `CLOAKBROWSER_LICENSE_KEY`. Результаты по Cloudflare в разделах 3-5 получены на cloakbrowser; clearcote принимает ту же настройку `fingerprintPlatform`.
+Поменяйте `AUTOBROWSER_BROWSER_ENGINE` и в конфиге MCP-клиента. Запасной вариант: `fingerprint-chromium` (Linux x64, Windows x64). На macOS используйте patchright. Если ключ есть, cloakbrowser продолжает работать в Python-версии: задайте `CLOAKBROWSER_LICENSE_KEY`. Go-сборка (и Docker-образ, в котором она работает) скачивает зафиксированную бесплатную сборку cloakbrowser без ключа и игнорирует `CLOAKBROWSER_LICENSE_KEY`. Результаты по Cloudflare в разделах 3-5 получены на cloakbrowser; clearcote принимает ту же настройку `fingerprintPlatform`.
