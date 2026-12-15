@@ -75,12 +75,12 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 - Single binary with no Python required; releases for Linux amd64/arm64, macOS arm64 and Windows amd64 with sha256 checksums.
 - Self-update: `mcp` and `serve` check for a new release once a day; `autobrowser update` updates right away, `AUTOBROWSER_NO_AUTO_UPDATE=1` turns it off.
 - Alternative Go binary `autobrowser-go-<os>-<arch>[.exe]` (Linux amd64/arm64, macOS arm64 as `darwin`, Windows amd64, with `.sha256`): the same commands, API and MCP tools, clearcote / fingerprint-chromium / cloakbrowser engines only. `autobrowser update` of a Go binary picks the Go assets. See [go/README.md](go/README.md).
-- Docker images for the CLI and the API; also installable as a Python package.
+- Docker image (Go build) for the CLI and the API; the Python client is also installable as a Python package.
 
 ## Repository layout
 
-- `python/` - the main Python client (production): CLI, HTTP API, MCP server, tests, Docker, binary build.
-- `go/` - Go version (go-rod over CDP, clearcote / fingerprint-chromium / cloakbrowser engines only): same CLI, HTTP API and MCP server, with a few [known differences](go/README.md#known-differences); see [go/README.md](go/README.md).
+- `python/` - the main Python client (production): CLI, HTTP API, MCP server, tests, binary build.
+- `go/` - Go version (go-rod over CDP, clearcote / fingerprint-chromium / cloakbrowser engines only) and the Docker image: same CLI, HTTP API and MCP server, with a few [known differences](go/README.md#known-differences); see [go/README.md](go/README.md).
 - Shared between versions: `docs/`, `examples/`, `scenario.schema.json`.
 
 CI builds both versions; a release publishes the Python binaries (`autobrowser-<os>-<arch>`) and the Go binaries (`autobrowser-go-<os>-<arch>`).
@@ -171,13 +171,13 @@ The Go binary (`autobrowser-go-<os>-<arch>` from the same release) is used the s
 ### Docker (recommended for servers)
 
 ```bash
-docker compose -f python/compose.yaml build cli
-docker compose -f python/compose.yaml run --rm cli version
-docker compose -f python/compose.yaml run --rm cli show-config
-docker compose -f python/compose.yaml run --rm cli run-script --file examples/simple.yaml
+docker compose -f go/compose.yaml build cli
+docker compose -f go/compose.yaml run --rm cli version
+docker compose -f go/compose.yaml run --rm cli show-config
+docker compose -f go/compose.yaml run --rm -v "$PWD/examples:/examples:ro" cli run-script --file /examples/simple.yaml
 ```
 
-The image pre-downloads the `clearcote` browser (the image default engine) and, on amd64, Chrome for `patchright` (`-e AUTOBROWSER_BROWSER_ENGINE=patchright`). The `cloakbrowser` browser is not included (it needs a license key).
+The image is built from the Go client (a static binary, Ubuntu 24.04, non-root user `browser`). Engines: `clearcote` (default, pre-downloaded at build time), `fingerprint-chromium` (downloaded on first launch) and `cloakbrowser` (the free build is downloaded on first launch, license keys are not used; Pro builds are not supported). There is no `patchright` in the image. Examples are not included: mount them as above. See the [known differences](go/README.md#known-differences) of the Go client.
 
 ### Local venv (dev mode)
 
@@ -196,7 +196,7 @@ python3 -m venv .venv
 # from python/
 .venv/bin/autobrowser serve --host 0.0.0.0 --port 8080
 # or via Docker
-docker compose -f python/compose.yaml up api
+docker compose -f go/compose.yaml up api
 ```
 
 ### MCP server

@@ -75,12 +75,12 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 - Один бинарь без Python; релизы для Linux amd64/arm64, macOS arm64 и Windows amd64 с контрольными суммами sha256.
 - Самообновление: `mcp` и `serve` раз в сутки проверяют новый релиз; `autobrowser update` обновляет сразу, `AUTOBROWSER_NO_AUTO_UPDATE=1` отключает.
 - Альтернативный Go-бинарь `autobrowser-go-<os>-<arch>[.exe]` (Linux amd64/arm64, macOS arm64 как `darwin`, Windows amd64, с `.sha256`): те же команды, API и MCP-инструменты, только движки clearcote / fingerprint-chromium / cloakbrowser. `autobrowser update` у Go-бинаря берёт Go-ассеты. См. [go/README.ru.md](go/README.ru.md).
-- Docker-образы для CLI и API; также ставится как Python-пакет.
+- Docker-образ (Go-сборка) для CLI и API; Python-клиент также ставится как Python-пакет.
 
 ## Структура репозитория
 
-- `python/` - основной Python-клиент (production): CLI, HTTP API, MCP-сервер, тесты, Docker, сборка бинарников.
-- `go/` - Go-версия (go-rod через CDP, только движки clearcote / fingerprint-chromium / cloakbrowser): тот же CLI, HTTP API и MCP-сервер, с несколькими [известными отличиями](go/README.ru.md#известные-отличия); см. [go/README.ru.md](go/README.ru.md).
+- `python/` - основной Python-клиент (production): CLI, HTTP API, MCP-сервер, тесты, сборка бинарников.
+- `go/` - Go-версия (go-rod через CDP, только движки clearcote / fingerprint-chromium / cloakbrowser) и Docker-образ: тот же CLI, HTTP API и MCP-сервер, с несколькими [известными отличиями](go/README.ru.md#известные-отличия); см. [go/README.ru.md](go/README.ru.md).
 - Общее для обеих версий: `docs/`, `examples/`, `scenario.schema.json`.
 
 CI собирает обе версии; релиз публикует Python-бинари (`autobrowser-<os>-<arch>`) и Go-бинари (`autobrowser-go-<os>-<arch>`).
@@ -171,13 +171,13 @@ Go-бинарь (`autobrowser-go-<os>-<arch>` из того же релиза) �
 ### Docker (рекомендуется для серверов)
 
 ```bash
-docker compose -f python/compose.yaml build cli
-docker compose -f python/compose.yaml run --rm cli version
-docker compose -f python/compose.yaml run --rm cli show-config
-docker compose -f python/compose.yaml run --rm cli run-script --file examples/simple.yaml
+docker compose -f go/compose.yaml build cli
+docker compose -f go/compose.yaml run --rm cli version
+docker compose -f go/compose.yaml run --rm cli show-config
+docker compose -f go/compose.yaml run --rm -v "$PWD/examples:/examples:ro" cli run-script --file /examples/simple.yaml
 ```
 
-Образ содержит скачанный браузер `clearcote` (движок образа по умолчанию) и, на amd64, Chrome для `patchright` (`-e AUTOBROWSER_BROWSER_ENGINE=patchright`). Браузер `cloakbrowser` не входит (нужен лицензионный ключ).
+Образ собран из Go-клиента (статический бинарь, Ubuntu 24.04, пользователь `browser` без root). Движки: `clearcote` (по умолчанию, скачивается при сборке), `fingerprint-chromium` (скачивается при первом запуске) и `cloakbrowser` (бесплатная сборка скачивается при первом запуске, лицензионные ключи не используются; Pro-сборки не поддерживаются). `patchright` в образе нет. Примеры в образ не входят: монтируйте их, как показано выше. См. [известные отличия](go/README.ru.md#известные-отличия) Go-клиента.
 
 ### Локальный venv (режим разработки)
 
@@ -196,7 +196,7 @@ python3 -m venv .venv
 # from python/
 .venv/bin/autobrowser serve --host 0.0.0.0 --port 8080
 # or via Docker
-docker compose -f python/compose.yaml up api
+docker compose -f go/compose.yaml up api
 ```
 
 ### MCP-сервер

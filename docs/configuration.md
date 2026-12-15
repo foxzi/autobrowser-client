@@ -168,7 +168,7 @@ Only linux x64 was tested live. On other platforms the launch fails with `<engin
 
 Launch flags are the same as for cloakbrowser: `--fingerprint=<random seed>`, `--fingerprint-platform` from `browser.fingerprintPlatform`, `launchArgs`, profiles, headless, viewport, userAgent. Proxy: neither engine supports SOCKS5 with a username and password natively; the built-in relay handles it (http and socks5 with auth), nothing to configure.
 
-clearcote and fingerprint-chromium need no extra Python dependency: the Python build drives them through patchright with `executable_path`. Only `cloakbrowser` and `browser.geoip` (below) need the `cloak` extra. Release binaries and the Docker image already include it. From source, install the optional dependency first (the package is not on PyPI):
+clearcote and fingerprint-chromium need no extra Python dependency: the Python build drives them through patchright with `executable_path`. Only `cloakbrowser` and `browser.geoip` (below) need the `cloak` extra. Release binaries (Python) already include it. From source, install the optional dependency first (the package is not on PyPI):
 
 ```bash
 cd python
@@ -181,7 +181,7 @@ The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)
 
 `browser.fingerprintPlatform` (env `AUTOBROWSER_FINGERPRINT_PLATFORM`) sets the OS that cloakbrowser, clearcote and fingerprint-chromium present (`--fingerprint-platform`): `windows`, `linux` or `macos`. Unset keeps the engine default (Windows for cloakbrowser). If a Cloudflare challenge loops (checkbox passes, then the challenge reappears), set `linux`: on a desktop Linux host the Windows fingerprint looped on criptonoticias.com while `linux` passed (in the Docker image both passed). Ignored by patchright.
 
-`browser.geoip` (env `AUTOBROWSER_GEOIP`, default `false`) sets the browser timezone and language from the exit IP: through the proxy when one is configured, otherwise the machine's own public IP. Without it the browser keeps the host timezone, which may not match the proxy country (for example `Europe/Moscow` with a Finnish IP), and anti-bot systems can treat that as a sign of spoofing. It works with all engines: cloakbrowser gets the `--fingerprint-timezone`/`--lang` flags, clearcote and fingerprint-chromium get `--timezone=<tz>` and `--accept-lang=<locale>` (they ignore cloakbrowser's `--fingerprint-timezone`/`--fingerprint-locale`), patchright gets the context `timezone_id`/`locale`. The language follows the country, so sites switch their UI language too (a Finnish IP gives `fi-FI`). In Python the lookup uses cloakbrowser's GeoIP module for all engines: it needs `pip install 'cloakbrowser[geoip]'` (included in the `cloak` extra, the Docker image and the binaries), finds the exit IP through public echo services (api.ipify.org, checkip.amazonaws.com, ifconfig.me) and on first use downloads the GeoLite2-City database (~70 MB) to `~/.cloakbrowser/geoip/`. If the lookup fails, the session does not start.
+`browser.geoip` (env `AUTOBROWSER_GEOIP`, default `false`) sets the browser timezone and language from the exit IP: through the proxy when one is configured, otherwise the machine's own public IP. Without it the browser keeps the host timezone, which may not match the proxy country (for example `Europe/Moscow` with a Finnish IP), and anti-bot systems can treat that as a sign of spoofing. It works with all engines: cloakbrowser gets the `--fingerprint-timezone`/`--lang` flags, clearcote and fingerprint-chromium get `--timezone=<tz>` and `--accept-lang=<locale>` (they ignore cloakbrowser's `--fingerprint-timezone`/`--fingerprint-locale`), patchright gets the context `timezone_id`/`locale`. The language follows the country, so sites switch their UI language too (a Finnish IP gives `fi-FI`). In Python the lookup uses cloakbrowser's GeoIP module for all engines: it needs `pip install 'cloakbrowser[geoip]'` (included in the `cloak` extra and the Python release binaries; the Go binary and the Docker image have GeoIP built in), finds the exit IP through public echo services (api.ipify.org, checkip.amazonaws.com, ifconfig.me) and on first use downloads the GeoLite2-City database (~70 MB) to `~/.cloakbrowser/geoip/`. If the lookup fails, the session does not start.
 
 `browser.sandbox` (env `AUTOBROWSER_BROWSER_SANDBOX`, default `true`) keeps the Chromium sandbox on. With `false`, `--no-sandbox` is added exactly once. When the process runs as root (uid 0, Linux/macOS), `--no-sandbox` is always added and a warning is logged once, because Chromium refuses to start sandboxed as root. It applies to all engines (patchright, cloakbrowser, clearcote, fingerprint-chromium). `launchArgs` are passed as they are, so a `--no-sandbox` you put there stays. For the "No usable sandbox" launch error see [troubleshooting.md](troubleshooting.md#11-no-usable-sandbox).
 
@@ -241,7 +241,10 @@ When running in Docker:
 - configuration should be passable through environment variables;
 - profile storage should be mounted as a volume;
 - API host and port should be configurable;
-- the default container base is `Ubuntu 24.04`.
+- the default container base is `Ubuntu 24.04`;
+- the image is built from the Go client (`go/Dockerfile`, `docker compose -f go/compose.yaml build`): a static binary `/usr/local/bin/autobrowser`, non-root user `browser`, `WORKDIR /app`, `VOLUME /data/profiles` (`AUTOBROWSER_PROFILE_DIR=/data/profiles`), port 8080, healthcheck `/health`;
+- examples are not in the image: mount them, e.g. `-v "$PWD/examples:/examples:ro"` and `--file /examples/simple.yaml`;
+- the Go client has [known differences](../go/README.md#known-differences) from the Python one.
 - Docker's default seccomp profile leaves Chromium no usable sandbox, so the image sets `AUTOBROWSER_BROWSER_SANDBOX=false`. To keep the sandbox, relax seccomp and enable it back (compose: `security_opt: [seccomp=unconfined]`):
 
 ```bash
@@ -250,17 +253,17 @@ docker run --rm --security-opt seccomp=unconfined -e AUTOBROWSER_BROWSER_SANDBOX
 
 #### Browser engines in Docker
 
-The Docker image pre-installs patchright and clearcote and pre-downloads their browsers:
+The Docker image runs the Go client, which supports three engines (there is no `patchright` in the image):
 
 | Engine | Binary location | Enabled by default |
 |---|---|---|
-| `clearcote` | `/home/browser/.autobrowser/browsers/` (linux x64 and arm64) | yes (the image sets `AUTOBROWSER_BROWSER_ENGINE=clearcote`) |
-| `patchright` | Google Chrome, amd64 only (no Linux arm64 build) | opt-in (`AUTOBROWSER_BROWSER_ENGINE=patchright`) |
-| `cloakbrowser` | not pre-downloaded: since cloakbrowser 0.8.1 the download needs a license key; with `CLOAKBROWSER_LICENSE_KEY` set it is fetched on first launch to `/home/browser/.cloakbrowser/` | opt-in |
+| `clearcote` | pre-downloaded at build time into `/home/browser/.autobrowser/browsers/` (amd64 and arm64) | yes (the image sets `AUTOBROWSER_BROWSER_ENGINE=clearcote`) |
+| `fingerprint-chromium` | downloaded on first launch into `/home/browser/.autobrowser/browsers/` | opt-in |
+| `cloakbrowser` | the pinned free build `146.0.7680.177.5` is downloaded on first launch into `/home/browser/.cloakbrowser/`; no license key needed, `CLOAKBROWSER_LICENSE_KEY` is ignored, Pro builds are not supported | opt-in |
 
-The image includes the `cloak` extra, so `browser.geoip` works with every engine.
+`socks2http` is not installed in the image: SOCKS5/HTTP proxies with auth go through the Go client's built-in relay (it still uses `socks2http` if it is found via `AUTOBROWSER_SOCKS2HTTP_BIN` or `PATH`).
 
-The `socks2http` relay is also pre-installed at `/usr/local/bin/socks2http`. SOCKS5 proxy works out of the box — no additional setup needed.
+GeoIP (`AUTOBROWSER_GEOIP=true`): the Go client downloads `GeoLite2-City.mmdb` on first use into `/home/browser/.cloakbrowser/geoip/`. That directory is not a volume, so the database is downloaded again in each new container; mount a volume at `/home/browser/.cloakbrowser` to keep it (it also keeps the cloakbrowser build).
 
 Switch engines at runtime — no rebuild needed:
 
@@ -268,11 +271,11 @@ Switch engines at runtime — no rebuild needed:
 # use clearcote (default)
 docker run --rm autobrowser-client:dev ...
 
-# use patchright (amd64 only)
-docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=patchright autobrowser-client:dev ...
+# use fingerprint-chromium (downloaded on first launch)
+docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=fingerprint-chromium autobrowser-client:dev ...
 
-# use cloakbrowser (needs a license key)
-docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser -e CLOAKBROWSER_LICENSE_KEY=... autobrowser-client:dev ...
+# use cloakbrowser (free build, downloaded on first launch; keep it in a volume)
+docker run --rm -v cloakbrowser:/home/browser/.cloakbrowser -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser-client:dev ...
 ```
 
 ## Русский
@@ -443,7 +446,7 @@ autobrowser run-script --file scenario.yaml --profile test1
 
 Флаги запуска те же, что у cloakbrowser: `--fingerprint=<случайный seed>`, `--fingerprint-platform` из `browser.fingerprintPlatform`, `launchArgs`, профили, headless, viewport, userAgent. Прокси: ни один из движков не поддерживает SOCKS5 с логином и паролем сам; это делает встроенный relay (http и socks5 с авторизацией), настраивать ничего не нужно.
 
-clearcote и fingerprint-chromium не требуют дополнительных Python-зависимостей: Python-версия запускает их через patchright с `executable_path`. Extra `cloak` нужен только для `cloakbrowser` и для `browser.geoip` (ниже). Release-бинари и Docker-образ уже содержат его. При установке из исходников сначала поставьте опциональную зависимость (пакета нет в PyPI):
+clearcote и fingerprint-chromium не требуют дополнительных Python-зависимостей: Python-версия запускает их через patchright с `executable_path`. Extra `cloak` нужен только для `cloakbrowser` и для `browser.geoip` (ниже). Release-бинари (Python) уже содержат его. При установке из исходников сначала поставьте опциональную зависимость (пакета нет в PyPI):
 
 ```bash
 cd python
@@ -456,7 +459,7 @@ Go-бинарь (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/REA
 
 `browser.fingerprintPlatform` (env `AUTOBROWSER_FINGERPRINT_PLATFORM`) задаёт ОС, которую показывают cloakbrowser, clearcote и fingerprint-chromium (`--fingerprint-platform`): `windows`, `linux` или `macos`. Если не задано, используется значение движка по умолчанию (Windows у cloakbrowser). Если Cloudflare challenge зацикливается (чекбокс пройден, но challenge появляется снова), ставьте `linux`: на десктопном Linux-хосте Windows-отпечаток зацикливался на criptonoticias.com, а `linux` проходил (в Docker-образе проходили оба). Для patchright игнорируется.
 
-`browser.geoip` (env `AUTOBROWSER_GEOIP`, по умолчанию `false`) задаёт часовой пояс и язык браузера по выходному IP: через прокси, если он настроен, иначе по собственному публичному IP машины. Без этой настройки у браузера остаётся часовой пояс хоста, который может не совпадать со страной прокси (например, `Europe/Moscow` при финском IP), и антибот-системы могут принять это за признак подмены. Работает со всеми движками: cloakbrowser получает флаги `--fingerprint-timezone`/`--lang`, clearcote и fingerprint-chromium получают `--timezone=<tz>` и `--accept-lang=<locale>` (флаги `--fingerprint-timezone`/`--fingerprint-locale` cloakbrowser они игнорируют), patchright получает `timezone_id`/`locale` контекста. Язык берётся по стране, поэтому сайты тоже переключают язык интерфейса (финский IP даёт `fi-FI`). В Python определение идёт через модуль GeoIP из cloakbrowser для всех движков: нужен `pip install 'cloakbrowser[geoip]'` (входит в extra `cloak`, Docker-образ и бинарники), выходной IP узнаётся через публичные сервисы (api.ipify.org, checkip.amazonaws.com, ifconfig.me), а при первом использовании скачивается база GeoLite2-City (~70 МБ) в `~/.cloakbrowser/geoip/`. Если определить не удалось, сессия не запускается.
+`browser.geoip` (env `AUTOBROWSER_GEOIP`, по умолчанию `false`) задаёт часовой пояс и язык браузера по выходному IP: через прокси, если он настроен, иначе по собственному публичному IP машины. Без этой настройки у браузера остаётся часовой пояс хоста, который может не совпадать со страной прокси (например, `Europe/Moscow` при финском IP), и антибот-системы могут принять это за признак подмены. Работает со всеми движками: cloakbrowser получает флаги `--fingerprint-timezone`/`--lang`, clearcote и fingerprint-chromium получают `--timezone=<tz>` и `--accept-lang=<locale>` (флаги `--fingerprint-timezone`/`--fingerprint-locale` cloakbrowser они игнорируют), patchright получает `timezone_id`/`locale` контекста. Язык берётся по стране, поэтому сайты тоже переключают язык интерфейса (финский IP даёт `fi-FI`). В Python определение идёт через модуль GeoIP из cloakbrowser для всех движков: нужен `pip install 'cloakbrowser[geoip]'` (входит в extra `cloak` и Python release-бинари; Go-бинарь и Docker-образ имеют GeoIP встроенным), выходной IP узнаётся через публичные сервисы (api.ipify.org, checkip.amazonaws.com, ifconfig.me), а при первом использовании скачивается база GeoLite2-City (~70 МБ) в `~/.cloakbrowser/geoip/`. Если определить не удалось, сессия не запускается.
 
 `browser.sandbox` (env `AUTOBROWSER_BROWSER_SANDBOX`, по умолчанию `true`) оставляет песочницу Chromium включённой. При `false` флаг `--no-sandbox` добавляется ровно один раз. Если процесс запущен от root (uid 0, Linux/macOS), `--no-sandbox` добавляется всегда, а предупреждение пишется в лог один раз: Chromium не стартует с песочницей под root. Работает со всеми движками (patchright, cloakbrowser, clearcote, fingerprint-chromium). `launchArgs` передаются как есть, поэтому указанный там `--no-sandbox` остаётся. Про ошибку запуска «No usable sandbox» см. [troubleshooting.md](troubleshooting.md#11-no-usable-sandbox-нет-песочницы).
 
@@ -516,7 +519,10 @@ session:
 - конфигурация должна передаваться через переменные окружения;
 - хранилище профилей должно подключаться как volume;
 - host и port API должны настраиваться;
-- базовый образ контейнера по умолчанию - `Ubuntu 24.04`.
+- базовый образ контейнера по умолчанию - `Ubuntu 24.04`;
+- образ собирается из Go-клиента (`go/Dockerfile`, `docker compose -f go/compose.yaml build`): статический бинарь `/usr/local/bin/autobrowser`, пользователь `browser` без root, `WORKDIR /app`, `VOLUME /data/profiles` (`AUTOBROWSER_PROFILE_DIR=/data/profiles`), порт 8080, healthcheck `/health`;
+- примеров в образе нет: монтируйте их, например `-v "$PWD/examples:/examples:ro"` и `--file /examples/simple.yaml`;
+- у Go-клиента есть [известные отличия](../go/README.ru.md#известные-отличия) от Python-версии.
 - Профиль seccomp Docker по умолчанию не оставляет Chromium рабочей песочницы, поэтому образ задаёт `AUTOBROWSER_BROWSER_SANDBOX=false`. Чтобы сохранить песочницу, ослабьте seccomp и включите её обратно (compose: `security_opt: [seccomp=unconfined]`):
 
 ```bash
@@ -525,17 +531,17 @@ docker run --rm --security-opt seccomp=unconfined -e AUTOBROWSER_BROWSER_SANDBOX
 
 #### Движки браузера в Docker
 
-Docker-образ содержит patchright и clearcote, их браузеры скачиваются при сборке образа:
+В Docker-образе работает Go-клиент, он поддерживает три движка (`patchright` в образе нет):
 
 | Движок | Расположение бинарника | По умолчанию |
 |---|---|---|
-| `clearcote` | `/home/browser/.autobrowser/browsers/` (linux x64 и arm64) | да (образ задаёт `AUTOBROWSER_BROWSER_ENGINE=clearcote`) |
-| `patchright` | Google Chrome, только amd64 (под Linux arm64 сборки нет) | включается явно (`AUTOBROWSER_BROWSER_ENGINE=patchright`) |
-| `cloakbrowser` | не предустановлен: начиная с cloakbrowser 0.8.1 скачивание требует лицензионный ключ; при заданном `CLOAKBROWSER_LICENSE_KEY` скачивается при первом запуске в `/home/browser/.cloakbrowser/` | включается явно |
+| `clearcote` | скачивается при сборке образа в `/home/browser/.autobrowser/browsers/` (amd64 и arm64) | да (образ задаёт `AUTOBROWSER_BROWSER_ENGINE=clearcote`) |
+| `fingerprint-chromium` | скачивается при первом запуске в `/home/browser/.autobrowser/browsers/` | включается явно |
+| `cloakbrowser` | зафиксированная бесплатная сборка `146.0.7680.177.5` скачивается при первом запуске в `/home/browser/.cloakbrowser/`; лицензионный ключ не нужен, `CLOAKBROWSER_LICENSE_KEY` игнорируется, Pro-сборки не поддерживаются | включается явно |
 
-В образ входит extra `cloak`, поэтому `browser.geoip` работает со всеми движками.
+`socks2http` в образе не установлен: SOCKS5/HTTP-прокси с авторизацией идут через встроенный relay Go-клиента (если `socks2http` найден через `AUTOBROWSER_SOCKS2HTTP_BIN` или `PATH`, он всё равно используется).
 
-Relay `socks2http` также предустановлен по пути `/usr/local/bin/socks2http`. SOCKS5-прокси работает из коробки без дополнительной настройки.
+GeoIP (`AUTOBROWSER_GEOIP=true`): Go-клиент при первом использовании скачивает `GeoLite2-City.mmdb` в `/home/browser/.cloakbrowser/geoip/`. Этот каталог не является volume, поэтому в каждом новом контейнере база скачивается заново; чтобы сохранить её, смонтируйте volume в `/home/browser/.cloakbrowser` (там же сохранится сборка cloakbrowser).
 
 Переключить движок можно в рантайме без пересборки образа:
 
@@ -543,9 +549,9 @@ Relay `socks2http` также предустановлен по пути `/usr/l
 # использовать clearcote (по умолчанию)
 docker run --rm autobrowser-client:dev ...
 
-# использовать patchright (только amd64)
-docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=patchright autobrowser-client:dev ...
+# использовать fingerprint-chromium (скачивается при первом запуске)
+docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=fingerprint-chromium autobrowser-client:dev ...
 
-# использовать cloakbrowser (нужен лицензионный ключ)
-docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser -e CLOAKBROWSER_LICENSE_KEY=... autobrowser-client:dev ...
+# использовать cloakbrowser (бесплатная сборка, скачивается при первом запуске; храните её в volume)
+docker run --rm -v cloakbrowser:/home/browser/.cloakbrowser -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser-client:dev ...
 ```
