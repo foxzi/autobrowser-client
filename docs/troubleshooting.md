@@ -202,6 +202,8 @@ The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)
   hash differs from the release's `SHA256SUMS.txt`): usually a broken download or a proxy/captive portal
   returning a wrong file. Delete `~/.autobrowser/browsers/<engine>-<chromium version>/` if it exists, check the
   network and run `autobrowser install` again. Never bypass the check; if it keeps failing, treat the build as untrusted.
+- The Docker image downloads clearcote at build time (`autobrowser install` as the `browser` user, into
+  `/home/browser/.autobrowser/browsers/`), so these errors show up in `docker build`; rerun the build.
 
 ### 11. No usable sandbox
 
@@ -436,6 +438,8 @@ Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go
   зафиксированный хеш отличается от `SHA256SUMS.txt` релиза): обычно битая загрузка или прокси/captive-портал,
   подменивший файл. Удалите `~/.autobrowser/browsers/<движок>-<версия chromium>/`, если она есть, проверьте сеть
   и снова выполните `autobrowser install`. Проверку не обходите; если ошибка повторяется, считайте сборку недоверенной.
+- Docker-образ скачивает clearcote при сборке (`autobrowser install` от пользователя `browser`, в
+  `/home/browser/.autobrowser/browsers/`), поэтому эти ошибки появляются в `docker build`; повторите сборку.
 
 ### 11. No usable sandbox (нет песочницы)
 

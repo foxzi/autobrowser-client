@@ -177,6 +177,8 @@ docker compose -f python/compose.yaml run --rm cli show-config
 docker compose -f python/compose.yaml run --rm cli run-script --file examples/simple.yaml
 ```
 
+The image pre-downloads Chrome for `patchright` and the `clearcote` browser; pick the engine with `-e AUTOBROWSER_BROWSER_ENGINE=clearcote`. The `cloakbrowser` browser is not included (it needs a license key).
+
 ### Local venv (dev mode)
 
 ```bash
