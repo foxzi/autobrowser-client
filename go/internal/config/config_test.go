@@ -211,6 +211,19 @@ func TestFingerprintPlatform(t *testing.T) {
 	}
 }
 
+func TestWebrtcPolicy(t *testing.T) {
+	s := load(t, "", nil, map[string]string{"AUTOBROWSER_BROWSER_WEBRTC_POLICY": "disable_non_proxied_udp"})
+	if s.Browser.WebrtcPolicy == nil || *s.Browser.WebrtcPolicy != "disable_non_proxied_udp" {
+		t.Fatal("not disable_non_proxied_udp")
+	}
+	if load(t, "", nil, nil).Browser.WebrtcPolicy != nil {
+		t.Fatal("expected nil")
+	}
+	if _, err := LoadSettings("", nil, map[string]string{"AUTOBROWSER_BROWSER_WEBRTC_POLICY": "everything"}); err == nil {
+		t.Fatal("expected error")
+	}
+}
+
 func TestSafeDumpMasksSecrets(t *testing.T) {
 	s := load(t, "", map[string]any{"proxy": map[string]any{"password": "topsecret", "host": "h"}},
 		map[string]string{"AUTOBROWSER_API_TOKEN": "abc"})

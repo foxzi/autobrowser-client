@@ -3,6 +3,7 @@ package browser
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -280,6 +281,11 @@ func (s *Session) start(opts Options) (err error) {
 		}
 		userDataDir = s.tmpDir
 	}
+	if policy := webrtcPolicy(settings); policy != "" {
+		if err := writeWebrtcPolicy(userDataDir, policy); err != nil {
+			return err
+		}
+	}
 
 	args := chromeCommandLine(chromeArgs, headless, noSandbox(settings.Browser.Sandbox, os.Geteuid()), proxyURL, userDataDir, opts.Profile != "")
 	wsURL, err := s.launch(bin, args)
@@ -316,6 +322,51 @@ func (s *Session) start(opts Options) (err error) {
 		return err
 	}
 	slog.Info("Session is running")
+	return nil
+}
+
+// webrtcPolicy is the explicit browser.webrtcPolicy; with a proxy,
+// disable_non_proxied_udp (WebRTC UDP would leak the real IP); otherwise "".
+func webrtcPolicy(settings *config.Settings) string {
+	if p := settings.Browser.WebrtcPolicy; p != nil && *p != "" {
+		return *p
+	}
+	if settings.Proxy.Enabled {
+		return "disable_non_proxied_udp"
+	}
+	return ""
+}
+
+// writeWebrtcPolicy sets webrtc.ip_handling_policy in <dir>/Default/Preferences.
+// Chromium has no working command-line switch for it; the profile pref also
+// applies to incognito contexts.
+func writeWebrtcPolicy(userDataDir, policy string) error {
+	dir := filepath.Join(userDataDir, "Default")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	path := filepath.Join(dir, "Preferences")
+	prefs := map[string]any{}
+	if data, err := os.ReadFile(path); err == nil {
+		var loaded map[string]any
+		if json.Unmarshal(data, &loaded) == nil && loaded != nil {
+			prefs = loaded
+		}
+	}
+	webrtc, ok := prefs["webrtc"].(map[string]any)
+	if !ok {
+		webrtc = map[string]any{}
+		prefs["webrtc"] = webrtc
+	}
+	webrtc["ip_handling_policy"] = policy
+	data, err := json.Marshal(prefs)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		return err
+	}
+	slog.Info("WebRTC IP handling policy: " + policy)
 	return nil
 }
 

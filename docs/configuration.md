@@ -46,6 +46,7 @@ browser:
   engine: patchright   # patchright (default), cloakbrowser, clearcote or fingerprint-chromium
   executablePath: ''   # clearcote / fingerprint-chromium only: local binary, skips the download
   fingerprintPlatform: linux   # cloakbrowser/clearcote/fingerprint-chromium: windows | linux | macos
+  webrtcPolicy: disable_non_proxied_udp   # default | default_public_and_private_interfaces | default_public_interface_only | disable_non_proxied_udp
   geoip: false
   sandbox: true
   launchArgs: []
@@ -98,6 +99,7 @@ AUTOBROWSER_HEADLESS=true
 AUTOBROWSER_BROWSER_ENGINE=patchright
 AUTOBROWSER_BROWSER_EXECUTABLE_PATH=
 AUTOBROWSER_FINGERPRINT_PLATFORM=linux
+AUTOBROWSER_BROWSER_WEBRTC_POLICY=disable_non_proxied_udp
 AUTOBROWSER_GEOIP=false
 AUTOBROWSER_BROWSER_SANDBOX=true
 AUTOBROWSER_USER_AGENT=Mozilla/5.0
@@ -180,6 +182,19 @@ Engine is a process-wide setting (config file or env var `AUTOBROWSER_BROWSER_EN
 The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) supports `cloakbrowser`, `clearcote` and `fingerprint-chromium`: with the default `patchright` it fails at launch with `CONFIG_ERROR`, so set `AUTOBROWSER_BROWSER_ENGINE` to one of them. It needs neither pip nor the `cloak` extra: `autobrowser install` and the geoip lookup download what they need themselves.
 
 `browser.fingerprintPlatform` (env `AUTOBROWSER_FINGERPRINT_PLATFORM`) sets the OS that cloakbrowser, clearcote and fingerprint-chromium present (`--fingerprint-platform`): `windows`, `linux` or `macos`. Unset keeps the engine default (Windows for cloakbrowser). If a Cloudflare challenge loops (checkbox passes, then the challenge reappears), set `linux`: on a desktop Linux host the Windows fingerprint looped on criptonoticias.com while `linux` passed (in the Docker image both passed). Ignored by patchright.
+
+`browser.webrtcPolicy` (env `AUTOBROWSER_BROWSER_WEBRTC_POLICY`) sets the Chromium WebRTC IP handling policy, which decides which local and public IPs a page can read through ICE candidates: `default`, `default_public_and_private_interfaces`, `default_public_interface_only` or `disable_non_proxied_udp`. Unset: `disable_non_proxied_udp` when `proxy.enabled` is true (WebRTC UDP would bypass the proxy and leak the real IP), otherwise the setting is not touched and the engine default applies. Chromium has no working command-line switch for it (`--force-webrtc-ip-handling-policy` is ignored by every engine), so the value is written to `<user-data-dir>/Default/Preferences` (`webrtc.ip_handling_policy`) before the browser starts; other keys of an existing file are kept. This also covers incognito contexts. With `--profile` the value stays in the profile's `Preferences`; without a profile a temporary profile directory is used and removed on close. It applies to all engines.
+
+Live result, ICE candidates with a STUN server in Docker (container IP `172.17.0.4`):
+
+| engine | no setting, fresh profile | `default` | `disable_non_proxied_udp` |
+|---|---|---|---|
+| patchright (Chrome) | mDNS host + srflx 172.17.0.4 (also behind an HTTP proxy) | same | none |
+| clearcote | none | mDNS host + srflx | none |
+| fingerprint-chromium | none | host 172.17.0.4 + srflx | none |
+| cloakbrowser | none | host 172.17.0.4 + srflx | none |
+
+On Chrome `default_public_interface_only` gives only srflx, and `default_public_and_private_interfaces` gives the raw host IP + srflx.
 
 `browser.geoip` (env `AUTOBROWSER_GEOIP`, default `false`) sets the browser timezone and language from the exit IP: through the proxy when one is configured, otherwise the machine's own public IP. Without it the browser keeps the host timezone, which may not match the proxy country (for example `Europe/Moscow` with a Finnish IP), and anti-bot systems can treat that as a sign of spoofing. It works with all engines: cloakbrowser gets the `--fingerprint-timezone`/`--lang` flags, clearcote and fingerprint-chromium get `--timezone=<tz>` and `--accept-lang=<locale>` (they ignore cloakbrowser's `--fingerprint-timezone`/`--fingerprint-locale`), patchright gets the context `timezone_id`/`locale`. The language follows the country, so sites switch their UI language too (a Finnish IP gives `fi-FI`). In Python the lookup uses cloakbrowser's GeoIP module for all engines: it needs `pip install 'cloakbrowser[geoip]'` (included in the `cloak` extra and the Python release binaries; the Go binary and the Docker image have GeoIP built in), finds the exit IP through public echo services (api.ipify.org, checkip.amazonaws.com, ifconfig.me) and on first use downloads the GeoLite2-City database (~70 MB) to `~/.cloakbrowser/geoip/`. If the lookup fails, the session does not start.
 
@@ -324,6 +339,7 @@ browser:
   engine: patchright   # patchright (по умолчанию), cloakbrowser, clearcote или fingerprint-chromium
   executablePath: ''   # только clearcote / fingerprint-chromium: локальный бинарник, пропускает загрузку
   fingerprintPlatform: linux   # cloakbrowser/clearcote/fingerprint-chromium: windows | linux | macos
+  webrtcPolicy: disable_non_proxied_udp   # default | default_public_and_private_interfaces | default_public_interface_only | disable_non_proxied_udp
   geoip: false
   sandbox: true
   launchArgs: []
@@ -376,6 +392,7 @@ AUTOBROWSER_HEADLESS=true
 AUTOBROWSER_BROWSER_ENGINE=patchright
 AUTOBROWSER_BROWSER_EXECUTABLE_PATH=
 AUTOBROWSER_FINGERPRINT_PLATFORM=linux
+AUTOBROWSER_BROWSER_WEBRTC_POLICY=disable_non_proxied_udp
 AUTOBROWSER_GEOIP=false
 AUTOBROWSER_BROWSER_SANDBOX=true
 AUTOBROWSER_USER_AGENT=Mozilla/5.0
@@ -458,6 +475,19 @@ pip install -e ".[cloak]"
 Go-бинарь (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) поддерживает `cloakbrowser`, `clearcote` и `fingerprint-chromium`: с движком по умолчанию `patchright` он при запуске даёт `CONFIG_ERROR`, поэтому задайте `AUTOBROWSER_BROWSER_ENGINE` одним из них. Ему не нужны ни pip, ни extra `cloak`: `autobrowser install` и определение geoip скачивают всё необходимое сами.
 
 `browser.fingerprintPlatform` (env `AUTOBROWSER_FINGERPRINT_PLATFORM`) задаёт ОС, которую показывают cloakbrowser, clearcote и fingerprint-chromium (`--fingerprint-platform`): `windows`, `linux` или `macos`. Если не задано, используется значение движка по умолчанию (Windows у cloakbrowser). Если Cloudflare challenge зацикливается (чекбокс пройден, но challenge появляется снова), ставьте `linux`: на десктопном Linux-хосте Windows-отпечаток зацикливался на criptonoticias.com, а `linux` проходил (в Docker-образе проходили оба). Для patchright игнорируется.
+
+`browser.webrtcPolicy` (env `AUTOBROWSER_BROWSER_WEBRTC_POLICY`) задаёт политику обработки IP в WebRTC Chromium, то есть какие локальные и публичные IP страница может прочитать через ICE-кандидаты: `default`, `default_public_and_private_interfaces`, `default_public_interface_only` или `disable_non_proxied_udp`. Если не задано: `disable_non_proxied_udp`, когда `proxy.enabled` равен true (UDP WebRTC обошёл бы прокси и раскрыл настоящий IP), иначе настройка не трогается и действует значение движка. У Chromium нет рабочего флага командной строки (`--force-webrtc-ip-handling-policy` игнорируется всеми движками), поэтому значение записывается в `<user-data-dir>/Default/Preferences` (`webrtc.ip_handling_policy`) до запуска браузера; остальные ключи существующего файла сохраняются. Это действует и на инкогнито-контексты. С `--profile` значение остаётся в `Preferences` профиля; без профиля используется временный каталог профиля, который удаляется при закрытии. Применяется ко всем движкам.
+
+Живой результат, ICE-кандидаты со STUN-сервером в Docker (IP контейнера `172.17.0.4`):
+
+| движок | без настройки, чистый профиль | `default` | `disable_non_proxied_udp` |
+|---|---|---|---|
+| patchright (Chrome) | mDNS host + srflx 172.17.0.4 (и за HTTP-прокси тоже) | так же | нет |
+| clearcote | нет | mDNS host + srflx | нет |
+| fingerprint-chromium | нет | host 172.17.0.4 + srflx | нет |
+| cloakbrowser | нет | host 172.17.0.4 + srflx | нет |
+
+В Chrome `default_public_interface_only` даёт только srflx, а `default_public_and_private_interfaces` даёт реальный host IP + srflx.
 
 `browser.geoip` (env `AUTOBROWSER_GEOIP`, по умолчанию `false`) задаёт часовой пояс и язык браузера по выходному IP: через прокси, если он настроен, иначе по собственному публичному IP машины. Без этой настройки у браузера остаётся часовой пояс хоста, который может не совпадать со страной прокси (например, `Europe/Moscow` при финском IP), и антибот-системы могут принять это за признак подмены. Работает со всеми движками: cloakbrowser получает флаги `--fingerprint-timezone`/`--lang`, clearcote и fingerprint-chromium получают `--timezone=<tz>` и `--accept-lang=<locale>` (флаги `--fingerprint-timezone`/`--fingerprint-locale` cloakbrowser они игнорируют), patchright получает `timezone_id`/`locale` контекста. Язык берётся по стране, поэтому сайты тоже переключают язык интерфейса (финский IP даёт `fi-FI`). В Python определение идёт через модуль GeoIP из cloakbrowser для всех движков: нужен `pip install 'cloakbrowser[geoip]'` (входит в extra `cloak` и Python release-бинари; Go-бинарь и Docker-образ имеют GeoIP встроенным), выходной IP узнаётся через публичные сервисы (api.ipify.org, checkip.amazonaws.com, ifconfig.me), а при первом использовании скачивается база GeoLite2-City (~70 МБ) в `~/.cloakbrowser/geoip/`. Если определить не удалось, сессия не запускается.
 

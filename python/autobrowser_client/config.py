@@ -31,6 +31,17 @@ class BrowserSettings(BaseModel):
     fingerprint_platform: Literal["windows", "linux", "macos"] | None = Field(
         default=None, alias="fingerprintPlatform"
     )
+    # WebRTC IP handling policy, written to the profile Preferences (all engines);
+    # None: disable_non_proxied_udp with a proxy, otherwise untouched
+    webrtc_policy: (
+        Literal[
+            "default",
+            "default_public_and_private_interfaces",
+            "default_public_interface_only",
+            "disable_non_proxied_udp",
+        ]
+        | None
+    ) = Field(default=None, alias="webrtcPolicy")
     # Set timezone and locale from the exit IP (proxy or own); needs cloakbrowser[geoip]
     geoip: bool = False
     # Chromium sandbox; off adds --no-sandbox (always added when running as root)
@@ -169,6 +180,7 @@ def _env_overrides(env: dict[str, str]) -> dict[str, Any]:
         ("AUTOBROWSER_BROWSER_ENGINE", ("browser", "engine"), "str"),
         ("AUTOBROWSER_BROWSER_EXECUTABLE_PATH", ("browser", "executablePath"), "str"),
         ("AUTOBROWSER_FINGERPRINT_PLATFORM", ("browser", "fingerprintPlatform"), "str"),
+        ("AUTOBROWSER_BROWSER_WEBRTC_POLICY", ("browser", "webrtcPolicy"), "str"),
         ("AUTOBROWSER_GEOIP", ("browser", "geoip"), "bool"),
         ("AUTOBROWSER_BROWSER_SANDBOX", ("browser", "sandbox"), "bool"),
         ("AUTOBROWSER_USER_AGENT", ("browser", "userAgent"), "str"),

@@ -1,10 +1,12 @@
 package browser
 
 import (
+	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -64,6 +66,66 @@ func TestFingerprintPlatform(t *testing.T) {
 	}
 	if fingerprintPlatform("x", true) != "android" {
 		t.Error("mobile must be android")
+	}
+}
+
+func TestWebrtcPolicy(t *testing.T) {
+	s := &config.Settings{}
+	if got := webrtcPolicy(s); got != "" {
+		t.Errorf("none: %q", got)
+	}
+	s.Proxy.Enabled = true
+	if got := webrtcPolicy(s); got != "disable_non_proxied_udp" {
+		t.Errorf("proxy: %q", got)
+	}
+	p := "default"
+	s.Browser.WebrtcPolicy = &p
+	if got := webrtcPolicy(s); got != "default" {
+		t.Errorf("explicit: %q", got)
+	}
+}
+
+func TestWriteWebrtcPolicy(t *testing.T) {
+	read := func(dir string) map[string]any {
+		data, err := os.ReadFile(filepath.Join(dir, "Default", "Preferences"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var m map[string]any
+		if err := json.Unmarshal(data, &m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	dir := t.TempDir()
+	if err := writeWebrtcPolicy(dir, "default"); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(dir)["webrtc"].(map[string]any)["ip_handling_policy"]; got != "default" {
+		t.Fatalf("fresh: %v", got)
+	}
+	// existing prefs are merged, other keys kept
+	prefs := filepath.Join(dir, "Default", "Preferences")
+	if err := os.WriteFile(prefs, []byte(`{"a":1,"webrtc":{"x":2,"ip_handling_policy":"default"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeWebrtcPolicy(dir, "disable_non_proxied_udp"); err != nil {
+		t.Fatal(err)
+	}
+	m := read(dir)
+	w := m["webrtc"].(map[string]any)
+	if m["a"] != float64(1) || w["x"] != float64(2) || w["ip_handling_policy"] != "disable_non_proxied_udp" {
+		t.Fatalf("merge: %v", m)
+	}
+	// not a JSON object: start from empty
+	if err := os.WriteFile(prefs, []byte(`[1, 2`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeWebrtcPolicy(dir, "default"); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(dir); len(got) != 1 {
+		t.Fatalf("invalid: %v", got)
 	}
 }
 

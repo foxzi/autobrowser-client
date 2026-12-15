@@ -75,6 +75,7 @@ AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-go-linux-amd64 run-script --fil
 |---|---|---|
 | `AUTOBROWSER_BROWSER_ENGINE` | Browser engine: `patchright` (default), `clearcote` (recommended), `fingerprint-chromium` or `cloakbrowser` | `patchright` |
 | `AUTOBROWSER_FINGERPRINT_PLATFORM` | cloakbrowser OS fingerprint: `windows` (default), `linux`, `macos` | `linux` |
+| `AUTOBROWSER_BROWSER_WEBRTC_POLICY` | WebRTC IP policy: `default`, `default_public_and_private_interfaces`, `default_public_interface_only`, `disable_non_proxied_udp` (default with a proxy) | `disable_non_proxied_udp` |
 | `AUTOBROWSER_PROFILE_DIR` | Root directory for named profiles | `.profiles` |
 | `AUTOBROWSER_LOG_LEVEL` | Log verbosity: `DEBUG`, `INFO`, `WARNING`, `ERROR` | `INFO` |
 
@@ -207,6 +208,7 @@ AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-go-linux-amd64 run-script --fil
 |---|---|---|
 | `AUTOBROWSER_BROWSER_ENGINE` | Движок браузера: `patchright` (по умолчанию), `clearcote` (рекомендуется), `fingerprint-chromium` или `cloakbrowser` | `patchright` |
 | `AUTOBROWSER_FINGERPRINT_PLATFORM` | ОС-отпечаток cloakbrowser: `windows` (по умолчанию), `linux`, `macos` | `linux` |
+| `AUTOBROWSER_BROWSER_WEBRTC_POLICY` | Политика WebRTC IP: `default`, `default_public_and_private_interfaces`, `default_public_interface_only`, `disable_non_proxied_udp` (с прокси по умолчанию) | `disable_non_proxied_udp` |
 | `AUTOBROWSER_PROFILE_DIR` | Корневая директория именованных профилей | `.profiles` |
 | `AUTOBROWSER_LOG_LEVEL` | Уровень логирования: `DEBUG`, `INFO`, `WARNING`, `ERROR` | `INFO` |
 

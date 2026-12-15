@@ -23,6 +23,7 @@ type BrowserSettings struct {
 	Engine              string
 	ExecutablePath      *string
 	FingerprintPlatform *string
+	WebrtcPolicy        *string
 	Geoip               bool
 	Sandbox             bool
 	LaunchArgs          []string
@@ -119,12 +120,13 @@ func newSettings(root map[string]any) (*Settings, error) {
 	s := &Settings{}
 	d.extra(nil, root, "browser", "profiles", "api", "timeouts", "proxy", "logging", "output")
 
-	b := d.obj(nil, root, "browser", "headless", "engine", "executablePath", "fingerprintPlatform", "geoip", "sandbox", "launchArgs", "userAgent", "viewport")
+	b := d.obj(nil, root, "browser", "headless", "engine", "executablePath", "fingerprintPlatform", "webrtcPolicy", "geoip", "sandbox", "launchArgs", "userAgent", "viewport")
 	bl := []string{"browser"}
 	s.Browser.Headless = d.boolean(bl, b, "headless", true)
 	s.Browser.Engine = d.literal(bl, b, "engine", "patchright", "patchright", "cloakbrowser", "clearcote", "fingerprint-chromium")
 	s.Browser.ExecutablePath = d.optStr(bl, b, "executablePath")
 	s.Browser.FingerprintPlatform = d.optLiteral(bl, b, "fingerprintPlatform", "windows", "linux", "macos")
+	s.Browser.WebrtcPolicy = d.optLiteral(bl, b, "webrtcPolicy", "default", "default_public_and_private_interfaces", "default_public_interface_only", "disable_non_proxied_udp")
 	s.Browser.Geoip = d.boolean(bl, b, "geoip", false)
 	s.Browser.Sandbox = d.boolean(bl, b, "sandbox", true)
 	s.Browser.LaunchArgs = d.strList(bl, b, "launchArgs")
@@ -194,6 +196,7 @@ func (s *Settings) SafeDump() *omap.Map {
 	browser := omap.New("headless", s.Browser.Headless, "engine", s.Browser.Engine)
 	put(browser, "executablePath", s.Browser.ExecutablePath)
 	put(browser, "fingerprintPlatform", s.Browser.FingerprintPlatform)
+	put(browser, "webrtcPolicy", s.Browser.WebrtcPolicy)
 	browser.Set("geoip", s.Browser.Geoip)
 	browser.Set("sandbox", s.Browser.Sandbox)
 	args := make([]any, len(s.Browser.LaunchArgs))
@@ -362,6 +365,7 @@ var envMappings = []envMapping{
 	{"AUTOBROWSER_BROWSER_ENGINE", []string{"browser", "engine"}, "str"},
 	{"AUTOBROWSER_BROWSER_EXECUTABLE_PATH", []string{"browser", "executablePath"}, "str"},
 	{"AUTOBROWSER_FINGERPRINT_PLATFORM", []string{"browser", "fingerprintPlatform"}, "str"},
+	{"AUTOBROWSER_BROWSER_WEBRTC_POLICY", []string{"browser", "webrtcPolicy"}, "str"},
 	{"AUTOBROWSER_GEOIP", []string{"browser", "geoip"}, "bool"},
 	{"AUTOBROWSER_BROWSER_SANDBOX", []string{"browser", "sandbox"}, "bool"},
 	{"AUTOBROWSER_USER_AGENT", []string{"browser", "userAgent"}, "str"},
