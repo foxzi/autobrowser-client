@@ -9,7 +9,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
     AUTOBROWSER_SOCKS2HTTP_BIN=/usr/local/bin/socks2http \
     # Docker's default seccomp profile leaves Chromium no usable sandbox;
     # set it to true when running with --security-opt seccomp=unconfined
-    AUTOBROWSER_BROWSER_SANDBOX=false
+    AUTOBROWSER_BROWSER_SANDBOX=false \
+    # clearcote is pre-downloaded for amd64 and arm64; cloakbrowser needs a license key
+    AUTOBROWSER_BROWSER_ENGINE=clearcote
 
 # System deps + browser runtime libraries
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -64,22 +66,26 @@ RUN python3 -m venv /opt/venv
 
 WORKDIR /app
 
-# Install both engines: patchright (default) + cloakbrowser (optional)
-ARG INSTALL_CLOAKBROWSER=1
+# patchright drives patchright (default) and clearcote; the cloak extra adds
+# cloakbrowser's GeoIP module (browser.geoip) and the cloakbrowser engine
 COPY pyproject.toml README.md ./
 COPY autobrowser_client ./autobrowser_client
+COPY skills ./skills
 
-RUN pip install --upgrade pip && \
-    if [ "$INSTALL_CLOAKBROWSER" = "1" ]; then pip install ".[cloak]"; else pip install .; fi
+RUN pip install --upgrade pip && pip install ".[cloak]"
 
-# Pre-download patchright chrome into shared location (accessible by all users)
-RUN patchright install chrome && \
-    chmod -R a+rX /opt/playwright-browsers
-
-# Pre-download cloakbrowser binary as the browser user (lands in /home/browser/.cloakbrowser)
-RUN if [ "$INSTALL_CLOAKBROWSER" = "1" ]; then \
-        su browser -c "/opt/venv/bin/python -c 'from cloakbrowser.download import ensure_binary; ensure_binary()'"; \
+# Pre-download patchright chrome into shared location (accessible by all users);
+# Google Chrome has no Linux arm64 build, there the image has clearcote only
+RUN if [ "${TARGETARCH:-amd64}" != "arm64" ]; then \
+        patchright install chrome && chmod -R a+rX /opt/playwright-browsers; \
     fi
+
+# Pre-download the pinned clearcote build as the browser user
+# (lands in /home/browser/.autobrowser/browsers/, linux x64 and arm64)
+RUN su browser -c "AUTOBROWSER_BROWSER_ENGINE=clearcote /opt/venv/bin/autobrowser install"
+
+# The cloakbrowser binary is not pre-downloaded: cloakbrowser 0.8.1+ needs a
+# license key (CLOAKBROWSER_LICENSE_KEY) and fetches it on first launch
 
 # Create directories for profiles and data
 RUN mkdir -p /data/profiles /data/tmp && chown -R browser:browser /data /app

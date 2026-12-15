@@ -250,33 +250,29 @@ docker run --rm --security-opt seccomp=unconfined -e AUTOBROWSER_BROWSER_SANDBOX
 
 #### Browser engines in Docker
 
-The Docker image ships with **both** engines pre-installed and their binaries pre-downloaded:
+The Docker image pre-installs patchright and clearcote and pre-downloads their browsers:
 
 | Engine | Binary location | Enabled by default |
 |---|---|---|
-| `patchright` | `/opt/playwright-browsers/` | yes |
-| `cloakbrowser` | `/home/browser/.cloakbrowser/` | available, opt-in |
-| `clearcote` | not pre-installed: downloaded on first launch to `/home/browser/.autobrowser/browsers/` | opt-in (`AUTOBROWSER_BROWSER_ENGINE=clearcote`) |
+| `clearcote` | `/home/browser/.autobrowser/browsers/` (linux x64 and arm64) | yes (the image sets `AUTOBROWSER_BROWSER_ENGINE=clearcote`) |
+| `patchright` | Google Chrome, amd64 only (no Linux arm64 build) | opt-in (`AUTOBROWSER_BROWSER_ENGINE=patchright`) |
+| `cloakbrowser` | not pre-downloaded: since cloakbrowser 0.8.1 the download needs a license key; with `CLOAKBROWSER_LICENSE_KEY` set it is fetched on first launch to `/home/browser/.cloakbrowser/` | opt-in |
+
+The image includes the `cloak` extra, so `browser.geoip` works with every engine.
 
 The `socks2http` relay is also pre-installed at `/usr/local/bin/socks2http`. SOCKS5 proxy works out of the box — no additional setup needed.
 
 Switch engines at runtime — no rebuild needed:
 
 ```bash
-# use cloakbrowser
-docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser-client:dev ...
-
-# use clearcote (downloaded on first launch)
-docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-client:dev ...
-
-# use patchright (default)
+# use clearcote (default)
 docker run --rm autobrowser-client:dev ...
-```
 
-To build a slim image without cloakbrowser:
+# use patchright (amd64 only)
+docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=patchright autobrowser-client:dev ...
 
-```bash
-docker build --build-arg INSTALL_CLOAKBROWSER=0 -t autobrowser-slim python/
+# use cloakbrowser (needs a license key)
+docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser -e CLOAKBROWSER_LICENSE_KEY=... autobrowser-client:dev ...
 ```
 
 ## Русский
@@ -529,31 +525,27 @@ docker run --rm --security-opt seccomp=unconfined -e AUTOBROWSER_BROWSER_SANDBOX
 
 #### Движки браузера в Docker
 
-Docker-образ поставляется с **обоими** движками: бинарники скачиваются при сборке образа.
+Docker-образ содержит patchright и clearcote, их браузеры скачиваются при сборке образа:
 
 | Движок | Расположение бинарника | По умолчанию |
 |---|---|---|
-| `patchright` | `/opt/playwright-browsers/` | да |
-| `cloakbrowser` | `/home/browser/.cloakbrowser/` | доступен, включается явно |
-| `clearcote` | не предустановлен: скачивается при первом запуске в `/home/browser/.autobrowser/browsers/` | включается явно (`AUTOBROWSER_BROWSER_ENGINE=clearcote`) |
+| `clearcote` | `/home/browser/.autobrowser/browsers/` (linux x64 и arm64) | да (образ задаёт `AUTOBROWSER_BROWSER_ENGINE=clearcote`) |
+| `patchright` | Google Chrome, только amd64 (под Linux arm64 сборки нет) | включается явно (`AUTOBROWSER_BROWSER_ENGINE=patchright`) |
+| `cloakbrowser` | не предустановлен: начиная с cloakbrowser 0.8.1 скачивание требует лицензионный ключ; при заданном `CLOAKBROWSER_LICENSE_KEY` скачивается при первом запуске в `/home/browser/.cloakbrowser/` | включается явно |
+
+В образ входит extra `cloak`, поэтому `browser.geoip` работает со всеми движками.
 
 Relay `socks2http` также предустановлен по пути `/usr/local/bin/socks2http`. SOCKS5-прокси работает из коробки без дополнительной настройки.
 
 Переключить движок можно в рантайме без пересборки образа:
 
 ```bash
-# использовать cloakbrowser
-docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser-client:dev ...
-
-# использовать clearcote (скачивается при первом запуске)
-docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-client:dev ...
-
-# использовать patchright (по умолчанию)
+# использовать clearcote (по умолчанию)
 docker run --rm autobrowser-client:dev ...
-```
 
-Для сборки компактного образа без cloakbrowser:
+# использовать patchright (только amd64)
+docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=patchright autobrowser-client:dev ...
 
-```bash
-docker build --build-arg INSTALL_CLOAKBROWSER=0 -t autobrowser-slim python/
+# использовать cloakbrowser (нужен лицензионный ключ)
+docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser -e CLOAKBROWSER_LICENSE_KEY=... autobrowser-client:dev ...
 ```
