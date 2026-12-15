@@ -53,11 +53,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd -r browser && useradd -r -g browser -m -d /home/browser browser \
-    && mkdir -p /data/profiles /data/tmp && chown -R browser:browser /data
+    && mkdir -p /app /data/profiles /data/tmp && chown -R browser:browser /app /data
 
 COPY --from=build /out/autobrowser /usr/local/bin/autobrowser
 
 USER browser
+WORKDIR /app
 
 # Pre-download the pinned clearcote build
 # (lands in /home/browser/.autobrowser/browsers/, linux x64 and arm64).
