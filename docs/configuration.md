@@ -46,6 +46,17 @@ browser:
   engine: patchright   # patchright (default), cloakbrowser, clearcote or fingerprint-chromium
   executablePath: ''   # clearcote / fingerprint-chromium only: local binary, skips the download
   fingerprintPlatform: linux   # cloakbrowser/clearcote/fingerprint-chromium: windows | linux | macos
+  webrtcPolicy: disable_non_proxied_udp   # default | default_public_and_private_interfaces | default_public_interface_only | disable_non_proxied_udp
+  fingerprintOptions:   # cloakbrowser/clearcote/fingerprint-chromium, all keys optional
+    hardwareConcurrency: 8
+    deviceMemory: 8
+    brand: Edge
+    brandVersion: 140.0.3485.54
+    platformVersion: 10.0.0
+    screenWidth: 1920
+    screenHeight: 1080
+    gpuVendor: Google Inc. (NVIDIA)
+    gpuRenderer: ANGLE (NVIDIA, NVIDIA GeForce RTX 3060, D3D11)
   geoip: false
   sandbox: true
   launchArgs: []
@@ -98,6 +109,16 @@ AUTOBROWSER_HEADLESS=true
 AUTOBROWSER_BROWSER_ENGINE=patchright
 AUTOBROWSER_BROWSER_EXECUTABLE_PATH=
 AUTOBROWSER_FINGERPRINT_PLATFORM=linux
+AUTOBROWSER_BROWSER_WEBRTC_POLICY=disable_non_proxied_udp
+AUTOBROWSER_FINGERPRINT_HARDWARE_CONCURRENCY=8
+AUTOBROWSER_FINGERPRINT_DEVICE_MEMORY=8
+AUTOBROWSER_FINGERPRINT_BRAND=Edge
+AUTOBROWSER_FINGERPRINT_BRAND_VERSION=140.0.3485.54
+AUTOBROWSER_FINGERPRINT_PLATFORM_VERSION=10.0.0
+AUTOBROWSER_FINGERPRINT_SCREEN_WIDTH=1920
+AUTOBROWSER_FINGERPRINT_SCREEN_HEIGHT=1080
+AUTOBROWSER_FINGERPRINT_GPU_VENDOR=Google Inc. (NVIDIA)
+AUTOBROWSER_FINGERPRINT_GPU_RENDERER=ANGLE (NVIDIA, NVIDIA GeForce RTX 3060, D3D11)
 AUTOBROWSER_GEOIP=false
 AUTOBROWSER_BROWSER_SANDBOX=true
 AUTOBROWSER_USER_AGENT=Mozilla/5.0
@@ -180,6 +201,51 @@ Engine is a process-wide setting (config file or env var `AUTOBROWSER_BROWSER_EN
 The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) supports `cloakbrowser`, `clearcote` and `fingerprint-chromium`: with the default `patchright` it fails at launch with `CONFIG_ERROR`, so set `AUTOBROWSER_BROWSER_ENGINE` to one of them. It needs neither pip nor the `cloak` extra: `autobrowser install` and the geoip lookup download what they need themselves.
 
 `browser.fingerprintPlatform` (env `AUTOBROWSER_FINGERPRINT_PLATFORM`) sets the OS that cloakbrowser, clearcote and fingerprint-chromium present (`--fingerprint-platform`): `windows`, `linux` or `macos`. Unset keeps the engine default (Windows for cloakbrowser). If a Cloudflare challenge loops (checkbox passes, then the challenge reappears), set `linux`: on a desktop Linux host the Windows fingerprint looped on criptonoticias.com while `linux` passed (in the Docker image both passed). Ignored by patchright.
+
+`browser.webrtcPolicy` (env `AUTOBROWSER_BROWSER_WEBRTC_POLICY`) sets the Chromium WebRTC IP handling policy, which decides which local and public IPs a page can read through ICE candidates: `default`, `default_public_and_private_interfaces`, `default_public_interface_only` or `disable_non_proxied_udp`. Unset: `disable_non_proxied_udp` when `proxy.enabled` is true (WebRTC UDP would bypass the proxy and leak the real IP), otherwise the setting is not touched and the engine default applies. Chromium has no working command-line switch for it (`--force-webrtc-ip-handling-policy` is ignored by every engine), so the value is written to `<user-data-dir>/Default/Preferences` (`webrtc.ip_handling_policy`) before the browser starts; other keys of an existing file are kept. This also covers incognito contexts. With `--profile` the value stays in the profile's `Preferences`; without a profile a temporary profile directory is used and removed on close. It applies to all engines.
+
+Live result, ICE candidates with a STUN server in Docker (container IP `172.17.0.4`):
+
+| engine | no setting, fresh profile | `default` | `disable_non_proxied_udp` |
+|---|---|---|---|
+| patchright (Chrome) | mDNS host + srflx 172.17.0.4 (also behind an HTTP proxy) | same | none |
+| clearcote | none | mDNS host + srflx | none |
+| fingerprint-chromium | none | host 172.17.0.4 + srflx | none |
+| cloakbrowser | none | host 172.17.0.4 + srflx | none |
+
+On Chrome `default_public_interface_only` gives only srflx, and `default_public_and_private_interfaces` gives the raw host IP + srflx.
+
+`browser.fingerprintOptions` sets individual fingerprint values explicitly instead of the engine's random choice. All keys are optional and unset by default (the engine decides); an unknown key or a value `<= 0` for a number is a config error. Each key maps to a command-line switch (env `AUTOBROWSER_FINGERPRINT_<KEY>`, for example `AUTOBROWSER_FINGERPRINT_SCREEN_WIDTH`):
+
+| key | env | switch |
+|---|---|---|
+| `hardwareConcurrency` (int > 0) | `AUTOBROWSER_FINGERPRINT_HARDWARE_CONCURRENCY` | `--fingerprint-hardware-concurrency` |
+| `deviceMemory` (int > 0, GB) | `AUTOBROWSER_FINGERPRINT_DEVICE_MEMORY` | `--fingerprint-device-memory` (`--fingerprint-memory` on fingerprint-chromium) |
+| `brand` (e.g. `Edge`) | `AUTOBROWSER_FINGERPRINT_BRAND` | `--fingerprint-brand` |
+| `brandVersion` (e.g. `140.0.3485.54`) | `AUTOBROWSER_FINGERPRINT_BRAND_VERSION` | `--fingerprint-brand-version` |
+| `platformVersion` (e.g. `10.0.0`) | `AUTOBROWSER_FINGERPRINT_PLATFORM_VERSION` | `--fingerprint-platform-version` |
+| `screenWidth` (int > 0) | `AUTOBROWSER_FINGERPRINT_SCREEN_WIDTH` | `--fingerprint-screen-width` |
+| `screenHeight` (int > 0) | `AUTOBROWSER_FINGERPRINT_SCREEN_HEIGHT` | `--fingerprint-screen-height` |
+| `gpuVendor` | `AUTOBROWSER_FINGERPRINT_GPU_VENDOR` | `--fingerprint-gpu-vendor` |
+| `gpuRenderer` | `AUTOBROWSER_FINGERPRINT_GPU_RENDERER` | `--fingerprint-gpu-renderer` |
+
+The switches are appended to the launch arguments after `--fingerprint-platform`, in the order of the table, so an option overrides the same switch in `launchArgs`. A key the engine does not support is skipped and `browser.fingerprintOptions.<key> is not supported by <engine>, ignored` is logged once per process. With a profile, `gpuVendor`/`gpuRenderer` also replace the WebGL values of the profile's `fingerprint.json` for the session (the file is not rewritten).
+
+Live check (PASS = the page saw the value, UNSUPPORTED = the engine ignores the switch):
+
+| option | clearcote | fingerprint-chromium | cloakbrowser | patchright |
+|---|---|---|---|---|
+| hardwareConcurrency | PASS | PASS | PASS | UNSUPPORTED |
+| deviceMemory | PASS | PASS | PASS | UNSUPPORTED |
+| brand | PASS | PASS | PASS | UNSUPPORTED |
+| brandVersion | PASS | PASS | PASS | UNSUPPORTED |
+| platformVersion | PASS | PASS | PASS | UNSUPPORTED |
+| screenWidth | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
+| screenHeight | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
+| gpuVendor | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
+| gpuRenderer | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
+
+The check read `navigator.hardwareConcurrency`, `navigator.deviceMemory`, the `userAgentData` brands, `getHighEntropyValues` (`platformVersion`, `fullVersionList`), `screen.width`/`screen.height` and WebGL `UNMASKED_VENDOR`/`UNMASKED_RENDERER`. `brand: Edge` also adds `Edg/<version>` to the user agent. On clearcote `screenWidth`/`screenHeight` change `screen.width`/`screen.height` but not `screen.availWidth`/`screen.availHeight`.
 
 `browser.geoip` (env `AUTOBROWSER_GEOIP`, default `false`) sets the browser timezone and language from the exit IP: through the proxy when one is configured, otherwise the machine's own public IP. Without it the browser keeps the host timezone, which may not match the proxy country (for example `Europe/Moscow` with a Finnish IP), and anti-bot systems can treat that as a sign of spoofing. It works with all engines: cloakbrowser gets the `--fingerprint-timezone`/`--lang` flags, clearcote and fingerprint-chromium get `--timezone=<tz>` and `--accept-lang=<locale>` (they ignore cloakbrowser's `--fingerprint-timezone`/`--fingerprint-locale`), patchright gets the context `timezone_id`/`locale`. The language follows the country, so sites switch their UI language too (a Finnish IP gives `fi-FI`). In Python the lookup uses cloakbrowser's GeoIP module for all engines: it needs `pip install 'cloakbrowser[geoip]'` (included in the `cloak` extra and the Python release binaries; the Go binary and the Docker image have GeoIP built in), finds the exit IP through public echo services (api.ipify.org, checkip.amazonaws.com, ifconfig.me) and on first use downloads the GeoLite2-City database (~70 MB) to `~/.cloakbrowser/geoip/`. If the lookup fails, the session does not start.
 
@@ -324,6 +390,17 @@ browser:
   engine: patchright   # patchright (по умолчанию), cloakbrowser, clearcote или fingerprint-chromium
   executablePath: ''   # только clearcote / fingerprint-chromium: локальный бинарник, пропускает загрузку
   fingerprintPlatform: linux   # cloakbrowser/clearcote/fingerprint-chromium: windows | linux | macos
+  webrtcPolicy: disable_non_proxied_udp   # default | default_public_and_private_interfaces | default_public_interface_only | disable_non_proxied_udp
+  fingerprintOptions:   # cloakbrowser/clearcote/fingerprint-chromium, all keys optional
+    hardwareConcurrency: 8
+    deviceMemory: 8
+    brand: Edge
+    brandVersion: 140.0.3485.54
+    platformVersion: 10.0.0
+    screenWidth: 1920
+    screenHeight: 1080
+    gpuVendor: Google Inc. (NVIDIA)
+    gpuRenderer: ANGLE (NVIDIA, NVIDIA GeForce RTX 3060, D3D11)
   geoip: false
   sandbox: true
   launchArgs: []
@@ -376,6 +453,16 @@ AUTOBROWSER_HEADLESS=true
 AUTOBROWSER_BROWSER_ENGINE=patchright
 AUTOBROWSER_BROWSER_EXECUTABLE_PATH=
 AUTOBROWSER_FINGERPRINT_PLATFORM=linux
+AUTOBROWSER_BROWSER_WEBRTC_POLICY=disable_non_proxied_udp
+AUTOBROWSER_FINGERPRINT_HARDWARE_CONCURRENCY=8
+AUTOBROWSER_FINGERPRINT_DEVICE_MEMORY=8
+AUTOBROWSER_FINGERPRINT_BRAND=Edge
+AUTOBROWSER_FINGERPRINT_BRAND_VERSION=140.0.3485.54
+AUTOBROWSER_FINGERPRINT_PLATFORM_VERSION=10.0.0
+AUTOBROWSER_FINGERPRINT_SCREEN_WIDTH=1920
+AUTOBROWSER_FINGERPRINT_SCREEN_HEIGHT=1080
+AUTOBROWSER_FINGERPRINT_GPU_VENDOR=Google Inc. (NVIDIA)
+AUTOBROWSER_FINGERPRINT_GPU_RENDERER=ANGLE (NVIDIA, NVIDIA GeForce RTX 3060, D3D11)
 AUTOBROWSER_GEOIP=false
 AUTOBROWSER_BROWSER_SANDBOX=true
 AUTOBROWSER_USER_AGENT=Mozilla/5.0
@@ -458,6 +545,51 @@ pip install -e ".[cloak]"
 Go-бинарь (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) поддерживает `cloakbrowser`, `clearcote` и `fingerprint-chromium`: с движком по умолчанию `patchright` он при запуске даёт `CONFIG_ERROR`, поэтому задайте `AUTOBROWSER_BROWSER_ENGINE` одним из них. Ему не нужны ни pip, ни extra `cloak`: `autobrowser install` и определение geoip скачивают всё необходимое сами.
 
 `browser.fingerprintPlatform` (env `AUTOBROWSER_FINGERPRINT_PLATFORM`) задаёт ОС, которую показывают cloakbrowser, clearcote и fingerprint-chromium (`--fingerprint-platform`): `windows`, `linux` или `macos`. Если не задано, используется значение движка по умолчанию (Windows у cloakbrowser). Если Cloudflare challenge зацикливается (чекбокс пройден, но challenge появляется снова), ставьте `linux`: на десктопном Linux-хосте Windows-отпечаток зацикливался на criptonoticias.com, а `linux` проходил (в Docker-образе проходили оба). Для patchright игнорируется.
+
+`browser.webrtcPolicy` (env `AUTOBROWSER_BROWSER_WEBRTC_POLICY`) задаёт политику обработки IP в WebRTC Chromium, то есть какие локальные и публичные IP страница может прочитать через ICE-кандидаты: `default`, `default_public_and_private_interfaces`, `default_public_interface_only` или `disable_non_proxied_udp`. Если не задано: `disable_non_proxied_udp`, когда `proxy.enabled` равен true (UDP WebRTC обошёл бы прокси и раскрыл настоящий IP), иначе настройка не трогается и действует значение движка. У Chromium нет рабочего флага командной строки (`--force-webrtc-ip-handling-policy` игнорируется всеми движками), поэтому значение записывается в `<user-data-dir>/Default/Preferences` (`webrtc.ip_handling_policy`) до запуска браузера; остальные ключи существующего файла сохраняются. Это действует и на инкогнито-контексты. С `--profile` значение остаётся в `Preferences` профиля; без профиля используется временный каталог профиля, который удаляется при закрытии. Применяется ко всем движкам.
+
+Живой результат, ICE-кандидаты со STUN-сервером в Docker (IP контейнера `172.17.0.4`):
+
+| движок | без настройки, чистый профиль | `default` | `disable_non_proxied_udp` |
+|---|---|---|---|
+| patchright (Chrome) | mDNS host + srflx 172.17.0.4 (и за HTTP-прокси тоже) | так же | нет |
+| clearcote | нет | mDNS host + srflx | нет |
+| fingerprint-chromium | нет | host 172.17.0.4 + srflx | нет |
+| cloakbrowser | нет | host 172.17.0.4 + srflx | нет |
+
+В Chrome `default_public_interface_only` даёт только srflx, а `default_public_and_private_interfaces` даёт реальный host IP + srflx.
+
+`browser.fingerprintOptions` задаёт отдельные значения отпечатка явно вместо случайного выбора движка. Все ключи необязательные и по умолчанию не заданы (решает движок); неизвестный ключ или число `<= 0` дают ошибку конфигурации. Каждый ключ соответствует флагу командной строки (env `AUTOBROWSER_FINGERPRINT_<KEY>`, например `AUTOBROWSER_FINGERPRINT_SCREEN_WIDTH`):
+
+| ключ | env | флаг |
+|---|---|---|
+| `hardwareConcurrency` (целое > 0) | `AUTOBROWSER_FINGERPRINT_HARDWARE_CONCURRENCY` | `--fingerprint-hardware-concurrency` |
+| `deviceMemory` (целое > 0, ГБ) | `AUTOBROWSER_FINGERPRINT_DEVICE_MEMORY` | `--fingerprint-device-memory` (`--fingerprint-memory` у fingerprint-chromium) |
+| `brand` (например `Edge`) | `AUTOBROWSER_FINGERPRINT_BRAND` | `--fingerprint-brand` |
+| `brandVersion` (например `140.0.3485.54`) | `AUTOBROWSER_FINGERPRINT_BRAND_VERSION` | `--fingerprint-brand-version` |
+| `platformVersion` (например `10.0.0`) | `AUTOBROWSER_FINGERPRINT_PLATFORM_VERSION` | `--fingerprint-platform-version` |
+| `screenWidth` (целое > 0) | `AUTOBROWSER_FINGERPRINT_SCREEN_WIDTH` | `--fingerprint-screen-width` |
+| `screenHeight` (целое > 0) | `AUTOBROWSER_FINGERPRINT_SCREEN_HEIGHT` | `--fingerprint-screen-height` |
+| `gpuVendor` | `AUTOBROWSER_FINGERPRINT_GPU_VENDOR` | `--fingerprint-gpu-vendor` |
+| `gpuRenderer` | `AUTOBROWSER_FINGERPRINT_GPU_RENDERER` | `--fingerprint-gpu-renderer` |
+
+Флаги добавляются к аргументам запуска после `--fingerprint-platform` в порядке таблицы, поэтому опция переопределяет такой же флаг из `launchArgs`. Ключ, который движок не поддерживает, пропускается, а сообщение `browser.fingerprintOptions.<key> is not supported by <engine>, ignored` пишется в лог один раз за процесс. С профилем `gpuVendor`/`gpuRenderer` также заменяют значения WebGL из `fingerprint.json` профиля на время сессии (файл не перезаписывается).
+
+Живая проверка (PASS = страница увидела значение, UNSUPPORTED = движок игнорирует флаг):
+
+| опция | clearcote | fingerprint-chromium | cloakbrowser | patchright |
+|---|---|---|---|---|
+| hardwareConcurrency | PASS | PASS | PASS | UNSUPPORTED |
+| deviceMemory | PASS | PASS | PASS | UNSUPPORTED |
+| brand | PASS | PASS | PASS | UNSUPPORTED |
+| brandVersion | PASS | PASS | PASS | UNSUPPORTED |
+| platformVersion | PASS | PASS | PASS | UNSUPPORTED |
+| screenWidth | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
+| screenHeight | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
+| gpuVendor | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
+| gpuRenderer | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
+
+Проверка читала `navigator.hardwareConcurrency`, `navigator.deviceMemory`, бренды `userAgentData`, `getHighEntropyValues` (`platformVersion`, `fullVersionList`), `screen.width`/`screen.height` и WebGL `UNMASKED_VENDOR`/`UNMASKED_RENDERER`. `brand: Edge` также добавляет `Edg/<версия>` в user agent. На clearcote `screenWidth`/`screenHeight` меняют `screen.width`/`screen.height`, но не `screen.availWidth`/`screen.availHeight`.
 
 `browser.geoip` (env `AUTOBROWSER_GEOIP`, по умолчанию `false`) задаёт часовой пояс и язык браузера по выходному IP: через прокси, если он настроен, иначе по собственному публичному IP машины. Без этой настройки у браузера остаётся часовой пояс хоста, который может не совпадать со страной прокси (например, `Europe/Moscow` при финском IP), и антибот-системы могут принять это за признак подмены. Работает со всеми движками: cloakbrowser получает флаги `--fingerprint-timezone`/`--lang`, clearcote и fingerprint-chromium получают `--timezone=<tz>` и `--accept-lang=<locale>` (флаги `--fingerprint-timezone`/`--fingerprint-locale` cloakbrowser они игнорируют), patchright получает `timezone_id`/`locale` контекста. Язык берётся по стране, поэтому сайты тоже переключают язык интерфейса (финский IP даёт `fi-FI`). В Python определение идёт через модуль GeoIP из cloakbrowser для всех движков: нужен `pip install 'cloakbrowser[geoip]'` (входит в extra `cloak` и Python release-бинари; Go-бинарь и Docker-образ имеют GeoIP встроенным), выходной IP узнаётся через публичные сервисы (api.ipify.org, checkip.amazonaws.com, ifconfig.me), а при первом использовании скачивается база GeoLite2-City (~70 МБ) в `~/.cloakbrowser/geoip/`. Если определить не удалось, сессия не запускается.
 

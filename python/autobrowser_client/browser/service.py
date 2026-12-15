@@ -4,6 +4,8 @@ import json
 import logging
 import os
 import re
+import shutil
+import tempfile
 import threading
 import time
 import uuid
@@ -147,6 +149,41 @@ def _apply_platform_spoof(context: BrowserContext, page: Page, user_agent: str) 
         logger.warning("Failed to apply platform spoof: %s", exc)
 
 
+def webrtc_policy(settings: Settings) -> str | None:
+    """Explicit browser.webrtcPolicy; with a proxy, disable_non_proxied_udp
+    (WebRTC UDP would leak the real IP); otherwise None (engine default)."""
+    if settings.browser.webrtc_policy:
+        return settings.browser.webrtc_policy
+    if settings.proxy.enabled:
+        return "disable_non_proxied_udp"
+    return None
+
+
+def write_webrtc_policy(user_data_dir: Path, policy: str) -> None:
+    """Set webrtc.ip_handling_policy in <user_data_dir>/Default/Preferences.
+
+    Chromium has no working command-line switch for it; the profile pref
+    also applies to incognito contexts.
+    """
+    default_dir = user_data_dir / "Default"
+    default_dir.mkdir(parents=True, exist_ok=True)
+    path = default_dir / "Preferences"
+    prefs: dict[str, Any] = {}
+    if path.exists():
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                prefs = loaded
+        except ValueError:
+            pass
+    webrtc = prefs.get("webrtc")
+    if not isinstance(webrtc, dict):
+        webrtc = prefs["webrtc"] = {}
+    webrtc["ip_handling_policy"] = policy
+    path.write_text(json.dumps(prefs), encoding="utf-8")
+    logger.info("WebRTC IP handling policy: %s", policy)
+
+
 SANDBOX_HINT = (
     "Chromium has no usable sandbox: set browser.sandbox: false "
     "(AUTOBROWSER_BROWSER_SANDBOX=false) or run Docker with --security-opt seccomp=unconfined"
@@ -240,6 +277,7 @@ class BrowserSession:
         self._proxy_relay: ProxyRelay | None = None
         self._profile_lock: ProfileLock | None = None
         self._profile_dir: Path | None = None
+        self._tmp_user_data_dir: str | None = None
         self._next_page = 0
         # Per-page event logs for agents: console, network, dialogs
         self._logs: dict[str, dict[str, deque[dict[str, Any]]]] = {}
@@ -333,11 +371,16 @@ class BrowserSession:
             platform_info = _detect_platform_from_ua(ua) if ua else None
             is_mobile_ua = platform_info["mobile"] if platform_info else False
 
+            policy = webrtc_policy(self.settings)
+
             engine = self.settings.browser.engine
             if engine != "patchright":
                 fp_platform = self.settings.browser.fingerprint_platform
                 if fp_platform:
                     launch_args.append(f"--fingerprint-platform={fp_platform}")
+                launch_args += binaries.fingerprint_option_args(
+                    engine, self.settings.browser.fingerprint_options
+                )
                 if engine == "cloakbrowser":
                     try:
                         from cloakbrowser.download import ensure_binary as _cb_ensure_binary
@@ -366,19 +409,8 @@ class BrowserSession:
                     chrome_args = binaries.build_args(launch_args, is_headless, geo_tz, geo_locale)
                     ignore_default_args = binaries.IGNORE_DEFAULT_ARGS
 
-                if profile:
-                    profile_dir = Path(self.settings.profiles.dir) / profile
-                    profile_dir.mkdir(parents=True, exist_ok=True)
-                    self._profile_dir = profile_dir
-
-                    self._profile_lock = ProfileLock(profile_dir)
-                    self._profile_lock.acquire()
-
-                    if "--restore-last-session" not in launch_args:
-                        launch_args.append("--restore-last-session")
-
-                    logger.info("Using profile directory: %s", profile_dir)
-
+                user_data_dir = self._prepare_user_data_dir(profile, launch_args, policy)
+                if user_data_dir:
                     ctx_kwargs: dict[str, Any] = {
                         "executable_path": binary_path,
                         "headless": is_headless,
@@ -396,7 +428,7 @@ class BrowserSession:
                         ctx_kwargs["has_touch"] = True
 
                     self._context = self._playwright.chromium.launch_persistent_context(
-                        user_data_dir=str(profile_dir),
+                        user_data_dir=str(user_data_dir),
                         **ctx_kwargs,
                     )
                 else:
@@ -419,20 +451,9 @@ class BrowserSession:
                         ctx_opts["has_touch"] = True
                     self._context = self._browser.new_context(**ctx_opts)
             else:
-                if profile:
-                    profile_dir = Path(self.settings.profiles.dir) / profile
-                    profile_dir.mkdir(parents=True, exist_ok=True)
-                    self._profile_dir = profile_dir
-
-                    self._profile_lock = ProfileLock(profile_dir)
-                    self._profile_lock.acquire()
-
-                    # Help Chromium restore tabs from previous session
-                    if "--restore-last-session" not in launch_args:
-                        launch_args.append("--restore-last-session")
-
-                    logger.info("Using profile directory: %s", profile_dir)
-
+                binaries.fingerprint_option_args(engine, self.settings.browser.fingerprint_options)
+                user_data_dir = self._prepare_user_data_dir(profile, launch_args, policy)
+                if user_data_dir:
                     ctx_kwargs: dict[str, Any] = {
                         "channel": "chrome",
                         "headless": is_headless,
@@ -453,7 +474,7 @@ class BrowserSession:
                         ctx_kwargs["has_touch"] = True
 
                     self._context = self._playwright.chromium.launch_persistent_context(
-                        user_data_dir=str(profile_dir),
+                        user_data_dir=str(user_data_dir),
                         **ctx_kwargs,
                     )
                 else:
@@ -491,6 +512,9 @@ class BrowserSession:
             # Apply fingerprint spoofing
             fp_config = self._resolve_fingerprint(fingerprint, fp_platform)
             if fp_config:
+                fp_config = binaries.apply_gpu_options(
+                    fp_config, engine, self.settings.browser.fingerprint_options
+                )
                 script = build_injection_script(fp_config)
                 self._context.add_init_script(script)
                 logger.info("Fingerprint spoofing enabled (seed=%d)", fp_config.seed)
@@ -550,6 +574,36 @@ class BrowserSession:
             logger.error("Session %s failed to start: %s", self.session_id, self.error)
             self._cleanup()
             raise BrowserStartError(self.error) from exc
+
+    def _prepare_user_data_dir(
+        self, profile: str | None, launch_args: list[str], policy: str | None
+    ) -> Path | None:
+        """User data dir for a persistent context, with the WebRTC policy written.
+
+        A profile is locked and kept; without one a temp dir is used only when a
+        policy is set (chromium.launch() refuses --user-data-dir). None: plain launch().
+        """
+        if profile:
+            user_data_dir = Path(self.settings.profiles.dir) / profile
+            user_data_dir.mkdir(parents=True, exist_ok=True)
+            self._profile_dir = user_data_dir
+
+            self._profile_lock = ProfileLock(user_data_dir)
+            self._profile_lock.acquire()
+
+            # Help Chromium restore tabs from previous session
+            if "--restore-last-session" not in launch_args:
+                launch_args.append("--restore-last-session")
+
+            logger.info("Using profile directory: %s", user_data_dir)
+        elif policy:
+            self._tmp_user_data_dir = tempfile.mkdtemp(prefix="autobrowser_chromium_profile-")
+            user_data_dir = Path(self._tmp_user_data_dir)
+        else:
+            return None
+        if policy:
+            write_webrtc_policy(user_data_dir, policy)
+        return user_data_dir
 
     def touch(self) -> None:
         """Update last activity timestamp."""
@@ -806,6 +860,9 @@ class BrowserSession:
                 self._profile_lock.release()
         except Exception:
             pass
+        if self._tmp_user_data_dir:
+            shutil.rmtree(self._tmp_user_data_dir, ignore_errors=True)
+            self._tmp_user_data_dir = None
         self._context = None
         self._browser = None
         self._playwright = None

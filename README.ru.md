@@ -35,6 +35,8 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 - `cloakbrowser`: собственная сборка Chromium с патчами в исходниках; начиная с cloakbrowser 0.8.1 её скачивание требует лицензионный ключ (коммерческий), оставлен для существующих пользователей.
 - Все движки поддерживают все команды CLI, эндпоинты API и инструменты MCP; переключаются через `AUTOBROWSER_BROWSER_ENGINE` или `browser.engine` в конфиге.
 - `fingerprintPlatform` / `AUTOBROWSER_FINGERPRINT_PLATFORM` задаёт платформу, которую показывают движки семейства cloakbrowser.
+- `webrtcPolicy` / `AUTOBROWSER_BROWSER_WEBRTC_POLICY` задаёт политику обработки IP в WebRTC для всех движков; с прокси по умолчанию `disable_non_proxied_udp` ([подробнее](docs/configuration.md)).
+- `fingerprintOptions` / `AUTOBROWSER_FINGERPRINT_*` явно задаёт число ядер, память, бренд, размер экрана и GPU для cloakbrowser, clearcote и fingerprint-chromium ([подробнее](docs/configuration.md)).
 - `sandbox` / `AUTOBROWSER_BROWSER_SANDBOX` (по умолчанию `true`) оставляет песочницу Chromium включённой; в Docker-образе значение `false`, под root песочница всегда выключена.
 
 ### Профили и сессии

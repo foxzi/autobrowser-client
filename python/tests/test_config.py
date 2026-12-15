@@ -154,3 +154,14 @@ def test_sandbox_env():
     assert load_settings(env={}).browser.sandbox is True
     assert load_settings(env={"AUTOBROWSER_BROWSER_SANDBOX": "false"}).browser.sandbox is False
     assert load_settings(overrides={"browser": {"sandbox": False}}, env={}).browser.sandbox is False
+
+
+def test_webrtc_policy_env():
+    s = load_settings(env={"AUTOBROWSER_BROWSER_WEBRTC_POLICY": "disable_non_proxied_udp"})
+    assert s.browser.webrtc_policy == "disable_non_proxied_udp"
+    assert load_settings(env={}).browser.webrtc_policy is None
+
+
+def test_webrtc_policy_invalid():
+    with pytest.raises(ConfigError):
+        load_settings(env={"AUTOBROWSER_BROWSER_WEBRTC_POLICY": "everything"})

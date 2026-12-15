@@ -18,11 +18,26 @@ type ViewportSettings struct {
 	Height int
 }
 
+// FingerprintOptions are explicit fingerprint switches; nil keeps the engine default.
+type FingerprintOptions struct {
+	HardwareConcurrency *int
+	DeviceMemory        *int
+	Brand               *string
+	BrandVersion        *string
+	PlatformVersion     *string
+	ScreenWidth         *int
+	ScreenHeight        *int
+	GpuVendor           *string
+	GpuRenderer         *string
+}
+
 type BrowserSettings struct {
 	Headless            bool
 	Engine              string
 	ExecutablePath      *string
 	FingerprintPlatform *string
+	WebrtcPolicy        *string
+	FingerprintOptions  FingerprintOptions
 	Geoip               bool
 	Sandbox             bool
 	LaunchArgs          []string
@@ -119,12 +134,26 @@ func newSettings(root map[string]any) (*Settings, error) {
 	s := &Settings{}
 	d.extra(nil, root, "browser", "profiles", "api", "timeouts", "proxy", "logging", "output")
 
-	b := d.obj(nil, root, "browser", "headless", "engine", "executablePath", "fingerprintPlatform", "geoip", "sandbox", "launchArgs", "userAgent", "viewport")
+	b := d.obj(nil, root, "browser", "headless", "engine", "executablePath", "fingerprintPlatform", "webrtcPolicy", "fingerprintOptions", "geoip", "sandbox", "launchArgs", "userAgent", "viewport")
 	bl := []string{"browser"}
 	s.Browser.Headless = d.boolean(bl, b, "headless", true)
 	s.Browser.Engine = d.literal(bl, b, "engine", "patchright", "patchright", "cloakbrowser", "clearcote", "fingerprint-chromium")
 	s.Browser.ExecutablePath = d.optStr(bl, b, "executablePath")
 	s.Browser.FingerprintPlatform = d.optLiteral(bl, b, "fingerprintPlatform", "windows", "linux", "macos")
+	s.Browser.WebrtcPolicy = d.optLiteral(bl, b, "webrtcPolicy", "default", "default_public_and_private_interfaces", "default_public_interface_only", "disable_non_proxied_udp")
+	fo := d.obj(bl, b, "fingerprintOptions", "hardwareConcurrency", "deviceMemory", "brand", "brandVersion", "platformVersion", "screenWidth", "screenHeight", "gpuVendor", "gpuRenderer")
+	fl := []string{"browser", "fingerprintOptions"}
+	s.Browser.FingerprintOptions = FingerprintOptions{
+		HardwareConcurrency: d.optInt(fl, fo, "hardwareConcurrency", intBounds{gt0: true}),
+		DeviceMemory:        d.optInt(fl, fo, "deviceMemory", intBounds{gt0: true}),
+		Brand:               d.optStr(fl, fo, "brand"),
+		BrandVersion:        d.optStr(fl, fo, "brandVersion"),
+		PlatformVersion:     d.optStr(fl, fo, "platformVersion"),
+		ScreenWidth:         d.optInt(fl, fo, "screenWidth", intBounds{gt0: true}),
+		ScreenHeight:        d.optInt(fl, fo, "screenHeight", intBounds{gt0: true}),
+		GpuVendor:           d.optStr(fl, fo, "gpuVendor"),
+		GpuRenderer:         d.optStr(fl, fo, "gpuRenderer"),
+	}
 	s.Browser.Geoip = d.boolean(bl, b, "geoip", false)
 	s.Browser.Sandbox = d.boolean(bl, b, "sandbox", true)
 	s.Browser.LaunchArgs = d.strList(bl, b, "launchArgs")
@@ -194,6 +223,24 @@ func (s *Settings) SafeDump() *omap.Map {
 	browser := omap.New("headless", s.Browser.Headless, "engine", s.Browser.Engine)
 	put(browser, "executablePath", s.Browser.ExecutablePath)
 	put(browser, "fingerprintPlatform", s.Browser.FingerprintPlatform)
+	put(browser, "webrtcPolicy", s.Browser.WebrtcPolicy)
+	fo := s.Browser.FingerprintOptions
+	opts := omap.New()
+	putInt := func(key string, v *int) {
+		if v != nil {
+			opts.Set(key, *v)
+		}
+	}
+	putInt("hardwareConcurrency", fo.HardwareConcurrency)
+	putInt("deviceMemory", fo.DeviceMemory)
+	put(opts, "brand", fo.Brand)
+	put(opts, "brandVersion", fo.BrandVersion)
+	put(opts, "platformVersion", fo.PlatformVersion)
+	putInt("screenWidth", fo.ScreenWidth)
+	putInt("screenHeight", fo.ScreenHeight)
+	put(opts, "gpuVendor", fo.GpuVendor)
+	put(opts, "gpuRenderer", fo.GpuRenderer)
+	browser.Set("fingerprintOptions", opts)
 	browser.Set("geoip", s.Browser.Geoip)
 	browser.Set("sandbox", s.Browser.Sandbox)
 	args := make([]any, len(s.Browser.LaunchArgs))
@@ -362,6 +409,16 @@ var envMappings = []envMapping{
 	{"AUTOBROWSER_BROWSER_ENGINE", []string{"browser", "engine"}, "str"},
 	{"AUTOBROWSER_BROWSER_EXECUTABLE_PATH", []string{"browser", "executablePath"}, "str"},
 	{"AUTOBROWSER_FINGERPRINT_PLATFORM", []string{"browser", "fingerprintPlatform"}, "str"},
+	{"AUTOBROWSER_BROWSER_WEBRTC_POLICY", []string{"browser", "webrtcPolicy"}, "str"},
+	{"AUTOBROWSER_FINGERPRINT_HARDWARE_CONCURRENCY", []string{"browser", "fingerprintOptions", "hardwareConcurrency"}, "int"},
+	{"AUTOBROWSER_FINGERPRINT_DEVICE_MEMORY", []string{"browser", "fingerprintOptions", "deviceMemory"}, "int"},
+	{"AUTOBROWSER_FINGERPRINT_BRAND", []string{"browser", "fingerprintOptions", "brand"}, "str"},
+	{"AUTOBROWSER_FINGERPRINT_BRAND_VERSION", []string{"browser", "fingerprintOptions", "brandVersion"}, "str"},
+	{"AUTOBROWSER_FINGERPRINT_PLATFORM_VERSION", []string{"browser", "fingerprintOptions", "platformVersion"}, "str"},
+	{"AUTOBROWSER_FINGERPRINT_SCREEN_WIDTH", []string{"browser", "fingerprintOptions", "screenWidth"}, "int"},
+	{"AUTOBROWSER_FINGERPRINT_SCREEN_HEIGHT", []string{"browser", "fingerprintOptions", "screenHeight"}, "int"},
+	{"AUTOBROWSER_FINGERPRINT_GPU_VENDOR", []string{"browser", "fingerprintOptions", "gpuVendor"}, "str"},
+	{"AUTOBROWSER_FINGERPRINT_GPU_RENDERER", []string{"browser", "fingerprintOptions", "gpuRenderer"}, "str"},
 	{"AUTOBROWSER_GEOIP", []string{"browser", "geoip"}, "bool"},
 	{"AUTOBROWSER_BROWSER_SANDBOX", []string{"browser", "sandbox"}, "bool"},
 	{"AUTOBROWSER_USER_AGENT", []string{"browser", "userAgent"}, "str"},

@@ -1,10 +1,13 @@
 package browser
 
 import (
+	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -64,6 +67,119 @@ func TestFingerprintPlatform(t *testing.T) {
 	}
 	if fingerprintPlatform("x", true) != "android" {
 		t.Error("mobile must be android")
+	}
+}
+
+func TestWebrtcPolicy(t *testing.T) {
+	s := &config.Settings{}
+	if got := webrtcPolicy(s); got != "" {
+		t.Errorf("none: %q", got)
+	}
+	s.Proxy.Enabled = true
+	if got := webrtcPolicy(s); got != "disable_non_proxied_udp" {
+		t.Errorf("proxy: %q", got)
+	}
+	p := "default"
+	s.Browser.WebrtcPolicy = &p
+	if got := webrtcPolicy(s); got != "default" {
+		t.Errorf("explicit: %q", got)
+	}
+}
+
+func TestWriteWebrtcPolicy(t *testing.T) {
+	read := func(dir string) map[string]any {
+		data, err := os.ReadFile(filepath.Join(dir, "Default", "Preferences"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var m map[string]any
+		if err := json.Unmarshal(data, &m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	dir := t.TempDir()
+	if err := writeWebrtcPolicy(dir, "default"); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(dir)["webrtc"].(map[string]any)["ip_handling_policy"]; got != "default" {
+		t.Fatalf("fresh: %v", got)
+	}
+	// existing prefs are merged, other keys kept
+	prefs := filepath.Join(dir, "Default", "Preferences")
+	if err := os.WriteFile(prefs, []byte(`{"a":1,"webrtc":{"x":2,"ip_handling_policy":"default"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeWebrtcPolicy(dir, "disable_non_proxied_udp"); err != nil {
+		t.Fatal(err)
+	}
+	m := read(dir)
+	w := m["webrtc"].(map[string]any)
+	if m["a"] != float64(1) || w["x"] != float64(2) || w["ip_handling_policy"] != "disable_non_proxied_udp" {
+		t.Fatalf("merge: %v", m)
+	}
+	// not a JSON object: start from empty
+	if err := os.WriteFile(prefs, []byte(`[1, 2`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeWebrtcPolicy(dir, "default"); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(dir); len(got) != 1 {
+		t.Fatalf("invalid: %v", got)
+	}
+}
+
+func TestFingerprintOptionArgs(t *testing.T) {
+	i := func(v int) *int { return &v }
+	str := func(v string) *string { return &v }
+	all := config.FingerprintOptions{
+		HardwareConcurrency: i(8), DeviceMemory: i(16), Brand: str("Edge"), BrandVersion: str("140.0.3485.54"),
+		PlatformVersion: str("10.0.0"), ScreenWidth: i(1920), ScreenHeight: i(1080),
+		GpuVendor: str("NVIDIA"), GpuRenderer: str("RTX 3060"),
+	}
+	full := []string{
+		"--fingerprint-hardware-concurrency=8",
+		"--fingerprint-device-memory=16",
+		"--fingerprint-brand=Edge",
+		"--fingerprint-brand-version=140.0.3485.54",
+		"--fingerprint-platform-version=10.0.0",
+		"--fingerprint-screen-width=1920",
+		"--fingerprint-screen-height=1080",
+		"--fingerprint-gpu-vendor=NVIDIA",
+		"--fingerprint-gpu-renderer=RTX 3060",
+	}
+	fpc := []string{
+		"--fingerprint-hardware-concurrency=8",
+		"--fingerprint-memory=16",
+		"--fingerprint-brand=Edge",
+		"--fingerprint-brand-version=140.0.3485.54",
+		"--fingerprint-platform-version=10.0.0",
+	}
+	for engine, want := range map[string][]string{
+		"clearcote": full, "cloakbrowser": full, "fingerprint-chromium": fpc, "patchright": nil,
+	} {
+		if got := fingerprintOptionArgs(engine, all); strings.Join(got, "\n") != strings.Join(want, "\n") {
+			t.Errorf("%s: %q, want %q", engine, got, want)
+		}
+	}
+	if got := fingerprintOptionArgs("clearcote", config.FingerprintOptions{}); len(got) != 0 {
+		t.Errorf("unset: %q", got)
+	}
+}
+
+func TestFingerprintOptionArgsWarnsOnce(t *testing.T) {
+	var buf strings.Builder
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	defer slog.SetDefault(prev)
+	warnedOptions.Clear()
+	o := config.FingerprintOptions{ScreenWidth: new(int)}
+	fingerprintOptionArgs("fingerprint-chromium", o)
+	fingerprintOptionArgs("fingerprint-chromium", o)
+	want := "browser.fingerprintOptions.screenWidth is not supported by fingerprint-chromium, ignored"
+	if n := strings.Count(buf.String(), want); n != 1 {
+		t.Fatalf("warned %d times: %s", n, buf.String())
 	}
 }
 
@@ -186,5 +302,23 @@ func TestProfileFingerprint(t *testing.T) {
 	script := "(() => { const gl = document.createElement('canvas').getContext('webgl'); return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL) })()"
 	if got, want := ok(run("evaluate", "script", script)), fmt.Sprintf(`{"result": %q}`, fp.WebglRenderer); got != want {
 		t.Errorf("renderer: %s, want %s", got, want)
+	}
+}
+
+func TestApplyGPUOptions(t *testing.T) {
+	v, r := "NVIDIA", "RTX 3060"
+	for engine, want := range map[string][2]string{
+		"clearcote": {v, r}, "cloakbrowser": {v, r}, "patchright": {"V", "R"}, "fingerprint-chromium": {"V", "R"},
+	} {
+		fp := &fingerprint.Config{WebglVendor: "V", WebglRenderer: "R"}
+		applyGPUOptions(fp, engine, config.FingerprintOptions{GpuVendor: &v, GpuRenderer: &r})
+		if got := [2]string{fp.WebglVendor, fp.WebglRenderer}; got != want {
+			t.Errorf("%s: %v, want %v", engine, got, want)
+		}
+	}
+	fp := &fingerprint.Config{WebglVendor: "V", WebglRenderer: "R"}
+	applyGPUOptions(fp, "clearcote", config.FingerprintOptions{GpuRenderer: &r})
+	if fp.WebglVendor != "V" || fp.WebglRenderer != r {
+		t.Errorf("partial: %q %q", fp.WebglVendor, fp.WebglRenderer)
 	}
 }

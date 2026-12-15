@@ -35,6 +35,8 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 - `cloakbrowser`: its own Chromium build with source-level patches; since cloakbrowser 0.8.1 its download needs a license key (commercial), kept for existing users.
 - All engines support every CLI command, API endpoint and MCP tool; switch with `AUTOBROWSER_BROWSER_ENGINE` or `browser.engine` in the config.
 - `fingerprintPlatform` / `AUTOBROWSER_FINGERPRINT_PLATFORM` picks the platform the cloakbrowser-family engines present.
+- `webrtcPolicy` / `AUTOBROWSER_BROWSER_WEBRTC_POLICY` sets the WebRTC IP handling policy for all engines; with a proxy it defaults to `disable_non_proxied_udp` ([details](docs/configuration.md)).
+- `fingerprintOptions` / `AUTOBROWSER_FINGERPRINT_*` sets hardware concurrency, device memory, brand, screen size and GPU explicitly for cloakbrowser, clearcote and fingerprint-chromium ([details](docs/configuration.md)).
 - `sandbox` / `AUTOBROWSER_BROWSER_SANDBOX` (default `true`) keeps the Chromium sandbox on; the Docker image sets it to `false`, and as root the sandbox is always off.
 
 ### Profiles and sessions

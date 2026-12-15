@@ -75,6 +75,16 @@ AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-go-linux-amd64 run-script --fil
 |---|---|---|
 | `AUTOBROWSER_BROWSER_ENGINE` | Browser engine: `patchright` (default), `clearcote` (recommended), `fingerprint-chromium` or `cloakbrowser` | `patchright` |
 | `AUTOBROWSER_FINGERPRINT_PLATFORM` | cloakbrowser OS fingerprint: `windows` (default), `linux`, `macos` | `linux` |
+| `AUTOBROWSER_BROWSER_WEBRTC_POLICY` | WebRTC IP policy: `default`, `default_public_and_private_interfaces`, `default_public_interface_only`, `disable_non_proxied_udp` (default with a proxy) | `disable_non_proxied_udp` |
+| `AUTOBROWSER_FINGERPRINT_HARDWARE_CONCURRENCY` | navigator.hardwareConcurrency (int > 0) | `8` |
+| `AUTOBROWSER_FINGERPRINT_DEVICE_MEMORY` | navigator.deviceMemory in GB (int > 0) | `8` |
+| `AUTOBROWSER_FINGERPRINT_BRAND` | Browser brand, e.g. `Edge` | `Edge` |
+| `AUTOBROWSER_FINGERPRINT_BRAND_VERSION` | Brand version | `140.0.3485.54` |
+| `AUTOBROWSER_FINGERPRINT_PLATFORM_VERSION` | userAgentData platformVersion | `10.0.0` |
+| `AUTOBROWSER_FINGERPRINT_SCREEN_WIDTH` | screen.width (int > 0; not fingerprint-chromium) | `1920` |
+| `AUTOBROWSER_FINGERPRINT_SCREEN_HEIGHT` | screen.height (int > 0; not fingerprint-chromium) | `1080` |
+| `AUTOBROWSER_FINGERPRINT_GPU_VENDOR` | WebGL vendor (not fingerprint-chromium) | `Google Inc. (NVIDIA)` |
+| `AUTOBROWSER_FINGERPRINT_GPU_RENDERER` | WebGL renderer (not fingerprint-chromium) | `ANGLE (NVIDIA, NVIDIA GeForce RTX 3060, D3D11)` |
 | `AUTOBROWSER_PROFILE_DIR` | Root directory for named profiles | `.profiles` |
 | `AUTOBROWSER_LOG_LEVEL` | Log verbosity: `DEBUG`, `INFO`, `WARNING`, `ERROR` | `INFO` |
 
@@ -207,6 +217,16 @@ AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-go-linux-amd64 run-script --fil
 |---|---|---|
 | `AUTOBROWSER_BROWSER_ENGINE` | Движок браузера: `patchright` (по умолчанию), `clearcote` (рекомендуется), `fingerprint-chromium` или `cloakbrowser` | `patchright` |
 | `AUTOBROWSER_FINGERPRINT_PLATFORM` | ОС-отпечаток cloakbrowser: `windows` (по умолчанию), `linux`, `macos` | `linux` |
+| `AUTOBROWSER_BROWSER_WEBRTC_POLICY` | Политика WebRTC IP: `default`, `default_public_and_private_interfaces`, `default_public_interface_only`, `disable_non_proxied_udp` (с прокси по умолчанию) | `disable_non_proxied_udp` |
+| `AUTOBROWSER_FINGERPRINT_HARDWARE_CONCURRENCY` | navigator.hardwareConcurrency (целое > 0) | `8` |
+| `AUTOBROWSER_FINGERPRINT_DEVICE_MEMORY` | navigator.deviceMemory в ГБ (целое > 0) | `8` |
+| `AUTOBROWSER_FINGERPRINT_BRAND` | Бренд браузера, например `Edge` | `Edge` |
+| `AUTOBROWSER_FINGERPRINT_BRAND_VERSION` | Версия бренда | `140.0.3485.54` |
+| `AUTOBROWSER_FINGERPRINT_PLATFORM_VERSION` | platformVersion в userAgentData | `10.0.0` |
+| `AUTOBROWSER_FINGERPRINT_SCREEN_WIDTH` | screen.width (целое > 0; не fingerprint-chromium) | `1920` |
+| `AUTOBROWSER_FINGERPRINT_SCREEN_HEIGHT` | screen.height (целое > 0; не fingerprint-chromium) | `1080` |
+| `AUTOBROWSER_FINGERPRINT_GPU_VENDOR` | WebGL vendor (не fingerprint-chromium) | `Google Inc. (NVIDIA)` |
+| `AUTOBROWSER_FINGERPRINT_GPU_RENDERER` | WebGL renderer (не fingerprint-chromium) | `ANGLE (NVIDIA, NVIDIA GeForce RTX 3060, D3D11)` |
 | `AUTOBROWSER_PROFILE_DIR` | Корневая директория именованных профилей | `.profiles` |
 | `AUTOBROWSER_LOG_LEVEL` | Уровень логирования: `DEBUG`, `INFO`, `WARNING`, `ERROR` | `INFO` |
 

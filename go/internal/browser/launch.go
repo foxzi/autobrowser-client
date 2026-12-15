@@ -3,6 +3,7 @@ package browser
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -258,6 +259,7 @@ func (s *Session) start(opts Options) (err error) {
 	if fp := settings.Browser.FingerprintPlatform; fp != nil && *fp != "" {
 		launchArgs = append(launchArgs, "--fingerprint-platform="+*fp)
 	}
+	launchArgs = append(launchArgs, fingerprintOptionArgs(settings.Browser.Engine, settings.Browser.FingerprintOptions)...)
 	chromeArgs := BuildArgs(settings.Browser.Engine, launchArgs, headless, geoTZ, geoLocale)
 
 	userDataDir := ""
@@ -279,6 +281,11 @@ func (s *Session) start(opts Options) (err error) {
 			return err
 		}
 		userDataDir = s.tmpDir
+	}
+	if policy := webrtcPolicy(settings); policy != "" {
+		if err := writeWebrtcPolicy(userDataDir, policy); err != nil {
+			return err
+		}
 	}
 
 	args := chromeCommandLine(chromeArgs, headless, noSandbox(settings.Browser.Sandbox, os.Geteuid()), proxyURL, userDataDir, opts.Profile != "")
@@ -305,6 +312,7 @@ func (s *Session) start(opts Options) (err error) {
 		return err
 	}
 	if fp != nil {
+		applyGPUOptions(fp, s.settings.Browser.Engine, s.settings.Browser.FingerprintOptions)
 		s.initScript = fingerprint.InitScript(fp)
 		slog.Info(fmt.Sprintf("Fingerprint spoofing enabled (seed=%d)", fp.Seed))
 	}
@@ -317,6 +325,123 @@ func (s *Session) start(opts Options) (err error) {
 	}
 	slog.Info("Session is running")
 	return nil
+}
+
+// webrtcPolicy is the explicit browser.webrtcPolicy; with a proxy,
+// disable_non_proxied_udp (WebRTC UDP would leak the real IP); otherwise "".
+func webrtcPolicy(settings *config.Settings) string {
+	if p := settings.Browser.WebrtcPolicy; p != nil && *p != "" {
+		return *p
+	}
+	if settings.Proxy.Enabled {
+		return "disable_non_proxied_udp"
+	}
+	return ""
+}
+
+// writeWebrtcPolicy sets webrtc.ip_handling_policy in <dir>/Default/Preferences.
+// Chromium has no working command-line switch for it; the profile pref also
+// applies to incognito contexts.
+func writeWebrtcPolicy(userDataDir, policy string) error {
+	dir := filepath.Join(userDataDir, "Default")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	path := filepath.Join(dir, "Preferences")
+	prefs := map[string]any{}
+	if data, err := os.ReadFile(path); err == nil {
+		var loaded map[string]any
+		if json.Unmarshal(data, &loaded) == nil && loaded != nil {
+			prefs = loaded
+		}
+	}
+	webrtc, ok := prefs["webrtc"].(map[string]any)
+	if !ok {
+		webrtc = map[string]any{}
+		prefs["webrtc"] = webrtc
+	}
+	webrtc["ip_handling_policy"] = policy
+	data, err := json.Marshal(prefs)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		return err
+	}
+	slog.Info("WebRTC IP handling policy: " + policy)
+	return nil
+}
+
+var warnedOptions sync.Map // "engine/key" already warned about
+
+// fingerprintOptionArgs returns --switch=value for each set
+// browser.fingerprintOptions entry the engine supports. An unsupported entry is
+// skipped with a warning, once per process.
+func fingerprintOptionArgs(engine string, o config.FingerprintOptions) []string {
+	type opt struct {
+		key, switchName, fpcSwitch string // fpcSwitch "" = unsupported by fingerprint-chromium
+		value                      any
+	}
+	var opts []opt
+	add := func(key, sw, fpc string, v any) { opts = append(opts, opt{key, sw, fpc, v}) }
+	if o.HardwareConcurrency != nil {
+		add("hardwareConcurrency", "--fingerprint-hardware-concurrency", "--fingerprint-hardware-concurrency", *o.HardwareConcurrency)
+	}
+	if o.DeviceMemory != nil {
+		add("deviceMemory", "--fingerprint-device-memory", "--fingerprint-memory", *o.DeviceMemory)
+	}
+	if o.Brand != nil {
+		add("brand", "--fingerprint-brand", "--fingerprint-brand", *o.Brand)
+	}
+	if o.BrandVersion != nil {
+		add("brandVersion", "--fingerprint-brand-version", "--fingerprint-brand-version", *o.BrandVersion)
+	}
+	if o.PlatformVersion != nil {
+		add("platformVersion", "--fingerprint-platform-version", "--fingerprint-platform-version", *o.PlatformVersion)
+	}
+	if o.ScreenWidth != nil {
+		add("screenWidth", "--fingerprint-screen-width", "", *o.ScreenWidth)
+	}
+	if o.ScreenHeight != nil {
+		add("screenHeight", "--fingerprint-screen-height", "", *o.ScreenHeight)
+	}
+	if o.GpuVendor != nil {
+		add("gpuVendor", "--fingerprint-gpu-vendor", "", *o.GpuVendor)
+	}
+	if o.GpuRenderer != nil {
+		add("gpuRenderer", "--fingerprint-gpu-renderer", "", *o.GpuRenderer)
+	}
+	var args []string
+	for _, p := range opts {
+		name := ""
+		switch engine {
+		case "clearcote", "cloakbrowser":
+			name = p.switchName
+		case "fingerprint-chromium":
+			name = p.fpcSwitch
+		}
+		if name == "" {
+			if _, seen := warnedOptions.LoadOrStore(engine+"/"+p.key, true); !seen {
+				slog.Warn("browser.fingerprintOptions." + p.key + " is not supported by " + engine + ", ignored")
+			}
+			continue
+		}
+		args = append(args, fmt.Sprintf("%s=%v", name, p.value))
+	}
+	return args
+}
+
+// applyGPUOptions sets the WebGL vendor/renderer of fp to gpuVendor/gpuRenderer.
+// The JS fingerprint (a profile's fingerprint.json) overrides WebGL, so it would
+// hide the engine's --fingerprint-gpu-* switches. Only for engines that got those
+// switches; the saved fingerprint.json is not changed.
+func applyGPUOptions(fp *fingerprint.Config, engine string, o config.FingerprintOptions) {
+	if o.GpuVendor != nil && len(fingerprintOptionArgs(engine, config.FingerprintOptions{GpuVendor: o.GpuVendor})) > 0 {
+		fp.WebglVendor = *o.GpuVendor
+	}
+	if o.GpuRenderer != nil && len(fingerprintOptionArgs(engine, config.FingerprintOptions{GpuRenderer: o.GpuRenderer})) > 0 {
+		fp.WebglRenderer = *o.GpuRenderer
+	}
 }
 
 // fingerprintPlatform picks the GPU pool for the user agent like _start.
