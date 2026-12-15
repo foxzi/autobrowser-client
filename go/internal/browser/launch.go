@@ -312,6 +312,7 @@ func (s *Session) start(opts Options) (err error) {
 		return err
 	}
 	if fp != nil {
+		applyGPUOptions(fp, s.settings.Browser.Engine, s.settings.Browser.FingerprintOptions)
 		s.initScript = fingerprint.InitScript(fp)
 		slog.Info(fmt.Sprintf("Fingerprint spoofing enabled (seed=%d)", fp.Seed))
 	}
@@ -428,6 +429,19 @@ func fingerprintOptionArgs(engine string, o config.FingerprintOptions) []string 
 		args = append(args, fmt.Sprintf("%s=%v", name, p.value))
 	}
 	return args
+}
+
+// applyGPUOptions sets the WebGL vendor/renderer of fp to gpuVendor/gpuRenderer.
+// The JS fingerprint (a profile's fingerprint.json) overrides WebGL, so it would
+// hide the engine's --fingerprint-gpu-* switches. Only for engines that got those
+// switches; the saved fingerprint.json is not changed.
+func applyGPUOptions(fp *fingerprint.Config, engine string, o config.FingerprintOptions) {
+	if o.GpuVendor != nil && len(fingerprintOptionArgs(engine, config.FingerprintOptions{GpuVendor: o.GpuVendor})) > 0 {
+		fp.WebglVendor = *o.GpuVendor
+	}
+	if o.GpuRenderer != nil && len(fingerprintOptionArgs(engine, config.FingerprintOptions{GpuRenderer: o.GpuRenderer})) > 0 {
+		fp.WebglRenderer = *o.GpuRenderer
+	}
 }
 
 // fingerprintPlatform picks the GPU pool for the user agent like _start.

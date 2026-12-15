@@ -102,3 +102,30 @@ def test_args_patchright_warns_once(caplog):
 
 def test_args_unset():
     assert binaries.fingerprint_option_args("clearcote", FingerprintOptions()) == []
+
+
+def _fp():
+    from autobrowser_client.fingerprint.config import FingerprintConfig
+
+    return FingerprintConfig(seed=1, webglVendor="V", webglRenderer="R")
+
+
+@pytest.mark.parametrize("engine", ["clearcote", "cloakbrowser"])
+def test_apply_gpu_options_overrides_webgl(engine):
+    fp = _fp()
+    out = binaries.apply_gpu_options(fp, engine, ALL)
+    assert (out.webgl_vendor, out.webgl_renderer) == ("NVIDIA", "RTX 3060")
+    assert (fp.webgl_vendor, fp.webgl_renderer) == ("V", "R")
+
+
+def test_apply_gpu_options_partial_and_unset():
+    out = binaries.apply_gpu_options(_fp(), "clearcote", FingerprintOptions(gpuRenderer="X"))
+    assert (out.webgl_vendor, out.webgl_renderer) == ("V", "X")
+    out = binaries.apply_gpu_options(_fp(), "clearcote", FingerprintOptions())
+    assert (out.webgl_vendor, out.webgl_renderer) == ("V", "R")
+
+
+@pytest.mark.parametrize("engine", ["patchright", "fingerprint-chromium"])
+def test_apply_gpu_options_unsupported_engine(engine):
+    out = binaries.apply_gpu_options(_fp(), engine, ALL)
+    assert (out.webgl_vendor, out.webgl_renderer) == ("V", "R")

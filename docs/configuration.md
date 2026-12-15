@@ -229,7 +229,7 @@ On Chrome `default_public_interface_only` gives only srflx, and `default_public_
 | `gpuVendor` | `AUTOBROWSER_FINGERPRINT_GPU_VENDOR` | `--fingerprint-gpu-vendor` |
 | `gpuRenderer` | `AUTOBROWSER_FINGERPRINT_GPU_RENDERER` | `--fingerprint-gpu-renderer` |
 
-The switches are appended to the launch arguments after `--fingerprint-platform`, in the order of the table, so an option overrides the same switch in `launchArgs`. A key the engine does not support is skipped and `browser.fingerprintOptions.<key> is not supported by <engine>, ignored` is logged once per process.
+The switches are appended to the launch arguments after `--fingerprint-platform`, in the order of the table, so an option overrides the same switch in `launchArgs`. A key the engine does not support is skipped and `browser.fingerprintOptions.<key> is not supported by <engine>, ignored` is logged once per process. With a profile, `gpuVendor`/`gpuRenderer` also replace the WebGL values of the profile's `fingerprint.json` for the session (the file is not rewritten).
 
 Live check (PASS = the page saw the value, UNSUPPORTED = the engine ignores the switch):
 
@@ -573,7 +573,7 @@ Go-бинарь (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/REA
 | `gpuVendor` | `AUTOBROWSER_FINGERPRINT_GPU_VENDOR` | `--fingerprint-gpu-vendor` |
 | `gpuRenderer` | `AUTOBROWSER_FINGERPRINT_GPU_RENDERER` | `--fingerprint-gpu-renderer` |
 
-Флаги добавляются к аргументам запуска после `--fingerprint-platform` в порядке таблицы, поэтому опция переопределяет такой же флаг из `launchArgs`. Ключ, который движок не поддерживает, пропускается, а сообщение `browser.fingerprintOptions.<key> is not supported by <engine>, ignored` пишется в лог один раз за процесс.
+Флаги добавляются к аргументам запуска после `--fingerprint-platform` в порядке таблицы, поэтому опция переопределяет такой же флаг из `launchArgs`. Ключ, который движок не поддерживает, пропускается, а сообщение `browser.fingerprintOptions.<key> is not supported by <engine>, ignored` пишется в лог один раз за процесс. С профилем `gpuVendor`/`gpuRenderer` также заменяют значения WebGL из `fingerprint.json` профиля на время сессии (файл не перезаписывается).
 
 Живая проверка (PASS = страница увидела значение, UNSUPPORTED = движок игнорирует флаг):
 

@@ -252,3 +252,19 @@ def fingerprint_option_args(engine: str, options: FingerprintOptions) -> list[st
             continue
         args.append(f"{name}={value}")
     return args
+
+
+def apply_gpu_options(fp_config, engine: str, options: FingerprintOptions):
+    """Return fp_config with the WebGL vendor/renderer of gpuVendor/gpuRenderer.
+
+    The JS fingerprint (a profile's fingerprint.json) overrides WebGL, so it would hide
+    the engine's --fingerprint-gpu-* switches. Only for engines that got those switches;
+    the saved fingerprint.json is not changed.
+    """
+    args = fingerprint_option_args(engine, options)
+    update = {}
+    if options.gpu_vendor is not None and f"--fingerprint-gpu-vendor={options.gpu_vendor}" in args:
+        update["webgl_vendor"] = options.gpu_vendor
+    if options.gpu_renderer is not None and f"--fingerprint-gpu-renderer={options.gpu_renderer}" in args:
+        update["webgl_renderer"] = options.gpu_renderer
+    return fp_config.model_copy(update=update) if update else fp_config

@@ -512,6 +512,9 @@ class BrowserSession:
             # Apply fingerprint spoofing
             fp_config = self._resolve_fingerprint(fingerprint, fp_platform)
             if fp_config:
+                fp_config = binaries.apply_gpu_options(
+                    fp_config, engine, self.settings.browser.fingerprint_options
+                )
                 script = build_injection_script(fp_config)
                 self._context.add_init_script(script)
                 logger.info("Fingerprint spoofing enabled (seed=%d)", fp_config.seed)

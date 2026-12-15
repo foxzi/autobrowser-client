@@ -304,3 +304,21 @@ func TestProfileFingerprint(t *testing.T) {
 		t.Errorf("renderer: %s, want %s", got, want)
 	}
 }
+
+func TestApplyGPUOptions(t *testing.T) {
+	v, r := "NVIDIA", "RTX 3060"
+	for engine, want := range map[string][2]string{
+		"clearcote": {v, r}, "cloakbrowser": {v, r}, "patchright": {"V", "R"}, "fingerprint-chromium": {"V", "R"},
+	} {
+		fp := &fingerprint.Config{WebglVendor: "V", WebglRenderer: "R"}
+		applyGPUOptions(fp, engine, config.FingerprintOptions{GpuVendor: &v, GpuRenderer: &r})
+		if got := [2]string{fp.WebglVendor, fp.WebglRenderer}; got != want {
+			t.Errorf("%s: %v, want %v", engine, got, want)
+		}
+	}
+	fp := &fingerprint.Config{WebglVendor: "V", WebglRenderer: "R"}
+	applyGPUOptions(fp, "clearcote", config.FingerprintOptions{GpuRenderer: &r})
+	if fp.WebglVendor != "V" || fp.WebglRenderer != r {
+		t.Errorf("partial: %q %q", fp.WebglVendor, fp.WebglRenderer)
+	}
+}
