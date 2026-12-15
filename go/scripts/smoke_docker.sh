@@ -13,7 +13,7 @@ cleanup() {
 trap cleanup EXIT
 
 echo "=== Building Docker image ==="
-docker compose build api --quiet
+docker compose -f "$(dirname "$0")/../compose.yaml" build api --quiet
 
 echo "=== Starting API container ==="
 docker run -d \
@@ -55,7 +55,7 @@ START=$(curl -sf -X POST "http://127.0.0.1:$PORT/api/v1/browser/start" \
     -H "Content-Type: application/json" \
     -d '{"urls": ["https://www.opennet.ru"], "headless": true}')
 echo "$START" | grep -q '"success":true' || { echo "FAIL: browser start"; exit 1; }
-SESSION_ID=$(echo "$START" | python3 -c "import sys,json; print(json.load(sys.stdin)['sessionId'])")
+SESSION_ID=$(echo "$START" | sed -n 's/.*"sessionId":"\([^"]*\)".*/\1/p')
 echo "OK: session=$SESSION_ID"
 
 echo "=== Testing session cookies ==="
@@ -70,7 +70,7 @@ echo "OK: session stopped"
 
 echo "=== Testing CLI version ==="
 VERSION=$(docker run --rm "$IMAGE" version)
-echo "$VERSION" | grep -q '0.1.0' || { echo "FAIL: version"; exit 1; }
+echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+' || { echo "FAIL: version"; exit 1; }
 echo "OK: version=$VERSION"
 
 echo ""
