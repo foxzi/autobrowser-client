@@ -22,10 +22,10 @@ autobrowser run-script -f examples/google-search.yaml \
   --proxy socks5://127.0.0.1:1080 \            # overrides session.proxy
   --var "query=autobrowser github" \           # override vars (repeatable)
   -o result.json                               # JSON result to a file instead of stdout
-AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser run-script -f s.yaml   # choose the engine
+AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser run-script -f s.yaml   # choose the engine
 ```
 
-The Go binary takes the same commands and flags but runs only cloakbrowser, clearcote or fingerprint-chromium: set
+The Go binary takes the same commands and flags but runs only clearcote, fingerprint-chromium or cloakbrowser: set
 `AUTOBROWSER_BROWSER_ENGINE` to one of them (see [go/README.md](../go/README.md#known-differences)).
 
 The result is JSON `{success, sessionId, profile, steps, vars}`; the exit code is 1 when `success` is false.
@@ -332,10 +332,10 @@ autobrowser run-script -f examples/google-search.yaml \
   --proxy socks5://127.0.0.1:1080 \            # важнее, чем session.proxy
   --var "query=autobrowser github" \           # переопределить vars (можно несколько раз)
   -o result.json                               # JSON-результат в файл вместо stdout
-AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser run-script -f s.yaml   # выбор движка
+AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser run-script -f s.yaml   # выбор движка
 ```
 
-Go-бинарник принимает те же команды и флаги, но работает только с cloakbrowser, clearcote или fingerprint-chromium: задайте
+Go-бинарник принимает те же команды и флаги, но работает только с clearcote, fingerprint-chromium или cloakbrowser: задайте
 `AUTOBROWSER_BROWSER_ENGINE` одним из них (см. [go/README.ru.md](../go/README.ru.md#известные-отличия)).
 
 Результат - JSON `{success, sessionId, profile, steps, vars}`; код выхода 1, если `success` false.

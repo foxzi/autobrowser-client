@@ -13,19 +13,22 @@ Placeholders used below:
 - `RELEASE` = `https://github.com/foxzi/autobrowser-client/releases/latest/download`
 - `SKILL_URL` = `https://raw.githubusercontent.com/foxzi/autobrowser-client/main/python/skills/autobrowser/SKILL.md`
 - `BIN` = the full path of the installed binary from step 1
+- `ENGINE` = the browser engine from the table in step 1
 
 ### Step 1. Download the binary
 
 Pick the file for the OS and CPU (`uname -sm` on Linux / macOS):
 
-| Platform | File | `BIN` |
-|---|---|---|
-| Linux x86_64 | `autobrowser-linux-amd64` | `~/.local/bin/autobrowser` |
-| Linux aarch64 | `autobrowser-linux-arm64` | `~/.local/bin/autobrowser` |
-| macOS Apple Silicon (arm64) | `autobrowser-macos-arm64` | `~/.local/bin/autobrowser` |
-| Windows x64 | `autobrowser-windows-amd64.exe` | `%LOCALAPPDATA%\autobrowser\autobrowser.exe` |
+| Platform | File | `BIN` | `ENGINE` |
+|---|---|---|---|
+| Linux x86_64 | `autobrowser-linux-amd64` | `~/.local/bin/autobrowser` | `clearcote` |
+| Linux aarch64 | `autobrowser-linux-arm64` | `~/.local/bin/autobrowser` | `clearcote` |
+| macOS Apple Silicon (arm64) | `autobrowser-macos-arm64` | `~/.local/bin/autobrowser` | `patchright` |
+| Windows x64 | `autobrowser-windows-amd64.exe` | `%LOCALAPPDATA%\autobrowser\autobrowser.exe` | `clearcote` |
 
-Optional smaller alternative: the Go build of the same release, `autobrowser-go-linux-amd64`, `autobrowser-go-linux-arm64`, `autobrowser-go-darwin-arm64` or `autobrowser-go-windows-amd64.exe`. It supports cloakbrowser, clearcote and fingerprint-chromium (not patchright); the steps below use cloakbrowser. Use the Python binaries from the table unless the user asks for Go.
+clearcote is an open Chromium build with stealth patches; it has no macOS build, so macOS uses patchright with Google Chrome. Do not use cloakbrowser: since cloakbrowser 0.8.1 its browser download needs a license key.
+
+Optional smaller alternative: the Go build of the same release, `autobrowser-go-linux-amd64`, `autobrowser-go-linux-arm64`, `autobrowser-go-darwin-arm64` or `autobrowser-go-windows-amd64.exe`. It supports clearcote, fingerprint-chromium and cloakbrowser (not patchright), so on macOS it has no engine that works without a license key; on Linux and Windows the steps below work with it unchanged (`ENGINE` = `clearcote`). Use the Python binaries from the table unless the user asks for Go.
 
 For other platforms (for example macOS on Intel) there is no binary: stop and point the user to the uv install in https://github.com/foxzi/autobrowser-client/blob/main/docs/mcp.md.
 
@@ -53,16 +56,16 @@ The `version` command must print a version number. Optionally verify the checksu
 Linux / macOS:
 
 ```bash
-AUTOBROWSER_BROWSER_ENGINE=cloakbrowser BIN install
+AUTOBROWSER_BROWSER_ENGINE=ENGINE BIN install
 ```
 
 Windows (PowerShell):
 
 ```powershell
-$env:AUTOBROWSER_BROWSER_ENGINE="cloakbrowser"; & "BIN" install
+$env:AUTOBROWSER_BROWSER_ENGINE="ENGINE"; & "BIN" install
 ```
 
-It takes about a minute and prints the path of the downloaded Chromium (stored in `~/.cloakbrowser`). No root is needed. If it fails, show the error to the user and stop.
+With clearcote it takes about a minute and prints the path of the downloaded Chromium (stored in `~/.autobrowser/browsers/`, sha256-verified); no root is needed. With patchright on macOS it installs Google Chrome and may ask for the user's password. If it fails, show the error to the user and stop.
 
 ### Step 3. Register the MCP server
 
@@ -72,7 +75,7 @@ Detect which client you run in and use the matching block. Always use the full p
 
 ```bash
 claude mcp add autobrowser --scope user \
-  -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser \
+  -e AUTOBROWSER_BROWSER_ENGINE=ENGINE \
   -- BIN mcp
 ```
 
@@ -84,7 +87,7 @@ If it reports that `autobrowser` already exists, run `claude mcp remove autobrow
 [mcp_servers.autobrowser]
 command = "BIN"
 args = ["mcp"]
-env = { AUTOBROWSER_BROWSER_ENGINE = "cloakbrowser" }
+env = { AUTOBROWSER_BROWSER_ENGINE = "ENGINE" }
 ```
 
 **Clients with a JSON `mcpServers` config** - Cursor (`~/.cursor/mcp.json`), Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS, `%APPDATA%\Claude\claude_desktop_config.json` on Windows) and others. Merge this entry into `mcpServers`, keep the existing entries:
@@ -95,7 +98,7 @@ env = { AUTOBROWSER_BROWSER_ENGINE = "cloakbrowser" }
     "autobrowser": {
       "command": "BIN",
       "args": ["mcp"],
-      "env": {"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser"}
+      "env": {"AUTOBROWSER_BROWSER_ENGINE": "ENGINE"}
     }
   }
 }
@@ -103,7 +106,7 @@ env = { AUTOBROWSER_BROWSER_ENGINE = "cloakbrowser" }
 
 In JSON on Windows escape backslashes in the path (`C:\\Users\\...`).
 
-For any other client, find where it keeps MCP servers and add a stdio server with the same command, arguments and environment. If the client has no field for environment variables, use `env` as the command (Linux / macOS): `env AUTOBROWSER_BROWSER_ENGINE=cloakbrowser BIN mcp`. If you cannot find where it keeps MCP servers, give the user the JSON above.
+For any other client, find where it keeps MCP servers and add a stdio server with the same command, arguments and environment. If the client has no field for environment variables, use `env` as the command (Linux / macOS): `env AUTOBROWSER_BROWSER_ENGINE=ENGINE BIN mcp`. If you cannot find where it keeps MCP servers, give the user the JSON above.
 
 ### Step 4. Install the skill
 
@@ -137,19 +140,22 @@ Report to the user: what was installed, where the binary and the config are, and
 - `RELEASE` = `https://github.com/foxzi/autobrowser-client/releases/latest/download`
 - `SKILL_URL` = `https://raw.githubusercontent.com/foxzi/autobrowser-client/main/python/skills/autobrowser/SKILL.md`
 - `BIN` = полный путь к установленному файлу из шага 1
+- `ENGINE` = движок браузера из таблицы в шаге 1
 
 ### Шаг 1. Скачать бинарь
 
 Выбрать файл по ОС и процессору (`uname -sm` на Linux / macOS):
 
-| Платформа | Файл | `BIN` |
-|---|---|---|
-| Linux x86_64 | `autobrowser-linux-amd64` | `~/.local/bin/autobrowser` |
-| Linux aarch64 | `autobrowser-linux-arm64` | `~/.local/bin/autobrowser` |
-| macOS Apple Silicon (arm64) | `autobrowser-macos-arm64` | `~/.local/bin/autobrowser` |
-| Windows x64 | `autobrowser-windows-amd64.exe` | `%LOCALAPPDATA%\autobrowser\autobrowser.exe` |
+| Платформа | Файл | `BIN` | `ENGINE` |
+|---|---|---|---|
+| Linux x86_64 | `autobrowser-linux-amd64` | `~/.local/bin/autobrowser` | `clearcote` |
+| Linux aarch64 | `autobrowser-linux-arm64` | `~/.local/bin/autobrowser` | `clearcote` |
+| macOS Apple Silicon (arm64) | `autobrowser-macos-arm64` | `~/.local/bin/autobrowser` | `patchright` |
+| Windows x64 | `autobrowser-windows-amd64.exe` | `%LOCALAPPDATA%\autobrowser\autobrowser.exe` | `clearcote` |
 
-Необязательная альтернатива: Go-сборка того же релиза - `autobrowser-go-linux-amd64`, `autobrowser-go-linux-arm64`, `autobrowser-go-darwin-arm64` или `autobrowser-go-windows-amd64.exe`. Она поддерживает cloakbrowser, clearcote и fingerprint-chromium (не patchright); шаги ниже используют cloakbrowser. Если пользователь не просил Go, берите Python-бинари из таблицы.
+clearcote — открытая сборка Chromium со стелс-патчами; сборки под macOS у неё нет, поэтому на macOS используется patchright с Google Chrome. cloakbrowser не использовать: начиная с cloakbrowser 0.8.1 скачивание его браузера требует лицензионный ключ.
+
+Необязательная альтернатива: Go-сборка того же релиза - `autobrowser-go-linux-amd64`, `autobrowser-go-linux-arm64`, `autobrowser-go-darwin-arm64` или `autobrowser-go-windows-amd64.exe`. Она поддерживает clearcote, fingerprint-chromium и cloakbrowser (не patchright), поэтому на macOS у неё нет движка, работающего без лицензионного ключа; на Linux и Windows шаги ниже работают с ней без изменений (`ENGINE` = `clearcote`). Если пользователь не просил Go, берите Python-бинари из таблицы.
 
 Для других платформ (например, macOS на Intel) бинаря нет: остановиться и отправить пользователя к установке через uv в https://github.com/foxzi/autobrowser-client/blob/main/docs/mcp.md.
 
@@ -177,16 +183,16 @@ Invoke-WebRequest RELEASE/autobrowser-windows-amd64.exe -OutFile "$env:LOCALAPPD
 Linux / macOS:
 
 ```bash
-AUTOBROWSER_BROWSER_ENGINE=cloakbrowser BIN install
+AUTOBROWSER_BROWSER_ENGINE=ENGINE BIN install
 ```
 
 Windows (PowerShell):
 
 ```powershell
-$env:AUTOBROWSER_BROWSER_ENGINE="cloakbrowser"; & "BIN" install
+$env:AUTOBROWSER_BROWSER_ENGINE="ENGINE"; & "BIN" install
 ```
 
-Занимает около минуты и печатает путь к скачанному Chromium (хранится в `~/.cloakbrowser`). Root не нужен. При ошибке — показать её пользователю и остановиться.
+С clearcote занимает около минуты и печатает путь к скачанному Chromium (хранится в `~/.autobrowser/browsers/`, sha256 проверяется); root не нужен. С patchright на macOS ставит Google Chrome и может запросить пароль пользователя. При ошибке — показать её пользователю и остановиться.
 
 ### Шаг 3. Подключить MCP-сервер
 
@@ -196,7 +202,7 @@ $env:AUTOBROWSER_BROWSER_ENGINE="cloakbrowser"; & "BIN" install
 
 ```bash
 claude mcp add autobrowser --scope user \
-  -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser \
+  -e AUTOBROWSER_BROWSER_ENGINE=ENGINE \
   -- BIN mcp
 ```
 
@@ -208,7 +214,7 @@ claude mcp add autobrowser --scope user \
 [mcp_servers.autobrowser]
 command = "BIN"
 args = ["mcp"]
-env = { AUTOBROWSER_BROWSER_ENGINE = "cloakbrowser" }
+env = { AUTOBROWSER_BROWSER_ENGINE = "ENGINE" }
 ```
 
 **Клиенты с JSON-конфигом `mcpServers`** — Cursor (`~/.cursor/mcp.json`), Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json` на macOS, `%APPDATA%\Claude\claude_desktop_config.json` на Windows) и другие. Добавить запись в `mcpServers`, сохранив существующие:
@@ -219,7 +225,7 @@ env = { AUTOBROWSER_BROWSER_ENGINE = "cloakbrowser" }
     "autobrowser": {
       "command": "BIN",
       "args": ["mcp"],
-      "env": {"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser"}
+      "env": {"AUTOBROWSER_BROWSER_ENGINE": "ENGINE"}
     }
   }
 }
@@ -227,7 +233,7 @@ env = { AUTOBROWSER_BROWSER_ENGINE = "cloakbrowser" }
 
 В JSON на Windows обратные слэши в пути экранируются (`C:\\Users\\...`).
 
-Для другого клиента — найти, где он хранит MCP-серверы, и добавить stdio-сервер с той же командой, аргументами и окружением. Если у клиента нет поля для переменных окружения — сделать командой `env` (Linux / macOS): `env AUTOBROWSER_BROWSER_ENGINE=cloakbrowser BIN mcp`. Если не удалось найти, где он хранит MCP-серверы, — отдать пользователю JSON выше.
+Для другого клиента — найти, где он хранит MCP-серверы, и добавить stdio-сервер с той же командой, аргументами и окружением. Если у клиента нет поля для переменных окружения — сделать командой `env` (Linux / macOS): `env AUTOBROWSER_BROWSER_ENGINE=ENGINE BIN mcp`. Если не удалось найти, где он хранит MCP-серверы, — отдать пользователю JSON выше.
 
 ### Шаг 4. Установить skill
 

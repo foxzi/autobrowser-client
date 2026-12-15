@@ -147,13 +147,13 @@ autobrowser run-script --file scenario.yaml --profile test1
 | Engine | Stealth method | Chromium | Hard dep |
 |---|---|---|---|
 | `patchright` | JS injection via init scripts, uses system Chrome (`channel="chrome"`) | system | yes |
-| `cloakbrowser` | C++ level patches, bundled binary auto-downloaded on first use | bundled | no (optional) |
-| `clearcote` | C++ level patches, open build downloaded by autobrowser | 151.0.7922.108 | no |
+| `cloakbrowser` | C++ level patches, own binary auto-downloaded on first use; needs a license key since cloakbrowser 0.8.1 (commercial) | bundled | no (optional) |
+| `clearcote` (recommended) | C++ level patches, open build downloaded by autobrowser | 151.0.7922.108 | no |
 | `fingerprint-chromium` | Fingerprint patches on ungoogled-chromium, downloaded by autobrowser | 150.0.7871.186 | no |
 
 All engines support profiles, proxy, fingerprint injection, viewport, userAgent, all CLI commands, and all API endpoints. `clearcote` and `fingerprint-chromium` work in both the Python and the Go build.
 
-`clearcote` and `fingerprint-chromium` exist because newer CloakBrowser builds require a license key and limit sessions.
+`clearcote` is the recommended stealth engine on Linux and Windows; `fingerprint-chromium` is the fallback (linux x64, windows x64). They exist because CloakBrowser became commercial: since the cloakbrowser package 0.8.1 the browser download needs a license key (a free key by email with one concurrent session, or a paid one), so a fresh `cloakbrowser` setup fails without it. cloakbrowser stays supported for existing users who have a key or an already downloaded binary. clearcote has no macOS build: on macOS use patchright.
 
 | Engine | Binary source | Version | License | Platforms | Notes |
 |---|---|---|---|---|---|
@@ -168,7 +168,7 @@ Only linux x64 was tested live. On other platforms the launch fails with `<engin
 
 Launch flags are the same as for cloakbrowser: `--fingerprint=<random seed>`, `--fingerprint-platform` from `browser.fingerprintPlatform`, `launchArgs`, profiles, headless, viewport, userAgent. Proxy: neither engine supports SOCKS5 with a username and password natively; the built-in relay handles it (http and socks5 with auth), nothing to configure.
 
-Release binaries and the Docker image already include cloakbrowser. From source, install the optional dependency first (the package is not on PyPI):
+clearcote and fingerprint-chromium need no extra Python dependency: the Python build drives them through patchright with `executable_path`. Only `cloakbrowser` and `browser.geoip` (below) need the `cloak` extra. Release binaries and the Docker image already include it. From source, install the optional dependency first (the package is not on PyPI):
 
 ```bash
 cd python
@@ -256,6 +256,7 @@ The Docker image ships with **both** engines pre-installed and their binaries pr
 |---|---|---|
 | `patchright` | `/opt/playwright-browsers/` | yes |
 | `cloakbrowser` | `/home/browser/.cloakbrowser/` | available, opt-in |
+| `clearcote` | not pre-installed: downloaded on first launch to `/home/browser/.autobrowser/browsers/` | opt-in (`AUTOBROWSER_BROWSER_ENGINE=clearcote`) |
 
 The `socks2http` relay is also pre-installed at `/usr/local/bin/socks2http`. SOCKS5 proxy works out of the box — no additional setup needed.
 
@@ -264,6 +265,9 @@ Switch engines at runtime — no rebuild needed:
 ```bash
 # use cloakbrowser
 docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser-client:dev ...
+
+# use clearcote (downloaded on first launch)
+docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-client:dev ...
 
 # use patchright (default)
 docker run --rm autobrowser-client:dev ...
@@ -422,13 +426,13 @@ autobrowser run-script --file scenario.yaml --profile test1
 | Движок | Метод стелс | Chromium | Обяз. зависимость |
 |---|---|---|---|
 | `patchright` | JS-инъекции через init-скрипты, системный Chrome (`channel="chrome"`) | системный | да |
-| `cloakbrowser` | Патчи на уровне C++, бандлированный бинарник (автозагрузка при первом запуске) | встроенный | нет (опционально) |
-| `clearcote` | Патчи на уровне C++, открытая сборка, скачивается autobrowser | 151.0.7922.108 | нет |
+| `cloakbrowser` | Патчи на уровне C++, собственный бинарник (автозагрузка при первом запуске); начиная с cloakbrowser 0.8.1 нужен лицензионный ключ (коммерческий) | встроенный | нет (опционально) |
+| `clearcote` (рекомендуется) | Патчи на уровне C++, открытая сборка, скачивается autobrowser | 151.0.7922.108 | нет |
 | `fingerprint-chromium` | Патчи отпечатка поверх ungoogled-chromium, скачивается autobrowser | 150.0.7871.186 | нет |
 
 Все движки поддерживают профили, прокси, инъекцию fingerprint, viewport, userAgent, все CLI-команды и все API-endpoints. `clearcote` и `fingerprint-chromium` работают и в Python-, и в Go-сборке.
 
-`clearcote` и `fingerprint-chromium` добавлены, потому что новые сборки CloakBrowser требуют лицензионный ключ и ограничивают число сессий.
+`clearcote` - рекомендуемый стелс-движок на Linux и Windows; `fingerprint-chromium` - запасной вариант (linux x64, windows x64). Они добавлены, потому что CloakBrowser стал коммерческим: начиная с пакета cloakbrowser 0.8.1 скачивание браузера требует лицензионный ключ (бесплатный ключ по email с одной одновременной сессией или платный), поэтому новая установка `cloakbrowser` без ключа не работает. cloakbrowser остаётся поддержанным для тех, у кого есть ключ или уже скачанный бинарник. Сборки clearcote под macOS нет: на macOS используйте patchright.
 
 | Движок | Источник бинарника | Версия | Лицензия | Платформы | Примечания |
 |---|---|---|---|---|---|
@@ -443,7 +447,7 @@ autobrowser run-script --file scenario.yaml --profile test1
 
 Флаги запуска те же, что у cloakbrowser: `--fingerprint=<случайный seed>`, `--fingerprint-platform` из `browser.fingerprintPlatform`, `launchArgs`, профили, headless, viewport, userAgent. Прокси: ни один из движков не поддерживает SOCKS5 с логином и паролем сам; это делает встроенный relay (http и socks5 с авторизацией), настраивать ничего не нужно.
 
-Release-бинари и Docker-образ уже содержат cloakbrowser. При установке из исходников сначала поставьте опциональную зависимость (пакета нет в PyPI):
+clearcote и fingerprint-chromium не требуют дополнительных Python-зависимостей: Python-версия запускает их через patchright с `executable_path`. Extra `cloak` нужен только для `cloakbrowser` и для `browser.geoip` (ниже). Release-бинари и Docker-образ уже содержат его. При установке из исходников сначала поставьте опциональную зависимость (пакета нет в PyPI):
 
 ```bash
 cd python
@@ -531,6 +535,7 @@ Docker-образ поставляется с **обоими** движками:
 |---|---|---|
 | `patchright` | `/opt/playwright-browsers/` | да |
 | `cloakbrowser` | `/home/browser/.cloakbrowser/` | доступен, включается явно |
+| `clearcote` | не предустановлен: скачивается при первом запуске в `/home/browser/.autobrowser/browsers/` | включается явно (`AUTOBROWSER_BROWSER_ENGINE=clearcote`) |
 
 Relay `socks2http` также предустановлен по пути `/usr/local/bin/socks2http`. SOCKS5-прокси работает из коробки без дополнительной настройки.
 
@@ -539,6 +544,9 @@ Relay `socks2http` также предустановлен по пути `/usr/l
 ```bash
 # использовать cloakbrowser
 docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser autobrowser-client:dev ...
+
+# использовать clearcote (скачивается при первом запуске)
+docker run --rm -e AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-client:dev ...
 
 # использовать patchright (по умолчанию)
 docker run --rm autobrowser-client:dev ...

@@ -11,28 +11,30 @@ Each release has a self-contained `autobrowser` executable for Linux (amd64, arm
 ```bash
 curl -fL https://github.com/foxzi/autobrowser-client/releases/latest/download/autobrowser-linux-amd64 -o ~/.local/bin/autobrowser
 chmod +x ~/.local/bin/autobrowser
-AUTOBROWSER_BROWSER_ENGINE=cloakbrowser ~/.local/bin/autobrowser install
-claude mcp add autobrowser -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser -- ~/.local/bin/autobrowser mcp
+AUTOBROWSER_BROWSER_ENGINE=clearcote ~/.local/bin/autobrowser install
+claude mcp add autobrowser -e AUTOBROWSER_BROWSER_ENGINE=clearcote -- ~/.local/bin/autobrowser mcp
 ```
 
 Step-by-step guide for an agent: [install-agent.md](install-agent.md). The binary unpacks itself into a temporary directory on every start, so the first response takes a few seconds.
 
 To build it yourself: `python/scripts/build-binary.sh` (needs Python 3.11+, result in `python/dist/autobrowser`).
 
-The same release also has a Go build, `autobrowser-go-<os>-<arch>[.exe]` (`linux-amd64`, `linux-arm64`, `darwin-arm64`, `windows-amd64`, each with a `.sha256`). It has the same commands (`mcp`, `install`, `install-skill`, `update`) and the same tools, but runs only `cloakbrowser`, `clearcote` or `fingerprint-chromium` (not patchright): set `AUTOBROWSER_BROWSER_ENGINE` to one of them (the default `patchright` fails at launch). `autobrowser install` downloads the cloakbrowser Chromium into `~/.cloakbrowser`, the other two into `~/.autobrowser/browsers/`. Small behaviour differences are listed in [go/README.md](../go/README.md#known-differences).
+The same release also has a Go build, `autobrowser-go-<os>-<arch>[.exe]` (`linux-amd64`, `linux-arm64`, `darwin-arm64`, `windows-amd64`, each with a `.sha256`). It has the same commands (`mcp`, `install`, `install-skill`, `update`) and the same tools, but runs only `clearcote`, `fingerprint-chromium` or `cloakbrowser` (not patchright): set `AUTOBROWSER_BROWSER_ENGINE` to one of them, `clearcote` recommended (the default `patchright` fails at launch). `autobrowser install` downloads clearcote and fingerprint-chromium into `~/.autobrowser/browsers/`, the cloakbrowser Chromium into `~/.cloakbrowser` (needs a license key since cloakbrowser 0.8.1). Small behaviour differences are listed in [go/README.md](../go/README.md#known-differences).
 
 ### Install: uv
 
 You only need [uv](https://docs.astral.sh/uv/getting-started/installation/). uv downloads Python and all dependencies by itself, isolated from the system.
 
-The recommended engine is cloakbrowser. It downloads its own Chromium into `~/.cloakbrowser` on the first start, with no root and no extra steps.
+The recommended engine is clearcote (Linux and Windows). It downloads its own Chromium build into `~/.autobrowser/browsers/` on the first start (sha256-verified), with no root and no extra steps. It has no macOS build: on macOS use patchright (below). cloakbrowser is not recommended any more: since cloakbrowser 0.8.1 its browser download needs a license key.
+
+`browser.geoip` in the Python build uses `cloakbrowser.geoip`: with uv add the extra, `autobrowser-client[cloak] @ git+...` (the package installs without a license key; the release binaries already include it).
 
 Claude Code:
 
 ```bash
 claude mcp add autobrowser \
-  -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser \
-  -- uvx --from "autobrowser-client[cloak] @ git+https://github.com/foxzi/autobrowser-client#subdirectory=python" autobrowser mcp
+  -e AUTOBROWSER_BROWSER_ENGINE=clearcote \
+  -- uvx --from "autobrowser-client @ git+https://github.com/foxzi/autobrowser-client#subdirectory=python" autobrowser mcp
 ```
 
 Any client with a JSON config (`mcpServers`):
@@ -43,10 +45,10 @@ Any client with a JSON config (`mcpServers`):
     "autobrowser": {
       "command": "uvx",
       "args": [
-        "--from", "autobrowser-client[cloak] @ git+https://github.com/foxzi/autobrowser-client#subdirectory=python",
+        "--from", "autobrowser-client @ git+https://github.com/foxzi/autobrowser-client#subdirectory=python",
         "autobrowser", "mcp"
       ],
-      "env": {"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser"}
+      "env": {"AUTOBROWSER_BROWSER_ENGINE": "clearcote"}
     }
   }
 }
@@ -146,28 +148,30 @@ The agent controls a real browser. `browser_file_upload` can read any local file
 ```bash
 curl -fL https://github.com/foxzi/autobrowser-client/releases/latest/download/autobrowser-linux-amd64 -o ~/.local/bin/autobrowser
 chmod +x ~/.local/bin/autobrowser
-AUTOBROWSER_BROWSER_ENGINE=cloakbrowser ~/.local/bin/autobrowser install
-claude mcp add autobrowser -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser -- ~/.local/bin/autobrowser mcp
+AUTOBROWSER_BROWSER_ENGINE=clearcote ~/.local/bin/autobrowser install
+claude mcp add autobrowser -e AUTOBROWSER_BROWSER_ENGINE=clearcote -- ~/.local/bin/autobrowser mcp
 ```
 
 Пошаговая инструкция для агента: [install-agent.md](install-agent.md). Бинарь при каждом запуске распаковывается во временный каталог, поэтому первый ответ занимает несколько секунд.
 
 Собрать самому: `python/scripts/build-binary.sh` (нужен Python 3.11+, результат в `python/dist/autobrowser`).
 
-В том же релизе есть и Go-сборка `autobrowser-go-<os>-<arch>[.exe]` (`linux-amd64`, `linux-arm64`, `darwin-arm64`, `windows-amd64`, к каждой `.sha256`). Команды те же (`mcp`, `install`, `install-skill`, `update`), инструменты те же, но запускаются только `cloakbrowser`, `clearcote` или `fingerprint-chromium` (не patchright): задайте `AUTOBROWSER_BROWSER_ENGINE` одним из них (движок по умолчанию `patchright` при запуске даёт ошибку). `autobrowser install` скачивает Chromium cloakbrowser в `~/.cloakbrowser`, остальные два - в `~/.autobrowser/browsers/`. Небольшие отличия в поведении перечислены в [go/README.ru.md](../go/README.ru.md#известные-отличия).
+В том же релизе есть и Go-сборка `autobrowser-go-<os>-<arch>[.exe]` (`linux-amd64`, `linux-arm64`, `darwin-arm64`, `windows-amd64`, к каждой `.sha256`). Команды те же (`mcp`, `install`, `install-skill`, `update`), инструменты те же, но запускаются только `clearcote`, `fingerprint-chromium` или `cloakbrowser` (не patchright): задайте `AUTOBROWSER_BROWSER_ENGINE` одним из них, рекомендуется `clearcote` (движок по умолчанию `patchright` при запуске даёт ошибку). `autobrowser install` скачивает clearcote и fingerprint-chromium в `~/.autobrowser/browsers/`, Chromium cloakbrowser - в `~/.cloakbrowser` (начиная с cloakbrowser 0.8.1 нужен лицензионный ключ). Небольшие отличия в поведении перечислены в [go/README.ru.md](../go/README.ru.md#известные-отличия).
 
 ### Установка: uv
 
 Нужен только [uv](https://docs.astral.sh/uv/getting-started/installation/). Он сам скачает Python и все зависимости и изолирует их от системы.
 
-Рекомендуемый движок: cloakbrowser. При первом запуске он сам скачивает свой Chromium в `~/.cloakbrowser`, без root и без дополнительных шагов.
+Рекомендуемый движок: clearcote (Linux и Windows). При первом запуске он сам скачивает свою сборку Chromium в `~/.autobrowser/browsers/` (с проверкой sha256), без root и без дополнительных шагов. Сборки под macOS у него нет: на macOS используйте patchright (ниже). cloakbrowser больше не рекомендуется: начиная с cloakbrowser 0.8.1 скачивание его браузера требует лицензионный ключ.
+
+`browser.geoip` в Python-версии использует `cloakbrowser.geoip`: при установке через uv добавьте extra, `autobrowser-client[cloak] @ git+...` (пакет ставится без лицензионного ключа; релизные бинари уже содержат его).
 
 Claude Code:
 
 ```bash
 claude mcp add autobrowser \
-  -e AUTOBROWSER_BROWSER_ENGINE=cloakbrowser \
-  -- uvx --from "autobrowser-client[cloak] @ git+https://github.com/foxzi/autobrowser-client#subdirectory=python" autobrowser mcp
+  -e AUTOBROWSER_BROWSER_ENGINE=clearcote \
+  -- uvx --from "autobrowser-client @ git+https://github.com/foxzi/autobrowser-client#subdirectory=python" autobrowser mcp
 ```
 
 Любой клиент с JSON-конфигом (`mcpServers`):
@@ -178,10 +182,10 @@ claude mcp add autobrowser \
     "autobrowser": {
       "command": "uvx",
       "args": [
-        "--from", "autobrowser-client[cloak] @ git+https://github.com/foxzi/autobrowser-client#subdirectory=python",
+        "--from", "autobrowser-client @ git+https://github.com/foxzi/autobrowser-client#subdirectory=python",
         "autobrowser", "mcp"
       ],
-      "env": {"AUTOBROWSER_BROWSER_ENGINE": "cloakbrowser"}
+      "env": {"AUTOBROWSER_BROWSER_ENGINE": "clearcote"}
     }
   }
 }

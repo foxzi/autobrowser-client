@@ -110,7 +110,7 @@ Config: `browser.fingerprintPlatform: linux` (`windows`, `linux`, `macos`; ignor
 | Need a specific OS fingerprint (Windows / macOS) | cloakbrowser with `fingerprintPlatform`, preferably in Docker |
 | Need a specific UA (mobile, other OS) | patchright with `userAgent`; non-Linux UAs get platform spoofing automatically (see `docs/configuration.md`) |
 
-`clearcote` and `fingerprint-chromium` are alternatives to cloakbrowser (newer CloakBrowser builds need a license key and limit sessions); see [configuration.md](configuration.md#browser-engines).
+`clearcote` (recommended) and `fingerprint-chromium` replace cloakbrowser for new setups: since cloakbrowser 0.8.1 its download needs a license key (section 12). The rows above were measured with cloakbrowser; see [configuration.md](configuration.md#browser-engines).
 
 No engine passes every case every time. In tests on two Cloudflare sites, patchright passed all runs after the UA fix, while cloakbrowser through one proxy once failed with a timeout after 5 clicks. If one engine fails steadily, try the other.
 
@@ -171,10 +171,10 @@ DOM access (`document.title`, `querySelector`) works in both modes.
 
 ### 8. Go binary
 
-The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) runs cloakbrowser, clearcote and fingerprint-chromium (not patchright).
+The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) runs clearcote, fingerprint-chromium and cloakbrowser (not patchright).
 
 - `CONFIG_ERROR "Go version does not support browser.engine=patchright; ..."`: set
-  `AUTOBROWSER_BROWSER_ENGINE` to `cloakbrowser`, `clearcote` or `fingerprint-chromium` (or `browser.engine` in the config).
+  `AUTOBROWSER_BROWSER_ENGINE` to `clearcote`, `fingerprint-chromium` or `cloakbrowser` (or `browser.engine` in the config).
   Sections 2 and 7 (patchright) do not apply; sections 3, 4 and 6 do.
 - The cloakbrowser browser is downloaded to `~/.cloakbrowser` (`CLOAKBROWSER_CACHE_DIR`) on first launch or by
   `autobrowser install`; `CLOAKBROWSER_BINARY_PATH` points to an existing binary. clearcote and
@@ -218,6 +218,21 @@ Fix:
 - as root (uid 0) the sandbox is always disabled with a warning in the log, whatever `browser.sandbox` says.
 
 See `browser.sandbox` in [configuration.md](configuration.md).
+
+### 12. cloakbrowser asks for a license key
+
+Symptom: with `AUTOBROWSER_BROWSER_ENGINE=cloakbrowser`, `autobrowser install` or the first launch prints `CloakBrowser needs a license key`, asks for an email or a key, or fails with `CloakBrowserLicenseError`.
+
+Cause: CloakBrowser became commercial. Since the cloakbrowser package 0.8.1 the browser download needs a license key (a free key by email with one concurrent session, or a paid one).
+
+Fix: switch to clearcote, the recommended engine (Linux x64/arm64, Windows x64; open build, no key):
+
+```bash
+export AUTOBROWSER_BROWSER_ENGINE=clearcote
+autobrowser install
+```
+
+Update `AUTOBROWSER_BROWSER_ENGINE` in the MCP client config too. Fallback: `fingerprint-chromium` (Linux x64, Windows x64). On macOS use patchright. If you have a key, cloakbrowser keeps working in the Python build: set `CLOAKBROWSER_LICENSE_KEY`. The Cloudflare results in sections 3-5 were measured with cloakbrowser; clearcote takes the same `fingerprintPlatform` setting.
 
 ## Русский
 
@@ -329,7 +344,7 @@ AUTOBROWSER_BROWSER_ENGINE=cloakbrowser AUTOBROWSER_FINGERPRINT_PLATFORM=linux \
 | Нужен отпечаток конкретной ОС (Windows / macOS) | cloakbrowser с `fingerprintPlatform`, лучше в Docker |
 | Нужен конкретный UA (мобильный, другая ОС) | patchright с `userAgent`; для не-Linux UA подмена платформы включается автоматически (см. `docs/configuration.md`) |
 
-`clearcote` и `fingerprint-chromium` - альтернативы cloakbrowser (новые сборки CloakBrowser требуют лицензионный ключ и ограничивают сессии); см. [configuration.md](configuration.md#движки-браузера).
+`clearcote` (рекомендуется) и `fingerprint-chromium` заменяют cloakbrowser в новых установках: начиная с cloakbrowser 0.8.1 его скачивание требует лицензионный ключ (раздел 12). Строки выше измерены с cloakbrowser; см. [configuration.md](configuration.md#движки-браузера).
 
 Ни один движок не проходит все случаи каждый раз. В тестах на двух сайтах с Cloudflare patchright после исправления UA прошёл все прогоны, а cloakbrowser через один из прокси однажды упал по таймауту после 5 кликов. Если один движок стабильно не проходит, попробуйте другой.
 
@@ -390,10 +405,10 @@ page.evaluate("() => typeof window._cf_chl_opt", isolated_context=False)
 
 ### 8. Go-бинарник
 
-Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) работает с cloakbrowser, clearcote и fingerprint-chromium (не с patchright).
+Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) работает с clearcote, fingerprint-chromium и cloakbrowser (не с patchright).
 
 - `CONFIG_ERROR "Go version does not support browser.engine=patchright; ..."`: задайте
-  `AUTOBROWSER_BROWSER_ENGINE` равным `cloakbrowser`, `clearcote` или `fingerprint-chromium` (или `browser.engine` в конфиге).
+  `AUTOBROWSER_BROWSER_ENGINE` равным `clearcote`, `fingerprint-chromium` или `cloakbrowser` (или `browser.engine` в конфиге).
   Разделы 2 и 7 (patchright) к нему не относятся, разделы 3, 4 и 6 - относятся.
 - Браузер cloakbrowser скачивается в `~/.cloakbrowser` (`CLOAKBROWSER_CACHE_DIR`) при первом запуске или командой
   `autobrowser install`; `CLOAKBROWSER_BINARY_PATH` указывает на уже имеющийся бинарник. clearcote и
@@ -437,3 +452,18 @@ AppArmor в Ubuntu 23.10+ ограничивает непривилегиров�
 - под root (uid 0) песочница отключается всегда, с предупреждением в логе, независимо от `browser.sandbox`.
 
 См. `browser.sandbox` в [configuration.md](configuration.md).
+
+### 12. cloakbrowser просит лицензионный ключ
+
+Симптом: с `AUTOBROWSER_BROWSER_ENGINE=cloakbrowser` команда `autobrowser install` или первый запуск печатает `CloakBrowser needs a license key`, спрашивает email или ключ либо падает с `CloakBrowserLicenseError`.
+
+Причина: CloakBrowser стал коммерческим. Начиная с пакета cloakbrowser 0.8.1 скачивание браузера требует лицензионный ключ (бесплатный ключ по email с одной одновременной сессией или платный).
+
+Решение: перейти на clearcote, рекомендуемый движок (Linux x64/arm64, Windows x64; открытая сборка, ключ не нужен):
+
+```bash
+export AUTOBROWSER_BROWSER_ENGINE=clearcote
+autobrowser install
+```
+
+Поменяйте `AUTOBROWSER_BROWSER_ENGINE` и в конфиге MCP-клиента. Запасной вариант: `fingerprint-chromium` (Linux x64, Windows x64). На macOS используйте patchright. Если ключ есть, cloakbrowser продолжает работать в Python-версии: задайте `CLOAKBROWSER_LICENSE_KEY`. Результаты по Cloudflare в разделах 3-5 получены на cloakbrowser; clearcote принимает ту же настройку `fingerprintPlatform`.
