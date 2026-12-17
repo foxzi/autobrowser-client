@@ -23,7 +23,7 @@ type engineSpec struct {
 	assets    map[string]engineAsset
 }
 
-// engineSpecs mirrors ENGINES of python/autobrowser_client/browser/binaries.py.
+// engineSpecs lists the downloadable engine builds.
 var engineSpecs = map[string]*engineSpec{
 	"clearcote": {
 		version:   "151.0.7922.108",

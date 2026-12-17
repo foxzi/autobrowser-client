@@ -15,8 +15,7 @@ import (
 	"github.com/foxzi/autobrowser-client/go/internal/updater"
 )
 
-// skillFS holds a byte-identical copy of python/skills/autobrowser/SKILL.md
-// (go:embed cannot reach ../python; CI diffs the two).
+// skillFS holds the agent skill installed by setup.
 //
 //go:embed skill/SKILL.md
 var skillFS embed.FS

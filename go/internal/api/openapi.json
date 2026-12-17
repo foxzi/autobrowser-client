@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "autobrowser-client",
-    "description": "HTTP API for browser automation with patchright.",
+    "description": "HTTP API for stealth browser automation.",
     "version": "0.5.4"
   },
   "paths": {

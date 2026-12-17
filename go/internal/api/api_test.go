@@ -152,7 +152,7 @@ func TestDocs(t *testing.T) {
 		t.Fatal(err)
 	}
 	if info, _ := v.(*omap.Map).Get("info"); omap.Marshal(info, -1) !=
-		`{"title":"autobrowser-client","description":"HTTP API for browser automation with patchright.","version":"1.2.3"}` {
+		`{"title":"autobrowser-client","description":"HTTP API for stealth browser automation.","version":"1.2.3"}` {
 		t.Fatalf("openapi info: %s", omap.Marshal(info, -1))
 	}
 	paths, _ := v.(*omap.Map).Get("paths")

@@ -2,7 +2,7 @@
 
 ## English
 
-The Go binary (see [go/README.md](../go/README.md)) implements the same profiles, proxy relay, platform and fingerprint spoofing with the `clearcote`, `fingerprint-chromium` and `cloakbrowser` engines (not patchright); small differences are listed in [Known differences](../go/README.md#known-differences).
+The binary (see [go/README.md](../go/README.md)) implements profiles, proxy relay, platform and fingerprint spoofing with the `clearcote`, `fingerprint-chromium` and `cloakbrowser` engines.
 
 ### Profiles
 
@@ -133,7 +133,7 @@ Browser --> browser engine (proxy=http://127.0.0.1:PORT) --> socks2http --> upst
 - Converts HTTP proxy protocol to SOCKS5 upstream
 - Shuts down automatically when the browser session ends
 
-If `socks2http` is not found (`proxy.socks2httpBin` is empty and the binary is not in `PATH`), a built-in relay with the same behavior is started in-process (written in Python, or in Go in the Go binary). It supports SOCKS5 (with or without auth) and HTTP upstream proxies and needs no extra install. An explicitly set `socks2httpBin` that does not exist is an error.
+If `socks2http` is not found (`proxy.socks2httpBin` is empty and the binary is not in `PATH`), a built-in relay with the same behavior is started in-process (written in Go). It supports SOCKS5 (with or without auth) and HTTP upstream proxies and needs no extra install. An explicitly set `socks2httpBin` that does not exist is an error.
 
 #### Configuration
 
@@ -171,7 +171,7 @@ Environment variables:
 - `AUTOBROWSER_SOCKS2HTTP_BIN`
 - `AUTOBROWSER_PROXY_LOCAL_PORT`
 
-> **Docker:** the image (Go build) does not ship `socks2http`; SOCKS5/HTTP proxies with auth work out of the box through the Go built-in relay — no additional setup needed.
+> **Docker:** the image does not ship `socks2http`; SOCKS5/HTTP proxies with auth work out of the box through the built-in relay — no additional setup needed.
 
 #### CLI usage
 
@@ -322,7 +322,7 @@ Environment variable: `AUTOBROWSER_SESSION_IDLE_MS`
 
 ## Русский
 
-Go-бинарь (см. [go/README.ru.md](../go/README.ru.md)) реализует те же профили, прокси-relay, подмену платформы и отпечатка, но только с движками `clearcote`, `fingerprint-chromium` и `cloakbrowser` (не patchright); небольшие отличия перечислены в разделе [Известные отличия](../go/README.ru.md#известные-отличия).
+Бинарь (см. [go/README.ru.md](../go/README.ru.md)) реализует профили, прокси-relay, подмену платформы и отпечатка с движками `clearcote`, `fingerprint-chromium` и `cloakbrowser`.
 
 ### Профили
 
@@ -453,7 +453,7 @@ Browser --> browser engine (proxy=http://127.0.0.1:PORT) --> socks2http --> upst
 - Конвертирует протокол HTTP-прокси в upstream SOCKS5
 - Автоматически завершается при окончании браузерной сессии
 
-Если `socks2http` не найден (`proxy.socks2httpBin` пуст и бинарника нет в `PATH`), внутри процесса запускается встроенный relay с тем же поведением (на Python, а в Go-бинаре на Go). Он поддерживает upstream SOCKS5 (с авторизацией и без) и HTTP и не требует установки. Явно заданный несуществующий `socks2httpBin` считается ошибкой.
+Если `socks2http` не найден (`proxy.socks2httpBin` пуст и бинарника нет в `PATH`), внутри процесса запускается встроенный relay с тем же поведением (написан на Go). Он поддерживает upstream SOCKS5 (с авторизацией и без) и HTTP и не требует установки. Явно заданный несуществующий `socks2httpBin` считается ошибкой.
 
 #### Конфигурация
 
@@ -491,7 +491,7 @@ proxy:
 - `AUTOBROWSER_SOCKS2HTTP_BIN`
 - `AUTOBROWSER_PROXY_LOCAL_PORT`
 
-> **Docker:** образ (Go-сборка) не содержит `socks2http`; SOCKS5/HTTP-прокси с авторизацией работают из коробки через встроенный relay Go — дополнительная настройка не нужна.
+> **Docker:** образ не содержит `socks2http`; SOCKS5/HTTP-прокси с авторизацией работают из коробки через встроенный relay — дополнительная настройка не нужна.
 
 #### Использование CLI
 

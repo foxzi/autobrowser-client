@@ -133,7 +133,7 @@ Authorization: Bearer <token>
 - `GET .../logs/{kind}` - event log of the tab, `kind`: `console`, `network` or `dialogs`; `?clear=true` empties it after reading (last 500 entries kept)
 - `POST /api/v1/session/{id}/dialog-policy` - how to answer `alert`/`confirm`/`prompt` (body: `accept`, `promptText`); default is dismiss, every dialog is recorded in `logs/dialogs`
 
-> Console log contains only browser-level messages (failed resources, security warnings). Patchright does not deliver page `console.log` and uncaught errors by design, to stay undetectable; the Go binary does not record them either (the CDP `Runtime` domain stays off).
+> Console log contains only browser-level messages (failed resources, security warnings). Page `console.log` and uncaught errors are not recorded, to stay undetectable (the CDP `Runtime` domain stays off).
 
 > Refs are valid until the page changes; take a new snapshot after navigation or DOM updates.
 
@@ -239,13 +239,13 @@ Supported `type` values:
 
 `WaitRequest` with a `locator` waits for the element `state`: `attached`, `detached`, `visible` (default) or `hidden`.
 Without a locator it waits for the page load state `waitUntil`: `load` (default), `domcontentloaded` or `networkidle`.
-`navigate` takes the same `waitUntil` values plus `commit` (the Go binary ignores it and always waits for `load`). `timeout` is in milliseconds.
+`navigate` takes the same `waitUntil` values plus `commit` (it is ignored: the binary always waits for `load`). `timeout` is in milliseconds.
 
 ### Example requests
 
 #### Start browser session
 
-Note: the browser engine (`patchright`, `clearcote`, `fingerprint-chromium` or `cloakbrowser`) is a process-wide setting configured via config file or `AUTOBROWSER_BROWSER_ENGINE` env var. It is not a per-session or per-request parameter.
+Note: the browser engine (`clearcote`, `fingerprint-chromium` or `cloakbrowser`) is a process-wide setting configured via config file or `AUTOBROWSER_BROWSER_ENGINE` env var. It is not a per-session or per-request parameter.
 
 ```json
 {
@@ -349,7 +349,7 @@ Response: `{"success", "sessionId", "steps", "vars", "durationMs"}`. A failing s
 
 ### OpenAPI
 
-Interactive documentation is available at `/docs` (Swagger UI), `/redoc` and `/openapi.json` when the server is running. `/docs` and `/openapi.json` bypass token authentication. The Go binary (`autobrowser serve`) serves the same routes and the same `openapi.json`; see [known differences](../go/README.md#known-differences).
+Interactive documentation is available at `/docs` (Swagger UI), `/redoc` and `/openapi.json` when the server is running. `/docs` and `/openapi.json` bypass token authentication. The OpenAPI document is `go/internal/api/openapi.json`, served by `autobrowser serve`.
 
 ## Русский
 
@@ -484,7 +484,7 @@ Authorization: Bearer <token>
 - `GET .../logs/{kind}` - журнал событий вкладки, `kind`: `console`, `network` или `dialogs`; `?clear=true` очищает его после чтения (хранятся последние 500 записей)
 - `POST /api/v1/session/{id}/dialog-policy` - как отвечать на `alert`/`confirm`/`prompt` (тело: `accept`, `promptText`); по умолчанию dismiss, каждый диалог записывается в `logs/dialogs`
 
-> Журнал console содержит только сообщения уровня браузера (ошибки загрузки ресурсов, предупреждения безопасности). Patchright намеренно не передает `console.log` страницы и необработанные ошибки, чтобы не выдавать автоматизацию; Go-бинарь их тоже не записывает (домен CDP `Runtime` выключен).
+> Журнал console содержит только сообщения уровня браузера (ошибки загрузки ресурсов, предупреждения безопасности). `console.log` страницы и необработанные ошибки не записываются, чтобы не выдавать автоматизацию (домен CDP `Runtime` выключен).
 
 > Ref действительны, пока страница не изменилась; после навигации или обновления DOM сделайте новый snapshot.
 
@@ -590,13 +590,13 @@ Authorization: Bearer <token>
 
 `WaitRequest` с `locator` ждёт состояние элемента `state`: `attached`, `detached`, `visible` (по умолчанию) или `hidden`.
 Без локатора он ждёт состояние загрузки страницы `waitUntil`: `load` (по умолчанию), `domcontentloaded` или `networkidle`.
-`navigate` принимает те же значения `waitUntil` и ещё `commit` (Go-бинарь его игнорирует и всегда ждёт `load`). `timeout` - в миллисекундах.
+`navigate` принимает те же значения `waitUntil` и ещё `commit` (он игнорируется: бинарь всегда ждёт `load`). `timeout` - в миллисекундах.
 
 ### Примеры запросов
 
 #### Запуск браузерной сессии
 
-Примечание: движок браузера (`patchright`, `clearcote`, `fingerprint-chromium` или `cloakbrowser`) — это настройка уровня процесса, задаётся через конфиг-файл или переменную окружения `AUTOBROWSER_BROWSER_ENGINE`. Изменить его на уровне сессии или API-запроса нельзя.
+Примечание: движок браузера (`clearcote`, `fingerprint-chromium` или `cloakbrowser`) — это настройка уровня процесса, задаётся через конфиг-файл или переменную окружения `AUTOBROWSER_BROWSER_ENGINE`. Изменить его на уровне сессии или API-запроса нельзя.
 
 ```json
 {
@@ -700,4 +700,4 @@ Authorization: Bearer <token>
 
 ### OpenAPI
 
-Интерактивная документация доступна по адресам `/docs` (Swagger UI), `/redoc` и `/openapi.json` при запущенном сервере. `/docs` и `/openapi.json` не требуют токена. Go-бинарь (`autobrowser serve`) отдаёт те же маршруты и тот же `openapi.json`; см. [известные отличия](../go/README.ru.md#известные-отличия).
+Интерактивная документация доступна по адресам `/docs` (Swagger UI), `/redoc` и `/openapi.json` при запущенном сервере. `/docs` и `/openapi.json` не требуют токена. Документ OpenAPI лежит в `go/internal/api/openapi.json` и отдаётся командой `autobrowser serve`.

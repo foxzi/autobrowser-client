@@ -1,16 +1,5 @@
-__pycache__/
-*.py[cod]
-.venv/
-*.egg-info/
-dist/
-build/
-.pytest_cache/
-.mypy_cache/
 .profiles/
-/python/profiles/
 output/
-/python/work*/
-autobrowser.spec
 .claude/
 .nemo/
 CLAUDE.md
