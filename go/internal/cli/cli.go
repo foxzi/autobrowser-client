@@ -83,6 +83,7 @@ func init() {
 				{"", "--force", "", "Overwrite existing fingerprint.json"},
 			}},
 		installCommand,
+		extensionCommand,
 		{name: "help", group: groupInfo, run: helpCmd, usage: "[OPTIONS] [command]...",
 			help: "Show help for autobrowser or one of its commands.",
 			long: "autobrowser help\nautobrowser help run-script",
@@ -165,21 +166,36 @@ func flagName(name string) string {
 	return "--" + name
 }
 
+// flagError is a flag parse error worded like Click.
+func flagError(err error) error {
+	msg := err.Error()
+	if name, ok := strings.CutPrefix(msg, "flag provided but not defined: -"); ok {
+		msg = "No such option: " + flagName(name)
+	} else if name, ok := strings.CutPrefix(msg, "flag needs an argument: -"); ok {
+		msg = "Option '" + flagName(name) + "' requires an argument."
+	}
+	return &usageError{msg}
+}
+
 // parse parses the options; a parse error is a usage error worded like Click.
 func parse(fs *flag.FlagSet, args []string) error {
+	_, err := parsePositional(fs, args)
+	return err
+}
+
+// parsePositional parses the options followed by exactly the named arguments
+// and returns the arguments.
+func parsePositional(fs *flag.FlagSet, args []string, names ...string) ([]string, error) {
 	if err := fs.Parse(args); err != nil {
-		msg := err.Error()
-		if name, ok := strings.CutPrefix(msg, "flag provided but not defined: -"); ok {
-			msg = "No such option: " + flagName(name)
-		} else if name, ok := strings.CutPrefix(msg, "flag needs an argument: -"); ok {
-			msg = "Option '" + flagName(name) + "' requires an argument."
-		}
-		return &usageError{msg}
+		return nil, flagError(err)
 	}
-	if fs.NArg() > 0 {
-		return &usageError{"Got unexpected extra argument(s) (" + strings.Join(fs.Args(), " ") + ")"}
+	if fs.NArg() < len(names) {
+		return nil, &usageError{"Missing argument '" + names[fs.NArg()] + "'."}
 	}
-	return nil
+	if extra := fs.Args()[len(names):]; len(extra) > 0 {
+		return nil, &usageError{"Got unexpected extra argument(s) (" + strings.Join(extra, " ") + ")"}
+	}
+	return fs.Args(), nil
 }
 
 // configFlag registers --config / -c.
