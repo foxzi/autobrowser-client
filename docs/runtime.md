@@ -49,6 +49,8 @@ When a profile name is specified, the browser uses `launch_persistent_context` w
 
 Profile data is stored in `{profiles.dir}/{profile_name}/`.
 
+Chrome extensions of the profile live in `{profiles.dir}/{profile_name}/extensions/` and load on every start with the profile (not with engine `chrome`); see [extensions.md](extensions.md).
+
 #### Profile lifecycle
 
 1. If the profile directory does not exist, it is created automatically.
@@ -368,6 +370,8 @@ POST /api/v1/browser/start
 - Сохранённые пароли и данные форм
 
 Данные профиля хранятся в `{profiles.dir}/{profile_name}/`.
+
+Расширения Chrome профиля лежат в `{profiles.dir}/{profile_name}/extensions/` и загружаются при каждом запуске с профилем (кроме движка `chrome`); см. [extensions.md](extensions.md).
 
 #### Жизненный цикл профиля
 
