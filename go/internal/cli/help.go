@@ -39,7 +39,7 @@ var helpOption = option{"-h", "--help", "", "Show this message and exit."}
 const rootEnv = `Environment
 
   AUTOBROWSER_BROWSER_ENGINE           clearcote (default on Linux/Windows), chrome (default on macOS),
-                                       fingerprint-chromium, cloakbrowser (patchright is Python only)
+                                       fingerprint-chromium, cloakbrowser (patchright removed in 1.0.0)
   AUTOBROWSER_BROWSER_EXECUTABLE_PATH  local clearcote / fingerprint-chromium / chrome binary
   AUTOBROWSER_HEADLESS                 true / false
   AUTOBROWSER_PROFILE_DIR              directory of persistent profiles

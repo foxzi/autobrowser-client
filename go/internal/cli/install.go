@@ -9,7 +9,7 @@ import (
 var installCommand = command{name: "install", group: groupSetup, run: installCmd,
 	help: "Download the browser for the configured engine.",
 	long: "Engines: clearcote, fingerprint-chromium and cloakbrowser download their own Chromium build; " +
-		"chrome prints the system Google Chrome it found (patchright is Python only). " +
+		"chrome prints the system Google Chrome it found (patchright was removed in 1.0.0). " +
 		"browser.executablePath uses a local build instead.\n\n" +
 		"AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser install",
 	opts: []option{{"-c", "--config", "<file>", "YAML/JSON config file."}}}

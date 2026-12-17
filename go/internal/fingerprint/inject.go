@@ -6,8 +6,7 @@ import (
 	"github.com/foxzi/autobrowser-client/go/internal/omap"
 )
 
-// injectJS is a byte-identical copy of python/autobrowser_client/fingerprint/inject.js
-// (go:embed cannot reach ../python; CI diffs the two).
+// injectJS is the fingerprint inject script.
 //
 //go:embed inject.js
 var injectJS string

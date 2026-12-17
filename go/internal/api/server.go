@@ -20,7 +20,7 @@ import (
 	"github.com/foxzi/autobrowser-client/go/internal/omap"
 )
 
-// openapiJSON is a byte-identical copy of python/openapi.json (CI diffs them);
+// openapiJSON is the OpenAPI document;
 // it is served compact with info.version set, like FastAPI renders it.
 //
 //go:embed openapi.json

@@ -355,7 +355,7 @@ func TestCountryLocaleMap(t *testing.T) {
 	}
 }
 
-// Ported from python/tests/test_geoip.py.
+// Ported from the Python test_geoip.py.
 func TestResolveGeoIPPassesProxy(t *testing.T) {
 	var calls []string
 	old := resolveGeo
