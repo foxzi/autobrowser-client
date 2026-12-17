@@ -62,3 +62,30 @@ jobs:
 
       - name: Build
         run: CGO_ENABLED=0 go build ./...
+
+  chrome-smoke:
+    # engine chrome with the runner's preinstalled Google Chrome;
+    # macOS defaults to it, ubuntu sets it in the smoke script
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: go
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+
+      - name: Build
+        run: CGO_ENABLED=0 go build -o autobrowser ./cmd/autobrowser
+
+      - name: Default engine
+        run: ./autobrowser show-config | grep '"engine"'
+
+      - name: Smoke
+        run: scripts/smoke_chrome.sh ./autobrowser
