@@ -159,7 +159,7 @@ Supported actions:
 
 | Action | Description | Required fields | Optional fields |
 |--------|-------------|-----------------|-----------------|
-| `open` | Navigate to URL | `url` | `waitUntil`, `timeout` |
+| `open` | Navigate to URL | `url` | `waitUntil` (`load` default, `domcontentloaded`), `timeout` (ms, default `timeouts.navigationMs`) |
 | `wait` | Wait for event or timeout | `waitUntil` or `timeout`, or `any` | `locator` (for `visible`/`hidden`), `as` (with `any`) |
 | `find` | Find element(s) | `locator` | `index`, `timeout` |
 | `click` | Click element | `locator` | `index`, `timeout` |
@@ -711,7 +711,7 @@ fingerprint:
 
 | Действие | Описание | Обязательные поля | Необязательные поля |
 |----------|----------|-------------------|---------------------|
-| `open` | Открыть URL | `url` | `waitUntil`, `timeout` |
+| `open` | Открыть URL | `url` | `waitUntil` (`load` по умолчанию, `domcontentloaded`), `timeout` (мс, по умолчанию `timeouts.navigationMs`) |
 | `wait` | Ждать событие или таймаут | `waitUntil` или `timeout`, либо `any` | `locator` (для `visible`/`hidden`), `as` (с `any`) |
 | `find` | Найти элемент(ы) | `locator` | `index`, `timeout` |
 | `click` | Кликнуть по элементу | `locator` | `index`, `timeout` |

@@ -69,7 +69,14 @@ func (s *Session) run(step *scenario.Step, pageID string) (any, error) {
 		if step.URL == "" {
 			return nil, apperr.Invalid("open action requires 'url'")
 		}
-		if err := t.goto_(step.URL, s.settingsT.NavigationMs); err != nil {
+		ms, state := s.settingsT.NavigationMs, "load"
+		if step.Timeout != nil && *step.Timeout != 0 {
+			ms = *step.Timeout
+		}
+		if step.WaitUntil == "domcontentloaded" {
+			state = step.WaitUntil
+		}
+		if err := t.gotoState(step.URL, state, ms); err != nil {
 			return nil, err
 		}
 		u, _ := t.url()
