@@ -36,11 +36,20 @@ autobrowser serve                                # HTTP API
 
 Движок `chrome` ничего не скачивает и использует системный браузер. `browser.executablePath` (`AUTOBROWSER_BROWSER_EXECUTABLE_PATH`) переопределяет поиск; иначе браузер ищется автоматически. macOS: `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`, `/Applications/Chromium.app/Contents/MacOS/Chromium` и те же пути в `~/Applications`. Linux: `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser` в `PATH`. Windows: `Google\Chrome\Application\chrome.exe` и `Chromium\Application\chrome.exe` в `%ProgramFiles%`, `%ProgramFiles(x86)%`, `%LocalAppData%`. Если ничего не найдено, запуск падает с ошибкой `Google Chrome or Chromium not found for browser.engine=chrome; install Google Chrome (https://www.google.com/chrome/) or set browser.executablePath (AUTOBROWSER_BROWSER_EXECUTABLE_PATH) to the browser executable`. У Chrome нет переключателей `--fingerprint`: `browser.fingerprintPlatform` и `browser.fingerprintOptions` игнорируются, один раз пишется предупреждение (JS-отпечаток работает). Подробнее: [docs/configuration.md](../docs/configuration.md#движки-браузера).
 
-Chromium из cloakbrowser ищется и, если его нет, скачивается так же, как в cloakbrowser
-`ensure_binary` (`internal/cloak`): `CLOAKBROWSER_BINARY_PATH`, `CLOAKBROWSER_VERSION`,
-`CLOAKBROWSER_CACHE_DIR` (по умолчанию `~/.cloakbrowser`) работают так же. Загрузка проверяется
+Бинарник cloakbrowser ищется и скачивается пакетом `internal/cloak` с переменными окружения
+`CLOAKBROWSER_BINARY_PATH`, `CLOAKBROWSER_VERSION` и `CLOAKBROWSER_CACHE_DIR` (по умолчанию `~/.cloakbrowser`). Загрузка проверяется
 по подписанному Ed25519 файлу SHA256SUMS до распаковки.
 Скачивается бесплатная сборка 146; рекомендуется clearcote.
+
+## Особенности поведения
+
+- Regex в условиях сценариев (`urlMatches`, `matches`) - это Go `regexp` (RE2): без lookahead и обратных ссылок.
+- Локатор `text` приближает Playwright `get_by_text`: подстрока без учёта регистра, с нормализацией пробелов.
+- Перед click, fill и подобными действиями проверяется только, что элемент в DOM и виден (не stable, не enabled, не receives events).
+- `fingerprint.json` разбирается со строгой типизацией и без лишних ключей; неверный файл логируется и создаётся заново.
+- Прокси-релей маскирует пароль в логах (`***`).
+- GeoIP-запрос идёт через заданный URL прокси; переменные окружения прокси (включая `ALL_PROXY`) тогда игнорируются.
+- Скачивание браузера падает после 60 с без поступающих данных (таймаут простоя).
 
 ## Переход с Python-версии
 
@@ -49,7 +58,6 @@ Chromium из cloakbrowser ищется и, если его нет, скачив
 - Движок по умолчанию - `clearcote` (на macOS `chrome`); выполните `autobrowser install`, чтобы скачать браузер.
 - Python-бинарники из релизов обновляются до Go-бинарника командой `autobrowser update`; установки через uvx или pip не обновляются: скачайте бинарник из Releases.
 - Подробности: [docs/releases.md](../docs/releases.md#переход-с-09x).
-
 
 ## Прототип (go/cmd/cdpprobe)
 

@@ -2,7 +2,7 @@
 
 [English](README.md) | Русский
 
-Стелс-браузер для сценариев и AI-агентов. Запускает Chromium через совместимые с Playwright стелс-движки (`clearcote` по умолчанию на Linux и Windows, системный Google Chrome (`chrome`) на macOS; также `fingerprint-chromium`, `cloakbrowser`) и добавляет то, чего нет в обычном Playwright: постоянные профили, стабильные отпечатки, SOCKS5-прокси с авторизацией, прохождение проверок Cloudflare, YAML-сценарии, HTTP API и MCP-сервер. Поставляется одним бинарём, который обновляется сам.
+Стелс-браузер для сценариев и AI-агентов. Запускает стелс-движки на Chromium, управляемые через CDP (`clearcote` по умолчанию на Linux и Windows, системный Google Chrome (`chrome`) на macOS; также `fingerprint-chromium`, `cloakbrowser`) и добавляет то, чего нет в обычном Playwright: постоянные профили, стабильные отпечатки, SOCKS5-прокси с авторизацией, прохождение проверок Cloudflare, YAML-сценарии, HTTP API и MCP-сервер. Поставляется одним бинарём, который обновляется сам.
 
 ## Быстрая установка через AI-агента
 

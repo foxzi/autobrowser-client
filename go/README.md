@@ -36,11 +36,20 @@ The clearcote and fingerprint-chromium builds are downloaded to `~/.autobrowser/
 
 The `chrome` engine downloads nothing and uses the system browser. `browser.executablePath` (`AUTOBROWSER_BROWSER_EXECUTABLE_PATH`) overrides the lookup; otherwise it is searched automatically. macOS: `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`, `/Applications/Chromium.app/Contents/MacOS/Chromium` and the same under `~/Applications`. Linux: `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser` in `PATH`. Windows: `Google\Chrome\Application\chrome.exe` and `Chromium\Application\chrome.exe` under `%ProgramFiles%`, `%ProgramFiles(x86)%`, `%LocalAppData%`. If nothing is found the launch fails with `Google Chrome or Chromium not found for browser.engine=chrome; install Google Chrome (https://www.google.com/chrome/) or set browser.executablePath (AUTOBROWSER_BROWSER_EXECUTABLE_PATH) to the browser executable`. Chrome has no `--fingerprint` switches: `browser.fingerprintPlatform` and `browser.fingerprintOptions` are ignored with a warning logged once (the JS fingerprint still works). Details: [docs/configuration.md](../docs/configuration.md#browser-engines).
 
-The cloakbrowser Chromium is found and, when missing, downloaded like cloakbrowser
-`ensure_binary` does (`internal/cloak`): `CLOAKBROWSER_BINARY_PATH`, `CLOAKBROWSER_VERSION`,
-`CLOAKBROWSER_CACHE_DIR` (default `~/.cloakbrowser`) work the same. The download is verified
+The cloakbrowser binary is located and downloaded by `internal/cloak` with the environment variables
+`CLOAKBROWSER_BINARY_PATH`, `CLOAKBROWSER_VERSION` and `CLOAKBROWSER_CACHE_DIR` (default `~/.cloakbrowser`). The download is verified
 against an Ed25519-signed SHA256SUMS before it is extracted.
 The free build 146 is downloaded; clearcote is recommended instead.
+
+## Behaviour notes
+
+- Regex in scenario conditions (`urlMatches`, `matches`) is Go `regexp` (RE2): no lookahead or backreferences.
+- The `text` locator approximates Playwright `get_by_text`: a case-insensitive, whitespace-normalised substring match.
+- Before click, fill and similar actions only "attached" and "visible" are checked (not stable, enabled or receives events).
+- `fingerprint.json` is parsed with strict types and no extra keys; an invalid file is logged and regenerated.
+- The proxy relay masks the password in logs (`***`).
+- The geoip lookup goes through the configured proxy URL; the proxy environment variables (including `ALL_PROXY`) are ignored then.
+- A browser download fails after 60 s without incoming data (stall timeout).
 
 ## Migrating from the Python version
 
@@ -49,7 +58,6 @@ The free build 146 is downloaded; clearcote is recommended instead.
 - The default engine is `clearcote` (`chrome` on macOS); run `autobrowser install` to download the browser.
 - Python release binaries update to the Go binary with `autobrowser update`; installs through uvx or pip do not update: download the binary from Releases.
 - Details: [docs/releases.md](../docs/releases.md#migrating-from-09x).
-
 
 ## Prototype (go/cmd/cdpprobe)
 

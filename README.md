@@ -2,7 +2,7 @@
 
 English | [Русский](README.ru.md)
 
-A stealth browser for scripts and AI agents. It runs Chromium through Playwright-compatible stealth engines (`clearcote` by default on Linux and Windows, the system Google Chrome (`chrome`) on macOS; also `fingerprint-chromium`, `cloakbrowser`) and adds what plain Playwright lacks: persistent profiles, consistent fingerprints, authenticated SOCKS5 proxies, Cloudflare challenge handling, YAML scenarios, an HTTP API and an MCP server. Ships as a single binary that updates itself.
+A stealth browser for scripts and AI agents. It runs stealth Chromium engines driven over CDP (`clearcote` by default on Linux and Windows, the system Google Chrome (`chrome`) on macOS; also `fingerprint-chromium`, `cloakbrowser`) and adds what plain Playwright lacks: persistent profiles, consistent fingerprints, authenticated SOCKS5 proxies, Cloudflare challenge handling, YAML scenarios, an HTTP API and an MCP server. Ships as a single binary that updates itself.
 
 ## Quick install for AI agents
 

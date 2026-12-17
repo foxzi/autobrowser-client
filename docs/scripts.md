@@ -436,6 +436,8 @@ Used by `if`, `while` and `assert`. A condition is a mapping with exactly one of
 | `not: <condition>` | the inner condition is false |
 | `all: [..]` / `any: [..]` | all / any of the conditions are true |
 
+Regex in `urlMatches` and `matches`: RE2 syntax (Go regexp): no lookahead or backreferences.
+
 A leaf condition accepts `timeout: <ms>`: it is polled every 250 ms until true or until the time is up. The default is `0`: one check, no waiting. Checking a condition never fails because an element is missing.
 
 ### Step options
@@ -853,6 +855,8 @@ steps:
 | `var: <имя>` | переменная истинна (не задана = ложь); с `equals`, `contains` или `matches` сравнивается |
 | `not: <условие>` | вложенное условие ложно |
 | `all: [..]` / `any: [..]` | все / любое из условий истинны |
+
+Regex в `urlMatches` и `matches`: синтаксис RE2 (Go regexp): без lookahead и обратных ссылок.
 
 У простого условия есть `timeout: <мс>`: оно проверяется каждые 250 мс, пока не станет истинным или не истечёт время. По умолчанию `0`: одна проверка без ожидания. Отсутствие элемента никогда не приводит к ошибке проверки.
 
