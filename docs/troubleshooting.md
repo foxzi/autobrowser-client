@@ -204,6 +204,12 @@ Symptom: a headless session shows `HeadlessChrome/<version>` in the user agent, 
 
 With engine `chrome` in headless mode the Go version replaces `HeadlessChrome` with `Chrome` automatically (in the page, in workers and in the HTTP header) and keeps the real client hints metadata (brands, `sec-ch-ua`). If `browser.userAgent` is set explicitly, that value is used as is, so make sure it does not contain `HeadlessChrome`. See also section 2.
 
+### 16. Extensions do not load (engine chrome)
+
+Symptom: the log says `Google Chrome ignores --load-extension: the profile extensions are not loaded`, and the content scripts of the profile extensions do not run.
+
+Google Chrome 137+ ignores `--load-extension` (checked on 159; `--disable-features=DisableLoadExtensionCommandLineSwitch` no longer helps), so autobrowser does not pass the extensions to it. Use `clearcote`, `fingerprint-chromium` or `cloakbrowser`. Details: [docs/extensions.md](extensions.md).
+
 ## Русский
 
 Здесь собраны сложные случаи, которые встречались на практике (Cloudflare, прокси, движки), и способы с ними справиться. Все рекомендации проверены на реальных сайтах, но в другой день и в другой сети результат может отличаться.
@@ -407,3 +413,9 @@ AppArmor в Ubuntu 23.10+ ограничивает непривилегиров�
 Симптом: сессия без окна показывает в user agent `HeadlessChrome/<версия>`, либо сайт отвечает обычным 403.
 
 С движком `chrome` в режиме без окна Go-версия сама заменяет `HeadlessChrome` на `Chrome` (на странице, в воркерах и в HTTP-заголовке) и сохраняет реальные метаданные client hints (brands, `sec-ch-ua`). Если явно задан `browser.userAgent`, используется он как есть, поэтому убедитесь, что в нём нет `HeadlessChrome`. См. также раздел 2.
+
+### 16. Расширения не загружаются (движок chrome)
+
+Симптом: в логе `Google Chrome ignores --load-extension: the profile extensions are not loaded`, content scripts расширений профиля не работают.
+
+Google Chrome 137+ игнорирует `--load-extension` (проверено на 159; `--disable-features=DisableLoadExtensionCommandLineSwitch` уже не помогает), поэтому autobrowser не передаёт ему расширения. Используйте `clearcote`, `fingerprint-chromium` или `cloakbrowser`. Подробнее: [docs/extensions.md](extensions.md).

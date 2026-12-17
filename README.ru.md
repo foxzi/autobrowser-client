@@ -42,6 +42,7 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 
 - Скачанные движки: `~/.autobrowser/browsers`; сборки cloakbrowser и база GeoIP: `~/.cloakbrowser`.
 - Профили: `profiles.dir` (по умолчанию `.profiles`, `AUTOBROWSER_PROFILE_DIR`; `/data/profiles` в Docker).
+- Расширения профиля: `<profiles.dir>/<профиль>/extensions/<имя>/`, управляются командой `autobrowser extension`; `chrome` их не поддерживает, см. [docs/extensions.md](docs/extensions.md).
 - Конфиг: файл YAML/JSON через `-c` / `--config` плюс переменные окружения `AUTOBROWSER_*`.
 - `chrome` сам находит системный браузер (macOS `/Applications` или `~/Applications` Google Chrome.app / Chromium.app; Linux `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser` в `PATH`; Windows Program Files / LocalAppData); `browser.executablePath` переопределяет путь.
 
@@ -75,6 +76,7 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 ### Профили и сессии
 - Именованные профили хранят cookies, localStorage и данные сессии между запусками.
 - `--preserve-session` сохраняет открытые вкладки в `tabs.json` и восстанавливает их при следующем запуске.
+- Свои расширения Chrome у каждого профиля (распакованная папка, `.crx` или ID из Web Store): `autobrowser extension add|list|remove` ([подробнее](docs/extensions.md)).
 - Сессия закрывается сама после `timeouts.idleSessionMs` простоя (по умолчанию 5 минут).
 
 ### Отпечатки
@@ -122,6 +124,7 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 - CLI-сценарии: [`docs/scripts.md`](docs/scripts.md)
 - Руководство по сценариям: переменные, шаблоны, JS, файлы: [`docs/scenario-guide.md`](docs/scenario-guide.md)
 - Рантайм (профили, прокси, отпечатки, хранилище): [`docs/runtime.md`](docs/runtime.md)
+- Расширения браузера в профиле: [`docs/extensions.md`](docs/extensions.md)
 - Решение проблем (Cloudflare, прокси, движки): [`docs/troubleshooting.md`](docs/troubleshooting.md)
 - Релизы и версии: [`docs/releases.md`](docs/releases.md)
 - Примеры: [`examples/README.md`](examples/README.md)

@@ -27,7 +27,7 @@ autobrowser serve                                # HTTP API
 ```
 
 Commands: `version`, `show-config`, `validate-script`, `run-script`, `run`, `serve`, `mcp`,
-`install`, `install-skill`, `update [--check]`, `generate-fingerprint`, `help`.
+`install`, `install-skill`, `update [--check]`, `generate-fingerprint`, `extension add|list|remove`, `help`.
 `--var` is repeatable. The result JSON goes to stdout or to the `-o` file.
 
 ## Browser binary lookup

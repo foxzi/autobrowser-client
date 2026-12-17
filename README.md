@@ -42,6 +42,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 
 - Downloaded engines: `~/.autobrowser/browsers`; cloakbrowser builds and the GeoIP database: `~/.cloakbrowser`.
 - Profiles: `profiles.dir` (default `.profiles`, `AUTOBROWSER_PROFILE_DIR`; `/data/profiles` in Docker).
+- Extensions of a profile: `<profiles.dir>/<profile>/extensions/<name>/`, managed by `autobrowser extension`; not supported by `chrome`, see [docs/extensions.md](docs/extensions.md).
 - Config: a YAML/JSON file via `-c` / `--config` plus `AUTOBROWSER_*` environment variables.
 - `chrome` finds the system browser itself (macOS `/Applications` or `~/Applications` Google Chrome.app / Chromium.app; Linux `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser` in `PATH`; Windows Program Files / LocalAppData); `browser.executablePath` overrides.
 
@@ -75,6 +76,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 ### Profiles and sessions
 - Named profiles keep cookies, localStorage and session data between runs.
 - `--preserve-session` saves open tabs to `tabs.json` and restores them on the next start.
+- Per-profile Chrome extensions (unpacked folder, `.crx` or Web Store ID): `autobrowser extension add|list|remove` ([details](docs/extensions.md)).
 - Sessions close themselves after `timeouts.idleSessionMs` of inactivity (5 minutes by default).
 
 ### Fingerprints
@@ -122,6 +124,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 - CLI scripts: [`docs/scripts.md`](docs/scripts.md)
 - Scenario guide: variables, templates, JS, files: [`docs/scenario-guide.md`](docs/scenario-guide.md)
 - Runtime (profiles, proxy, fingerprints, storage): [`docs/runtime.md`](docs/runtime.md)
+- Browser extensions of a profile: [`docs/extensions.md`](docs/extensions.md)
 - Troubleshooting (Cloudflare, proxy, engines): [`docs/troubleshooting.md`](docs/troubleshooting.md)
 - Releases and versions: [`docs/releases.md`](docs/releases.md)
 - Examples: [`examples/README.md`](examples/README.md)

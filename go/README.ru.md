@@ -27,7 +27,7 @@ autobrowser serve                                # HTTP API
 ```
 
 Команды: `version`, `show-config`, `validate-script`, `run-script`, `run`, `serve`, `mcp`,
-`install`, `install-skill`, `update [--check]`, `generate-fingerprint`, `help`.
+`install`, `install-skill`, `update [--check]`, `generate-fingerprint`, `extension add|list|remove`, `help`.
 `--var` можно повторять. JSON-результат выводится в stdout или в файл `-o`.
 
 ## Поиск бинарника браузера
