@@ -22,7 +22,7 @@ import (
 	"github.com/foxzi/autobrowser-client/go/internal/scenario"
 )
 
-const instructions = `Stealth browser (patchright / cloakbrowser) for sites with anti-bot protection.
+const instructions = `Stealth browser (clearcote / chrome / cloakbrowser) for sites with anti-bot protection.
 Workflow: browser_navigate -> browser_snapshot -> act on elements by their ref
 (e.g. target="e12") -> browser_snapshot again to see the result.
 Refs come from the latest snapshot and go stale after the page changes.
