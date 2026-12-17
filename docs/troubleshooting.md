@@ -112,6 +112,8 @@ Config: `browser.fingerprintPlatform: linux` (`windows`, `linux`, `macos`; ignor
 
 `clearcote` (recommended) and `fingerprint-chromium` replace cloakbrowser for new setups: since cloakbrowser 0.8.1 its download needs a license key (section 12). The rows above were measured with cloakbrowser; see [configuration.md](configuration.md#browser-engines).
 
+The rows above describe the Python version (its default is patchright). In the Go version the defaults are `clearcote` on Linux and Windows and `chrome` on macOS; `patchright` is not available there (section 14).
+
 No engine passes every case every time. In tests on two Cloudflare sites, patchright passed all runs after the UA fix, while cloakbrowser through one proxy once failed with a timeout after 5 clicks. If one engine fails steadily, try the other.
 
 ### 6. SOCKS5 proxy and socks2http
@@ -171,10 +173,10 @@ DOM access (`document.title`, `querySelector`) works in both modes.
 
 ### 8. Go binary
 
-The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) runs clearcote, fingerprint-chromium and cloakbrowser (not patchright).
+The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) runs clearcote, chrome, fingerprint-chromium and cloakbrowser (not patchright).
 
 - `CONFIG_ERROR "Go version does not support browser.engine=patchright; ..."`: set
-  `AUTOBROWSER_BROWSER_ENGINE` to `clearcote`, `fingerprint-chromium` or `cloakbrowser` (or `browser.engine` in the config).
+  `AUTOBROWSER_BROWSER_ENGINE` to `chrome`, `clearcote`, `fingerprint-chromium` or `cloakbrowser` (or `browser.engine` in the config); see section 14.
   Sections 2 and 7 (patchright) do not apply; sections 3, 4 and 6 do.
 - The cloakbrowser browser is downloaded to `~/.cloakbrowser` (`CLOAKBROWSER_CACHE_DIR`) on first launch or by
   `autobrowser install`; `CLOAKBROWSER_BINARY_PATH` points to an existing binary. clearcote and
@@ -235,6 +237,28 @@ autobrowser install
 ```
 
 Update `AUTOBROWSER_BROWSER_ENGINE` in the MCP client config too. Fallback: `fingerprint-chromium` (Linux x64, Windows x64). On macOS use patchright. If you have a key, cloakbrowser keeps working in the Python build: set `CLOAKBROWSER_LICENSE_KEY`. The Go build (and the Docker image, which runs it) downloads the pinned free cloakbrowser build without a key and ignores `CLOAKBROWSER_LICENSE_KEY`. The Cloudflare results in sections 3-5 were measured with cloakbrowser; clearcote takes the same `fingerprintPlatform` setting.
+
+### 13. Chrome not found (engine chrome)
+
+Symptom: with `browser.engine=chrome` (the Go default on macOS) the launch fails with `Google Chrome or Chromium not found for browser.engine=chrome; install Google Chrome (https://www.google.com/chrome/) or set browser.executablePath (AUTOBROWSER_BROWSER_EXECUTABLE_PATH) to the browser executable`.
+
+Cause: no Chrome or Chromium was found. Searched: macOS `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`, `/Applications/Chromium.app/Contents/MacOS/Chromium` and the same under `~/Applications`; Linux `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser` in `PATH`; Windows `Google\Chrome\Application\chrome.exe` and `Chromium\Application\chrome.exe` under `%ProgramFiles%`, `%ProgramFiles(x86)%`, `%LocalAppData%`.
+
+Fix: install Google Chrome (https://www.google.com/chrome/), or set `browser.executablePath` (`AUTOBROWSER_BROWSER_EXECUTABLE_PATH`) to the browser executable. `autobrowser install` with this engine downloads nothing and prints the found path, so it is a quick check. See [configuration.md](configuration.md#browser-engines).
+
+### 14. Go: patchright is not supported
+
+Symptom: the Go binary fails at launch with `CONFIG_ERROR` (`Go version does not support browser.engine=patchright; ...`), for example after copying a Python config or an MCP client entry with `AUTOBROWSER_BROWSER_ENGINE=patchright`.
+
+Cause: `patchright` is Python-only (legacy). The Go version does not run it.
+
+Fix: set `AUTOBROWSER_BROWSER_ENGINE` (or `browser.engine`) to `chrome` (system Google Chrome, the macOS default), `clearcote` (the Linux and Windows default), `fingerprint-chromium` or `cloakbrowser`, or remove the setting to use the default for the OS. Update the MCP client config too.
+
+### 15. HeadlessChrome in the user agent
+
+Symptom: a headless session shows `HeadlessChrome/<version>` in the user agent, or the site answers a plain 403.
+
+With engine `chrome` in headless mode the Go version replaces `HeadlessChrome` with `Chrome` automatically (in the page, in workers and in the HTTP header) and keeps the real client hints metadata (brands, `sec-ch-ua`). If `browser.userAgent` is set explicitly, that value is used as is, so make sure it does not contain `HeadlessChrome`. For patchright in the Python version see section 2.
 
 ## Русский
 
@@ -348,6 +372,8 @@ AUTOBROWSER_BROWSER_ENGINE=cloakbrowser AUTOBROWSER_FINGERPRINT_PLATFORM=linux \
 
 `clearcote` (рекомендуется) и `fingerprint-chromium` заменяют cloakbrowser в новых установках: начиная с cloakbrowser 0.8.1 его скачивание требует лицензионный ключ (раздел 12). Строки выше измерены с cloakbrowser; см. [configuration.md](configuration.md#движки-браузера).
 
+Строки выше описывают Python-версию (там по умолчанию patchright). В Go-версии умолчания: `clearcote` на Linux и Windows и `chrome` на macOS; `patchright` там недоступен (раздел 14).
+
 Ни один движок не проходит все случаи каждый раз. В тестах на двух сайтах с Cloudflare patchright после исправления UA прошёл все прогоны, а cloakbrowser через один из прокси однажды упал по таймауту после 5 кликов. Если один движок стабильно не проходит, попробуйте другой.
 
 ### 6. SOCKS5-прокси и socks2http
@@ -407,10 +433,10 @@ page.evaluate("() => typeof window._cf_chl_opt", isolated_context=False)
 
 ### 8. Go-бинарник
 
-Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) работает с clearcote, fingerprint-chromium и cloakbrowser (не с patchright).
+Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) работает с clearcote, chrome, fingerprint-chromium и cloakbrowser (не с patchright).
 
 - `CONFIG_ERROR "Go version does not support browser.engine=patchright; ..."`: задайте
-  `AUTOBROWSER_BROWSER_ENGINE` равным `clearcote`, `fingerprint-chromium` или `cloakbrowser` (или `browser.engine` в конфиге).
+  `AUTOBROWSER_BROWSER_ENGINE` равным `chrome`, `clearcote`, `fingerprint-chromium` или `cloakbrowser` (или `browser.engine` в конфиге); см. раздел 14.
   Разделы 2 и 7 (patchright) к нему не относятся, разделы 3, 4 и 6 - относятся.
 - Браузер cloakbrowser скачивается в `~/.cloakbrowser` (`CLOAKBROWSER_CACHE_DIR`) при первом запуске или командой
   `autobrowser install`; `CLOAKBROWSER_BINARY_PATH` указывает на уже имеющийся бинарник. clearcote и
@@ -471,3 +497,25 @@ autobrowser install
 ```
 
 Поменяйте `AUTOBROWSER_BROWSER_ENGINE` и в конфиге MCP-клиента. Запасной вариант: `fingerprint-chromium` (Linux x64, Windows x64). На macOS используйте patchright. Если ключ есть, cloakbrowser продолжает работать в Python-версии: задайте `CLOAKBROWSER_LICENSE_KEY`. Go-сборка (и Docker-образ, в котором она работает) скачивает зафиксированную бесплатную сборку cloakbrowser без ключа и игнорирует `CLOAKBROWSER_LICENSE_KEY`. Результаты по Cloudflare в разделах 3-5 получены на cloakbrowser; clearcote принимает ту же настройку `fingerprintPlatform`.
+
+### 13. Chrome не найден (движок chrome)
+
+Симптом: с `browser.engine=chrome` (умолчание Go на macOS) запуск падает с ошибкой `Google Chrome or Chromium not found for browser.engine=chrome; install Google Chrome (https://www.google.com/chrome/) or set browser.executablePath (AUTOBROWSER_BROWSER_EXECUTABLE_PATH) to the browser executable`.
+
+Причина: Chrome или Chromium не найдены. Ищется: macOS `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`, `/Applications/Chromium.app/Contents/MacOS/Chromium` и те же пути в `~/Applications`; Linux `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser` в `PATH`; Windows `Google\Chrome\Application\chrome.exe` и `Chromium\Application\chrome.exe` в `%ProgramFiles%`, `%ProgramFiles(x86)%`, `%LocalAppData%`.
+
+Решение: установить Google Chrome (https://www.google.com/chrome/) или указать в `browser.executablePath` (`AUTOBROWSER_BROWSER_EXECUTABLE_PATH`) путь к исполняемому файлу браузера. `autobrowser install` с этим движком ничего не скачивает и печатает найденный путь, так что это быстрая проверка. См. [configuration.md](configuration.md#движки-браузера).
+
+### 14. Go: patchright не поддерживается
+
+Симптом: Go-бинарник при запуске падает с `CONFIG_ERROR` (`Go version does not support browser.engine=patchright; ...`), например после копирования Python-конфига или записи MCP-клиента с `AUTOBROWSER_BROWSER_ENGINE=patchright`.
+
+Причина: `patchright` есть только в Python (legacy). Go-версия его не запускает.
+
+Решение: задайте `AUTOBROWSER_BROWSER_ENGINE` (или `browser.engine`) равным `chrome` (системный Google Chrome, умолчание на macOS), `clearcote` (умолчание на Linux и Windows), `fingerprint-chromium` или `cloakbrowser`, либо уберите настройку, чтобы использовалось умолчание для ОС. Обновите и конфиг MCP-клиента.
+
+### 15. HeadlessChrome в user agent
+
+Симптом: сессия без окна показывает в user agent `HeadlessChrome/<версия>`, либо сайт отвечает обычным 403.
+
+С движком `chrome` в режиме без окна Go-версия сама заменяет `HeadlessChrome` на `Chrome` (на странице, в воркерах и в HTTP-заголовке) и сохраняет реальные метаданные client hints (brands, `sec-ch-ua`). Если явно задан `browser.userAgent`, используется он как есть, поэтому убедитесь, что в нём нет `HeadlessChrome`. Про patchright в Python-версии см. раздел 2.

@@ -2,7 +2,7 @@
 
 [English](README.md) | Русский
 
-Стелс-браузер для сценариев и AI-агентов. Запускает Chromium через совместимые с Playwright стелс-движки (`patchright` по умолчанию; опционально `clearcote` (рекомендуется), `fingerprint-chromium`, `cloakbrowser`) и добавляет то, чего нет в обычном Playwright: постоянные профили, стабильные отпечатки, SOCKS5-прокси с авторизацией, прохождение проверок Cloudflare, YAML-сценарии, HTTP API и MCP-сервер. Поставляется одним бинарём, который обновляется сам.
+Стелс-браузер для сценариев и AI-агентов. Запускает Chromium через совместимые с Playwright стелс-движки (`clearcote` по умолчанию на Linux и Windows, системный Google Chrome (`chrome`) на macOS; также `fingerprint-chromium`, `cloakbrowser`) и добавляет то, чего нет в обычном Playwright: постоянные профили, стабильные отпечатки, SOCKS5-прокси с авторизацией, прохождение проверок Cloudflare, YAML-сценарии, HTTP API и MCP-сервер. Поставляется одним бинарём, который обновляется сам.
 
 ## Быстрая установка через AI-агента
 
@@ -11,6 +11,40 @@
 ```
 Install autobrowser by following https://github.com/foxzi/autobrowser-client/blob/main/docs/install-agent.md
 ```
+
+## Где что лежит, как и почему
+
+### Структура репозитория
+
+- `go/` - основная версия (go-rod через CDP) и источник Docker-образа (`go/Dockerfile`, `go/compose.yaml`): CLI, HTTP API и MCP-сервер, с несколькими [известными отличиями](go/README.ru.md#известные-отличия) от Python; см. [go/README.ru.md](go/README.ru.md).
+- `python/` - устаревшая (deprecated) версия: последний полный релиз Python - 0.9.0, удаление запланировано в 1.0.0.
+- Почему Go: одна кодовая база вместо двух, без Playwright и среды Python, один статический бинарь, Docker-образ 871 МБ (Go) против 2.11 ГБ (Python с движками).
+- Общее: `docs/`, `examples/`, `scenario.schema.json`. CI собирает обе версии до 1.0.0.
+
+### Движки
+
+| Движок | Платформы | Лицензия | По умолчанию | Почему |
+|---|---|---|---|---|
+| `clearcote` | Linux x64/arm64, Windows x64 | BSD-3 | Linux, Windows | Открытая лицензия, свежий Chromium 151, полный контроль отпечатка, без лицензионного ключа |
+| `chrome` | macOS, Linux, Windows (установленный Google Chrome или Chromium) | Google Chrome (freeware) / Chromium (BSD) | macOS | Ни у одного открытого антидетект-движка нет рабочей сборки под macOS; системный Chrome подписан и обновляется Google; контроля отпечатка нет |
+| `fingerprint-chromium` | Linux x64, Windows x64 | BSD-3 | - | Запасной вариант, Chromium 150, нет `fingerprintOptions` для экрана и GPU |
+| `cloakbrowser` | Linux, macOS, Windows | коммерческая | - | Оставлен для существующих пользователей; Python 0.8.1+ требует лицензионный ключ, Go скачивает бесплатную сборку 146 |
+| `patchright` | Где установлен Google Chrome | Apache-2.0 | Только Python | Устаревший, управляет системным Chrome через Playwright; в Go его нет |
+
+Подробнее: [docs/configuration.md](docs/configuration.md#движки-браузера).
+
+### Установка и запуск
+
+- Бинарь: скачайте `autobrowser-go-<os>-<arch>[.exe]` (linux-amd64, linux-arm64, darwin-arm64, windows-amd64, у каждого есть `.sha256`) из [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), затем `autobrowser install`.
+- Docker: `docker compose -f go/compose.yaml ...`, см. [Быстрый старт](#быстрый-старт) ниже.
+- MCP: `autobrowser mcp`, см. [docs/mcp.md](docs/mcp.md); агенты ставят его по [docs/install-agent.md](docs/install-agent.md).
+
+### Где что хранится
+
+- Скачанные движки: `~/.autobrowser/browsers`; сборки cloakbrowser и база GeoIP: `~/.cloakbrowser`.
+- Профили: `profiles.dir` (по умолчанию `.profiles`, `AUTOBROWSER_PROFILE_DIR`; `/data/profiles` в Docker).
+- Конфиг: файл YAML/JSON через `-c` / `--config` плюс переменные окружения `AUTOBROWSER_*`.
+- `chrome` сам находит системный браузер (macOS `/Applications` или `~/Applications` Google Chrome.app / Chromium.app; Linux `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser` в `PATH`; Windows Program Files / LocalAppData); `browser.executablePath` переопределяет путь.
 
 ## Чем отличается от Playwright
 
@@ -30,8 +64,9 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 ## Возможности
 
 ### Стелс-движки
-- `patchright` (по умолчанию): пропатченный драйвер Playwright с системным Google Chrome.
-- `clearcote` (рекомендуется; открытая сборка Clearcote, prerelease) и `fingerprint-chromium` (запасной вариант): открытые сборки Chromium, которые `autobrowser install` скачивает и проверяет по sha256. Подробнее: [docs/configuration.md](docs/configuration.md#движки-браузера).
+- `chrome` (по умолчанию в Go на macOS): системный Google Chrome; `AutomationControlled` выключен, User-Agent в headless исправлен.
+- `patchright`: устаревший, только в Python-версии (её значение по умолчанию): пропатченный драйвер Playwright с системным Google Chrome.
+- `clearcote` (по умолчанию на Linux и Windows; открытая сборка Clearcote, prerelease) и `fingerprint-chromium` (запасной вариант): открытые сборки Chromium, которые `autobrowser install` скачивает и проверяет по sha256. Подробнее: [docs/configuration.md](docs/configuration.md#движки-браузера).
 - `cloakbrowser`: собственная сборка Chromium с патчами в исходниках; начиная с cloakbrowser 0.8.1 её скачивание требует лицензионный ключ (коммерческий), оставлен для существующих пользователей.
 - Все движки поддерживают все команды CLI, эндпоинты API и инструменты MCP; переключаются через `AUTOBROWSER_BROWSER_ENGINE` или `browser.engine` в конфиге.
 - `fingerprintPlatform` / `AUTOBROWSER_FINGERPRINT_PLATFORM` задаёт платформу, которую показывают движки семейства cloakbrowser.
@@ -76,16 +111,8 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 ### Поставка
 - Один бинарь без Python; релизы для Linux amd64/arm64, macOS arm64 и Windows amd64 с контрольными суммами sha256.
 - Самообновление: `mcp` и `serve` раз в сутки проверяют новый релиз; `autobrowser update` обновляет сразу, `AUTOBROWSER_NO_AUTO_UPDATE=1` отключает.
-- Альтернативный Go-бинарь `autobrowser-go-<os>-<arch>[.exe]` (Linux amd64/arm64, macOS arm64 как `darwin`, Windows amd64, с `.sha256`): те же команды, API и MCP-инструменты, только движки clearcote / fingerprint-chromium / cloakbrowser. `autobrowser update` у Go-бинаря берёт Go-ассеты. См. [go/README.ru.md](go/README.ru.md).
+- Go-бинарь `autobrowser-go-<os>-<arch>[.exe]` (Linux amd64/arm64, macOS arm64 как `darwin`, Windows amd64, с `.sha256`) теперь основная сборка: движки clearcote, chrome, fingerprint-chromium, cloakbrowser. `autobrowser update` у Go-бинаря берёт Go-ассеты. Python-бинари `autobrowser-<os>-<arch>` устарели (deprecated). См. [go/README.ru.md](go/README.ru.md).
 - Docker-образ (Go-сборка) для CLI и API; Python-клиент также ставится как Python-пакет.
-
-## Структура репозитория
-
-- `python/` - основной Python-клиент (production): CLI, HTTP API, MCP-сервер, тесты, сборка бинарников.
-- `go/` - Go-версия (go-rod через CDP, только движки clearcote / fingerprint-chromium / cloakbrowser) и Docker-образ: тот же CLI, HTTP API и MCP-сервер, с несколькими [известными отличиями](go/README.ru.md#известные-отличия); см. [go/README.ru.md](go/README.ru.md).
-- Общее для обеих версий: `docs/`, `examples/`, `scenario.schema.json`.
-
-CI собирает обе версии; релиз публикует Python-бинари (`autobrowser-<os>-<arch>`) и Go-бинари (`autobrowser-go-<os>-<arch>`).
 
 ## Документация
 
@@ -123,16 +150,17 @@ CI собирает обе версии; релиз публикует Python-б
 
 ## Движок браузера
 
-Поддерживаются четыре движка. По умолчанию используется `patchright`.
+Go-движки: `clearcote` (по умолчанию на Linux и Windows), `chrome` (по умолчанию на macOS), `fingerprint-chromium`, `cloakbrowser`; в устаревшей Python-версии есть ещё `patchright` (её значение по умолчанию).
 
 | Движок | Метод маскировки | Chromium | Установка |
 |---|---|---|---|
-| `patchright` (по умолчанию) | Патчи через JS-инъекции, использует системный Chrome (`channel="chrome"`) | системный | встроен |
+| `chrome` | нет, системный браузер с выключенным AutomationControlled | системный | установленный Google Chrome |
+| `patchright` (только Python) | Патчи через JS-инъекции, использует системный Chrome (`channel="chrome"`) | системный | встроен |
 | `cloakbrowser` | Патчи на уровне C++, собственный бинарь; начиная с cloakbrowser 0.8.1 нужен лицензионный ключ | в комплекте | опционально |
-| `clearcote` (рекомендуется) | Патчи на уровне C++, открытая сборка (prerelease v0.1.0-pre.26) | 151.0.7922.108 | `autobrowser install` |
+| `clearcote` | Патчи на уровне C++, открытая сборка (prerelease v0.1.0-pre.26) | 151.0.7922.108 | `autobrowser install` |
 | `fingerprint-chromium` | Патчи отпечатка поверх ungoogled-chromium (релиз 150.0.7871.186) | 150.0.7871.186 | `autobrowser install` |
 
-Рекомендуемый стелс-движок - `clearcote` (Linux и Windows; сборки под macOS нет, там используйте `patchright`). Переключение на него:
+Переключение движка:
 
 ```bash
 # Через переменную окружения
@@ -153,7 +181,7 @@ browser:
 
 `cloakbrowser` оставлен для существующих пользователей: начиная с пакета cloakbrowser 0.8.1 скачивание его браузера требует лицензионный ключ. Из исходников нужен `pip install -e ".[cloak]"` (в python/); релизные бинари уже содержат его.
 
-Go-бинарь запускает `clearcote`, `fingerprint-chromium` и `cloakbrowser` (встроены, Python не нужен): задайте `AUTOBROWSER_BROWSER_ENGINE` одним из них (рекомендуется `clearcote`), затем `autobrowser install` скачает браузер.
+С `chrome` ничего не скачивается: `autobrowser install` выводит найденный Chrome; `browser.executablePath` указывает на другой Chrome или Chromium.
 
 ## Быстрый старт
 
@@ -162,13 +190,12 @@ Go-бинарь запускает `clearcote`, `fingerprint-chromium` и `cloak
 Скачайте бинарь для своей платформы из [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), затем:
 
 ```bash
-export AUTOBROWSER_BROWSER_ENGINE=clearcote       # Linux / Windows; на macOS оставьте patchright по умолчанию
 autobrowser install                               # download the browser
 autobrowser run --url https://example.com --format text
 autobrowser run-script --file examples/simple.yaml
 ```
 
-Go-бинарь (`autobrowser-go-<os>-<arch>` из того же релиза) используется так же; он не запускает `patchright`, поэтому перед `install` и остальными командами задайте `AUTOBROWSER_BROWSER_ENGINE=clearcote` (или `fingerprint-chromium`).
+Используйте Go-бинарь `autobrowser-go-<os>-<arch>`; движок по умолчанию - `clearcote` на Linux и Windows и `chrome` на macOS (нужен установленный Google Chrome). Python-бинари `autobrowser-<os>-<arch>` устарели (последний полный релиз 0.9.0, удаление в 1.0.0).
 
 ### Docker (рекомендуется для серверов)
 
@@ -179,9 +206,9 @@ docker compose -f go/compose.yaml run --rm cli show-config
 docker compose -f go/compose.yaml run --rm -v "$PWD/examples:/examples:ro" cli run-script --file /examples/simple.yaml
 ```
 
-Образ собран из Go-клиента (статический бинарь, Ubuntu 24.04, пользователь `browser` без root). Движки: `clearcote` (по умолчанию, скачивается при сборке), `fingerprint-chromium` (скачивается при первом запуске) и `cloakbrowser` (бесплатная сборка скачивается при первом запуске, лицензионные ключи не используются; Pro-сборки не поддерживаются). `patchright` в образе нет. Примеры в образ не входят: монтируйте их, как показано выше. См. [известные отличия](go/README.ru.md#известные-отличия) Go-клиента.
+Образ собран из Go-клиента (статический бинарь, Ubuntu 24.04, пользователь `browser` без root). Движки: `clearcote` (по умолчанию на Linux, скачивается при сборке), `fingerprint-chromium` (скачивается при первом запуске) и `cloakbrowser` (бесплатная сборка скачивается при первом запуске, лицензионные ключи не используются; Pro-сборки не поддерживаются). `patchright` в образе нет. Примеры в образ не входят: монтируйте их, как показано выше. См. [известные отличия](go/README.ru.md#известные-отличия) Go-клиента.
 
-### Локальный venv (режим разработки)
+### Локальный venv (устаревшая Python-версия, deprecated)
 
 ```bash
 cd python
@@ -204,7 +231,7 @@ docker compose -f go/compose.yaml up api
 ### MCP-сервер
 
 ```bash
-claude mcp add autobrowser -e AUTOBROWSER_BROWSER_ENGINE=clearcote -- autobrowser mcp
+claude mcp add autobrowser -- autobrowser mcp
 autobrowser install-skill
 ```
 
