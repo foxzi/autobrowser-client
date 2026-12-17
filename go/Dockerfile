@@ -20,8 +20,6 @@ ENV DEBIAN_FRONTEND=noninteractive \
     # Docker's default seccomp profile leaves Chromium no usable sandbox;
     # set it to true when running with --security-opt seccomp=unconfined
     AUTOBROWSER_BROWSER_SANDBOX=false \
-    # clearcote is pre-downloaded for amd64 and arm64
-    AUTOBROWSER_BROWSER_ENGINE=clearcote \
     AUTOBROWSER_PROFILE_DIR=/data/profiles
 
 # Browser runtime libraries (Chromium)
@@ -60,7 +58,7 @@ COPY --from=build /out/autobrowser /usr/local/bin/autobrowser
 USER browser
 WORKDIR /app
 
-# Pre-download the pinned clearcote build
+# Pre-download the pinned clearcote build, the default engine on Linux
 # (lands in /home/browser/.autobrowser/browsers/, linux x64 and arm64).
 # SOCKS5/HTTP proxies go through the built-in relay, socks2http is not needed;
 # the GeoIP database is fetched on first use into /home/browser/.cloakbrowser/geoip/

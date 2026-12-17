@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -32,9 +33,15 @@ func writeFile(t *testing.T, name, content string) string {
 	return p
 }
 
+func TestDefaultEngine(t *testing.T) {
+	if DefaultEngine("darwin") != "chrome" || DefaultEngine("linux") != "clearcote" || DefaultEngine("windows") != "clearcote" {
+		t.Fatal("unexpected default engine")
+	}
+}
+
 func TestDefaults(t *testing.T) {
 	s := load(t, "", nil, nil)
-	if !s.Browser.Headless || s.Browser.Engine != "patchright" || s.API.Port != 8080 || s.API.Host != "127.0.0.1" ||
+	if !s.Browser.Headless || s.Browser.Engine != DefaultEngine(runtime.GOOS) || s.API.Port != 8080 || s.API.Host != "127.0.0.1" ||
 		s.Timeouts.ActionMs != 10000 || s.Timeouts.NavigationMs != 30000 || s.Proxy.Enabled ||
 		s.Output.MaxContentBytes != 1048576 || s.Browser.Viewport.Width != 1280 || s.Browser.Viewport.Height != 720 ||
 		s.Profiles.Dir != ".profiles" || s.Timeouts.IdleSessionMs != 300000 || s.API.MaxSessions != 10 ||
@@ -287,7 +294,7 @@ func TestSafeDumpDefaults(t *testing.T) {
 	want := `{
   "browser": {
     "headless": true,
-    "engine": "patchright",
+    "engine": "` + DefaultEngine(runtime.GOOS) + `",
     "fingerprintOptions": {},
     "geoip": false,
     "sandbox": true,
@@ -332,11 +339,14 @@ func TestSafeDumpDefaults(t *testing.T) {
 }
 
 func TestValidateEngine(t *testing.T) {
-	s := load(t, "", nil, nil)
-	if err := s.Validate(); err == nil || !strings.Contains(err.Error(), "cloakbrowser") {
+	s := load(t, "", nil, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "patchright"})
+	if err := s.Validate(); err == nil || !strings.Contains(err.Error(), "chrome (system Google Chrome)") {
 		t.Fatal(err)
 	}
-	for _, engine := range []string{"cloakbrowser", "clearcote", "fingerprint-chromium"} {
+	if err := load(t, "", nil, nil).Validate(); err != nil {
+		t.Fatal("default engine:", err)
+	}
+	for _, engine := range []string{"cloakbrowser", "clearcote", "fingerprint-chromium", "chrome"} {
 		s = load(t, "", nil, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": engine})
 		if err := s.Validate(); err != nil {
 			t.Fatal(engine, err)

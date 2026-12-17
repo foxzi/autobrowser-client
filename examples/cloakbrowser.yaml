@@ -9,7 +9,8 @@
 # cloakbrowser 0.8.1+ needs a license key to download the browser. The same
 # scenario runs with AUTOBROWSER_BROWSER_ENGINE=clearcote (output names stay).
 #
-# Without the env var this scenario runs with the default patchright engine.
+# Without the env var this scenario runs with the default engine (Go: clearcote on
+# Linux/Windows, chrome on macOS; legacy Python: patchright).
 #
 # Output:
 #   output/cloakbrowser_botd.png - screenshot

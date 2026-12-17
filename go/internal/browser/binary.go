@@ -16,7 +16,7 @@ import (
 
 // findBinary is ensure_binary of the engine (downloads the browser when it is
 // missing); every failure is a start error. executablePath only applies to
-// clearcote and fingerprint-chromium.
+// clearcote, fingerprint-chromium and chrome.
 func findBinary(engine, executablePath string) (string, error) {
 	var p string
 	var err error
@@ -40,7 +40,8 @@ var IgnoreDefaultArgs = []string{"--enable-automation", "--enable-unsafe-swiftsh
 // timezone/locale, deduplicated by the text before "=". The --fingerprint seed
 // is random per call. --no-sandbox is left out: chromeCommandLine adds it
 // according to browser.sandbox. clearcote and fingerprint-chromium take the same
-// defaults but get timezone and locale as --timezone and --accept-lang.
+// defaults but get timezone and locale as --timezone and --accept-lang; chrome
+// gets no --fingerprint switches and no --timezone.
 func BuildArgs(engine string, extra []string, headless bool, timezone, locale string) []string {
 	cloakFlags := engine == "cloakbrowser"
 	var keys []string
@@ -56,8 +57,10 @@ func BuildArgs(engine string, extra []string, headless bool, timezone, locale st
 	if runtime.GOOS == "darwin" {
 		fpPlatform = "macos"
 	}
-	set("--fingerprint=" + strconv.Itoa(10000+rand.Intn(90000)))
-	set("--fingerprint-platform=" + fpPlatform)
+	if engine != "chrome" {
+		set("--fingerprint=" + strconv.Itoa(10000+rand.Intn(90000)))
+		set("--fingerprint-platform=" + fpPlatform)
+	}
 	if !headless || runtime.GOOS == "windows" {
 		set("--ignore-gpu-blocklist")
 	}
@@ -78,7 +81,7 @@ func BuildArgs(engine string, extra []string, headless bool, timezone, locale st
 			set("--enable-features=" + strings.Join(append(features, "MediaRouter"), ","))
 		}
 	}
-	if timezone != "" {
+	if timezone != "" && engine != "chrome" { // chrome gets it over CDP (Session.timezone)
 		if cloakFlags {
 			set("--fingerprint-timezone=" + timezone)
 		} else {

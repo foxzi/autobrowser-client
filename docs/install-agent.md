@@ -6,7 +6,7 @@
 
 ## English
 
-You are installing autobrowser: an MCP server that gives you a stealth browser as `browser_*` tools, plus a skill that explains how to use them. autobrowser is a single executable file, no Python or other tools are needed. Run the commands yourself. Ask the user only where a step says so.
+You are installing autobrowser: an MCP server that gives you a stealth browser as `browser_*` tools, plus a skill that explains how to use them. autobrowser is a single executable file (the Go version), no Python or other tools are needed. Run the commands yourself. Ask the user only where a step says so.
 
 Placeholders used below:
 
@@ -21,16 +21,16 @@ Pick the file for the OS and CPU (`uname -sm` on Linux / macOS):
 
 | Platform | File | `BIN` | `ENGINE` |
 |---|---|---|---|
-| Linux x86_64 | `autobrowser-linux-amd64` | `~/.local/bin/autobrowser` | `clearcote` |
-| Linux aarch64 | `autobrowser-linux-arm64` | `~/.local/bin/autobrowser` | `clearcote` |
-| macOS Apple Silicon (arm64) | `autobrowser-macos-arm64` | `~/.local/bin/autobrowser` | `patchright` |
-| Windows x64 | `autobrowser-windows-amd64.exe` | `%LOCALAPPDATA%\autobrowser\autobrowser.exe` | `clearcote` |
+| Linux x86_64 | `autobrowser-go-linux-amd64` | `~/.local/bin/autobrowser` | `clearcote` |
+| Linux aarch64 | `autobrowser-go-linux-arm64` | `~/.local/bin/autobrowser` | `clearcote` |
+| macOS Apple Silicon (arm64) | `autobrowser-go-darwin-arm64` | `~/.local/bin/autobrowser` | `chrome` |
+| Windows x64 | `autobrowser-go-windows-amd64.exe` | `%LOCALAPPDATA%\autobrowser\autobrowser.exe` | `clearcote` |
 
-clearcote is an open Chromium build with stealth patches; it has no macOS build, so macOS uses patchright with Google Chrome. Do not use cloakbrowser: since cloakbrowser 0.8.1 its browser download needs a license key.
+These are the Go binaries (the main version); `clearcote` and `chrome` are also their defaults per OS. clearcote is an open Chromium build with stealth patches; it has no macOS build, so macOS uses `chrome`: the system Google Chrome (or Chromium), which must be installed (https://www.google.com/chrome/); it has no fingerprint control. Do not use cloakbrowser: its browser download needs a license key in Python 0.8.1+, and `patchright` is not supported in Go.
 
-Optional smaller alternative: the Go build of the same release, `autobrowser-go-linux-amd64`, `autobrowser-go-linux-arm64`, `autobrowser-go-darwin-arm64` or `autobrowser-go-windows-amd64.exe`. It supports clearcote, fingerprint-chromium and cloakbrowser (not patchright), so on macOS it has no engine that works without a license key; on Linux and Windows the steps below work with it unchanged (`ENGINE` = `clearcote`). Use the Python binaries from the table unless the user asks for Go.
+Legacy fallback (deprecated, the last full Python release is 0.9.0, removal planned for 1.0.0): the Python binaries of the same release `autobrowser-linux-amd64`, `autobrowser-linux-arm64`, `autobrowser-macos-arm64` and `autobrowser-windows-amd64.exe`, with `ENGINE` = `clearcote` (`patchright` on macOS). Use them only if the Go binary does not work for the user.
 
-For other platforms (for example macOS on Intel) there is no binary: stop and point the user to the uv install in https://github.com/foxzi/autobrowser-client/blob/main/docs/mcp.md.
+For other platforms (for example macOS on Intel) there is no binary: stop and point the user to the legacy (deprecated) uv install in https://github.com/foxzi/autobrowser-client/blob/main/docs/mcp.md.
 
 Linux / macOS (replace `FILE`):
 
@@ -45,7 +45,7 @@ Windows (PowerShell):
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\autobrowser" | Out-Null
-Invoke-WebRequest RELEASE/autobrowser-windows-amd64.exe -OutFile "$env:LOCALAPPDATA\autobrowser\autobrowser.exe"
+Invoke-WebRequest RELEASE/autobrowser-go-windows-amd64.exe -OutFile "$env:LOCALAPPDATA\autobrowser\autobrowser.exe"
 & "$env:LOCALAPPDATA\autobrowser\autobrowser.exe" version
 ```
 
@@ -65,7 +65,7 @@ Windows (PowerShell):
 $env:AUTOBROWSER_BROWSER_ENGINE="ENGINE"; & "BIN" install
 ```
 
-With clearcote it takes about a minute and prints the path of the downloaded Chromium (stored in `~/.autobrowser/browsers/`, sha256-verified); no root is needed. With patchright on macOS it installs Google Chrome and may ask for the user's password. If it fails, show the error to the user and stop.
+With clearcote it takes about a minute and prints the path of the downloaded Chromium (stored in `~/.autobrowser/browsers/`, sha256-verified); no root is needed. With `chrome` (macOS) nothing is downloaded: the command prints the path of the found Google Chrome. If Chrome is not found, ask the user to install Google Chrome (https://www.google.com/chrome/) or give its path through `AUTOBROWSER_BROWSER_EXECUTABLE_PATH`. If it fails, show the error to the user and stop.
 
 ### Step 3. Register the MCP server
 
@@ -133,7 +133,7 @@ Report to the user: what was installed, where the binary and the config are, and
 
 ## Русский
 
-Инструкция для агента: установить autobrowser — MCP-сервер, который даёт агенту скрытный браузер в виде инструментов `browser_*`, и skill с правилами работы с ними. autobrowser — один исполняемый файл, Python и другие инструменты не нужны. Агент сам выполняет команды и задаёт вопросы пользователю только там, где это указано.
+Инструкция для агента: установить autobrowser — MCP-сервер, который даёт агенту скрытный браузер в виде инструментов `browser_*`, и skill с правилами работы с ними. autobrowser — один исполняемый файл (Go-версия), Python и другие инструменты не нужны. Агент сам выполняет команды и задаёт вопросы пользователю только там, где это указано.
 
 Обозначения:
 
@@ -148,16 +148,16 @@ Report to the user: what was installed, where the binary and the config are, and
 
 | Платформа | Файл | `BIN` | `ENGINE` |
 |---|---|---|---|
-| Linux x86_64 | `autobrowser-linux-amd64` | `~/.local/bin/autobrowser` | `clearcote` |
-| Linux aarch64 | `autobrowser-linux-arm64` | `~/.local/bin/autobrowser` | `clearcote` |
-| macOS Apple Silicon (arm64) | `autobrowser-macos-arm64` | `~/.local/bin/autobrowser` | `patchright` |
-| Windows x64 | `autobrowser-windows-amd64.exe` | `%LOCALAPPDATA%\autobrowser\autobrowser.exe` | `clearcote` |
+| Linux x86_64 | `autobrowser-go-linux-amd64` | `~/.local/bin/autobrowser` | `clearcote` |
+| Linux aarch64 | `autobrowser-go-linux-arm64` | `~/.local/bin/autobrowser` | `clearcote` |
+| macOS Apple Silicon (arm64) | `autobrowser-go-darwin-arm64` | `~/.local/bin/autobrowser` | `chrome` |
+| Windows x64 | `autobrowser-go-windows-amd64.exe` | `%LOCALAPPDATA%\autobrowser\autobrowser.exe` | `clearcote` |
 
-clearcote — открытая сборка Chromium со стелс-патчами; сборки под macOS у неё нет, поэтому на macOS используется patchright с Google Chrome. cloakbrowser не использовать: начиная с cloakbrowser 0.8.1 скачивание его браузера требует лицензионный ключ.
+Это Go-бинари (основная версия); `clearcote` и `chrome` — также их умолчания по ОС. clearcote — открытая сборка Chromium со стелс-патчами; сборки под macOS у неё нет, поэтому на macOS используется `chrome`: системный Google Chrome (или Chromium), он должен быть установлен (https://www.google.com/chrome/); контроля отпечатка у него нет. cloakbrowser не использовать: в Python 0.8.1+ скачивание его браузера требует лицензионный ключ, а `patchright` в Go не поддерживается.
 
-Необязательная альтернатива: Go-сборка того же релиза - `autobrowser-go-linux-amd64`, `autobrowser-go-linux-arm64`, `autobrowser-go-darwin-arm64` или `autobrowser-go-windows-amd64.exe`. Она поддерживает clearcote, fingerprint-chromium и cloakbrowser (не patchright), поэтому на macOS у неё нет движка, работающего без лицензионного ключа; на Linux и Windows шаги ниже работают с ней без изменений (`ENGINE` = `clearcote`). Если пользователь не просил Go, берите Python-бинари из таблицы.
+Устаревший запасной вариант (deprecated, последний полноценный Python-релиз — 0.9.0, удаление запланировано в 1.0.0): Python-бинари того же релиза `autobrowser-linux-amd64`, `autobrowser-linux-arm64`, `autobrowser-macos-arm64` и `autobrowser-windows-amd64.exe`, `ENGINE` = `clearcote` (`patchright` на macOS). Использовать их, только если Go-бинарь у пользователя не работает.
 
-Для других платформ (например, macOS на Intel) бинаря нет: остановиться и отправить пользователя к установке через uv в https://github.com/foxzi/autobrowser-client/blob/main/docs/mcp.md.
+Для других платформ (например, macOS на Intel) бинаря нет: остановиться и отправить пользователя к устаревшей (deprecated) установке через uv в https://github.com/foxzi/autobrowser-client/blob/main/docs/mcp.md.
 
 Linux / macOS (подставить `FILE`):
 
@@ -172,7 +172,7 @@ Windows (PowerShell):
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\autobrowser" | Out-Null
-Invoke-WebRequest RELEASE/autobrowser-windows-amd64.exe -OutFile "$env:LOCALAPPDATA\autobrowser\autobrowser.exe"
+Invoke-WebRequest RELEASE/autobrowser-go-windows-amd64.exe -OutFile "$env:LOCALAPPDATA\autobrowser\autobrowser.exe"
 & "$env:LOCALAPPDATA\autobrowser\autobrowser.exe" version
 ```
 
@@ -192,7 +192,7 @@ Windows (PowerShell):
 $env:AUTOBROWSER_BROWSER_ENGINE="ENGINE"; & "BIN" install
 ```
 
-С clearcote занимает около минуты и печатает путь к скачанному Chromium (хранится в `~/.autobrowser/browsers/`, sha256 проверяется); root не нужен. С patchright на macOS ставит Google Chrome и может запросить пароль пользователя. При ошибке — показать её пользователю и остановиться.
+С clearcote занимает около минуты и печатает путь к скачанному Chromium (хранится в `~/.autobrowser/browsers/`, sha256 проверяется); root не нужен. С `chrome` (macOS) ничего не скачивается: команда печатает путь к найденному Google Chrome. Если Chrome не найден — попросить пользователя установить Google Chrome (https://www.google.com/chrome/) или указать путь через `AUTOBROWSER_BROWSER_EXECUTABLE_PATH`. При ошибке — показать её пользователю и остановиться.
 
 ### Шаг 3. Подключить MCP-сервер
 

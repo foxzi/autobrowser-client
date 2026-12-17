@@ -2,7 +2,7 @@
 
 English | [Русский](README.ru.md)
 
-A stealth browser for scripts and AI agents. It runs Chromium through Playwright-compatible stealth engines (`patchright` by default; optional `clearcote` (recommended), `fingerprint-chromium`, `cloakbrowser`) and adds what plain Playwright lacks: persistent profiles, consistent fingerprints, authenticated SOCKS5 proxies, Cloudflare challenge handling, YAML scenarios, an HTTP API and an MCP server. Ships as a single binary that updates itself.
+A stealth browser for scripts and AI agents. It runs Chromium through Playwright-compatible stealth engines (`clearcote` by default on Linux and Windows, the system Google Chrome (`chrome`) on macOS; also `fingerprint-chromium`, `cloakbrowser`) and adds what plain Playwright lacks: persistent profiles, consistent fingerprints, authenticated SOCKS5 proxies, Cloudflare challenge handling, YAML scenarios, an HTTP API and an MCP server. Ships as a single binary that updates itself.
 
 ## Quick install for AI agents
 
@@ -12,11 +12,45 @@ Give your agent this link:
 Install autobrowser by following https://github.com/foxzi/autobrowser-client/blob/main/docs/install-agent.md
 ```
 
+## Where what is, how and why
+
+### Repository layout
+
+- `go/` - the main version (go-rod over CDP) and the source of the Docker image (`go/Dockerfile`, `go/compose.yaml`): CLI, HTTP API and MCP server, with a few [known differences](go/README.md#known-differences) from Python; see [go/README.md](go/README.md).
+- `python/` - legacy, deprecated: the last full Python release is 0.9.0, removal is planned in 1.0.0.
+- Why Go: one codebase instead of two, no Playwright or Python runtime, a single static binary, a Docker image of 871 MB (Go) vs 2.11 GB (Python with engines).
+- Shared: `docs/`, `examples/`, `scenario.schema.json`. CI builds both versions until 1.0.0.
+
+### Engines
+
+| Engine | Platforms | License | Default | Why |
+|---|---|---|---|---|
+| `clearcote` | Linux x64/arm64, Windows x64 | BSD-3 | Linux, Windows | Open license, fresh Chromium 151, full fingerprint control, no license key |
+| `chrome` | macOS, Linux, Windows (installed Google Chrome or Chromium) | Google Chrome (freeware) / Chromium (BSD) | macOS | No open antidetect engine has a working macOS build; the system Chrome is signed and updated by Google; no fingerprint control |
+| `fingerprint-chromium` | Linux x64, Windows x64 | BSD-3 | - | Fallback, Chromium 150, no screen/GPU `fingerprintOptions` |
+| `cloakbrowser` | Linux, macOS, Windows | commercial | - | Kept for existing users; Python 0.8.1+ needs a license key, Go downloads the free build 146 |
+| `patchright` | Where Google Chrome is installed | Apache-2.0 | Python only | Legacy, drives the system Chrome through Playwright; not in Go |
+
+Details: [docs/configuration.md](docs/configuration.md#browser-engines).
+
+### Install and run
+
+- Binary: download `autobrowser-go-<os>-<arch>[.exe]` (linux-amd64, linux-arm64, darwin-arm64, windows-amd64, each with `.sha256`) from [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), then `autobrowser install`.
+- Docker: `docker compose -f go/compose.yaml ...`, see [Quick start](#quick-start) below.
+- MCP: `autobrowser mcp`, see [docs/mcp.md](docs/mcp.md); agents install it by [docs/install-agent.md](docs/install-agent.md).
+
+### Where things live
+
+- Downloaded engines: `~/.autobrowser/browsers`; cloakbrowser builds and the GeoIP database: `~/.cloakbrowser`.
+- Profiles: `profiles.dir` (default `.profiles`, `AUTOBROWSER_PROFILE_DIR`; `/data/profiles` in Docker).
+- Config: a YAML/JSON file via `-c` / `--config` plus `AUTOBROWSER_*` environment variables.
+- `chrome` finds the system browser itself (macOS `/Applications` or `~/Applications` Google Chrome.app / Chromium.app; Linux `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser` in `PATH`; Windows Program Files / LocalAppData); `browser.executablePath` overrides.
+
 ## Why not just Playwright
 
 | | Playwright / Playwright MCP | autobrowser |
 |---|---|---|
-| Automation detection | Default build is visible to bot checks (`navigator.webdriver`, CDP traces) | Stealth engines: `patchright` (patched driver, system Chrome), `clearcote`, `fingerprint-chromium` or `cloakbrowser` (patched Chromium builds) |
+| Automation detection | Default build is visible to bot checks (`navigator.webdriver`, CDP traces) | Stealth engines: `clearcote`, `chrome` (system Chrome, automation flags off), `fingerprint-chromium`, `cloakbrowser` (patched Chromium builds), `patchright` (legacy Python) |
 | Cloudflare / Turnstile | Not handled | `solve-challenge` step and `browser_solve_challenge` tool wait for the challenge and click Turnstile |
 | Fingerprint | Same as the host | Per-profile Canvas, WebGL, Audio, ClientRects and font noise, deterministic by seed; platform properties and Client Hints follow the User-Agent |
 | Profiles | You manage `user_data_dir` yourself | Named persistent profiles with cookies, storage, fingerprint and optional restore of open tabs |
@@ -30,8 +64,9 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 ## Features
 
 ### Stealth engines
-- `patchright` (default): patched Playwright driver running the system Google Chrome.
-- `clearcote` (recommended; Clearcote open build, a prerelease) and `fingerprint-chromium` (fallback): open Chromium builds downloaded and sha256-verified by `autobrowser install`. Details: [docs/configuration.md](docs/configuration.md#browser-engines).
+- `chrome` (Go default on macOS): the system Google Chrome; `AutomationControlled` is off and the headless User-Agent is fixed.
+- `patchright`: legacy, Python version only (its default): patched Playwright driver running the system Google Chrome.
+- `clearcote` (default on Linux and Windows; Clearcote open build, a prerelease) and `fingerprint-chromium` (fallback): open Chromium builds downloaded and sha256-verified by `autobrowser install`. Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 - `cloakbrowser`: its own Chromium build with source-level patches; since cloakbrowser 0.8.1 its download needs a license key (commercial), kept for existing users.
 - All engines support every CLI command, API endpoint and MCP tool; switch with `AUTOBROWSER_BROWSER_ENGINE` or `browser.engine` in the config.
 - `fingerprintPlatform` / `AUTOBROWSER_FINGERPRINT_PLATFORM` picks the platform the cloakbrowser-family engines present.
@@ -76,16 +111,8 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 ### Delivery
 - Single binary with no Python required; releases for Linux amd64/arm64, macOS arm64 and Windows amd64 with sha256 checksums.
 - Self-update: `mcp` and `serve` check for a new release once a day; `autobrowser update` updates right away, `AUTOBROWSER_NO_AUTO_UPDATE=1` turns it off.
-- Alternative Go binary `autobrowser-go-<os>-<arch>[.exe]` (Linux amd64/arm64, macOS arm64 as `darwin`, Windows amd64, with `.sha256`): the same commands, API and MCP tools, clearcote / fingerprint-chromium / cloakbrowser engines only. `autobrowser update` of a Go binary picks the Go assets. See [go/README.md](go/README.md).
+- The Go binary `autobrowser-go-<os>-<arch>[.exe]` (Linux amd64/arm64, macOS arm64 as `darwin`, Windows amd64, with `.sha256`) is now the main build: engines clearcote, chrome, fingerprint-chromium, cloakbrowser. `autobrowser update` of a Go binary picks the Go assets. The Python binaries `autobrowser-<os>-<arch>` are deprecated. See [go/README.md](go/README.md).
 - Docker image (Go build) for the CLI and the API; the Python client is also installable as a Python package.
-
-## Repository layout
-
-- `python/` - the main Python client (production): CLI, HTTP API, MCP server, tests, binary build.
-- `go/` - Go version (go-rod over CDP, clearcote / fingerprint-chromium / cloakbrowser engines only) and the Docker image: same CLI, HTTP API and MCP server, with a few [known differences](go/README.md#known-differences); see [go/README.md](go/README.md).
-- Shared between versions: `docs/`, `examples/`, `scenario.schema.json`.
-
-CI builds both versions; a release publishes the Python binaries (`autobrowser-<os>-<arch>`) and the Go binaries (`autobrowser-go-<os>-<arch>`).
 
 ## Documentation
 
@@ -123,16 +150,17 @@ Help: `autobrowser -h`, `autobrowser help <command>` or `autobrowser <command> -
 
 ## Browser engine
 
-Four engines are supported. Default is `patchright`.
+Go engines: `clearcote` (default on Linux and Windows), `chrome` (default on macOS), `fingerprint-chromium`, `cloakbrowser`; the legacy Python version also has `patchright` (its default).
 
 | Engine | Stealth method | Chromium | Install |
 |---|---|---|---|
-| `patchright` (default) | JS injection patches, uses system Chrome (`channel="chrome"`) | system | built-in |
+| `chrome` | none, system browser with AutomationControlled off | system | Google Chrome installed |
+| `patchright` (Python only) | JS injection patches, uses system Chrome (`channel="chrome"`) | system | built-in |
 | `cloakbrowser` | C++ level patches, own binary; needs a license key since cloakbrowser 0.8.1 | bundled | optional |
-| `clearcote` (recommended) | C++ level patches, open build (prerelease v0.1.0-pre.26) | 151.0.7922.108 | `autobrowser install` |
+| `clearcote` | C++ level patches, open build (prerelease v0.1.0-pre.26) | 151.0.7922.108 | `autobrowser install` |
 | `fingerprint-chromium` | Fingerprint patches on ungoogled-chromium (release 150.0.7871.186) | 150.0.7871.186 | `autobrowser install` |
 
-The recommended stealth engine is `clearcote` (Linux and Windows; no macOS build, use `patchright` there). Switch to it:
+Switch the engine:
 
 ```bash
 # Via env var
@@ -153,7 +181,7 @@ All engines support profiles, proxy, fingerprint injection, viewport, user_agent
 
 `cloakbrowser` is kept for existing users: since the cloakbrowser package 0.8.1 its browser download needs a license key. From source it needs `pip install -e ".[cloak]"` (in python/); release binaries already include it.
 
-The Go binary runs `clearcote`, `fingerprint-chromium` and `cloakbrowser` (built in, no Python needed): set `AUTOBROWSER_BROWSER_ENGINE` to one of them (`clearcote` recommended), then `autobrowser install` downloads the browser.
+With `chrome` nothing is downloaded: `autobrowser install` prints the Chrome it found; `browser.executablePath` points at another Chrome or Chromium.
 
 ## Quick start
 
@@ -162,13 +190,12 @@ The Go binary runs `clearcote`, `fingerprint-chromium` and `cloakbrowser` (built
 Download the binary for your platform from [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), then:
 
 ```bash
-export AUTOBROWSER_BROWSER_ENGINE=clearcote       # Linux / Windows; on macOS keep the default patchright
 autobrowser install                               # download the browser
 autobrowser run --url https://example.com --format text
 autobrowser run-script --file examples/simple.yaml
 ```
 
-The Go binary (`autobrowser-go-<os>-<arch>` from the same release) is used the same way; it does not run `patchright`, so set `AUTOBROWSER_BROWSER_ENGINE=clearcote` (or `fingerprint-chromium`) before `install` and the other commands.
+Use the Go binary `autobrowser-go-<os>-<arch>`; the default engine is `clearcote` on Linux and Windows and `chrome` on macOS (Google Chrome must be installed). The Python binaries `autobrowser-<os>-<arch>` are deprecated (last full release 0.9.0, removal in 1.0.0).
 
 ### Docker (recommended for servers)
 
@@ -179,9 +206,9 @@ docker compose -f go/compose.yaml run --rm cli show-config
 docker compose -f go/compose.yaml run --rm -v "$PWD/examples:/examples:ro" cli run-script --file /examples/simple.yaml
 ```
 
-The image is built from the Go client (a static binary, Ubuntu 24.04, non-root user `browser`). Engines: `clearcote` (default, pre-downloaded at build time), `fingerprint-chromium` (downloaded on first launch) and `cloakbrowser` (the free build is downloaded on first launch, license keys are not used; Pro builds are not supported). There is no `patchright` in the image. Examples are not included: mount them as above. See the [known differences](go/README.md#known-differences) of the Go client.
+The image is built from the Go client (a static binary, Ubuntu 24.04, non-root user `browser`). Engines: `clearcote` (the Linux default, pre-downloaded at build time), `fingerprint-chromium` (downloaded on first launch) and `cloakbrowser` (the free build is downloaded on first launch, license keys are not used; Pro builds are not supported). There is no `patchright` in the image. Examples are not included: mount them as above. See the [known differences](go/README.md#known-differences) of the Go client.
 
-### Local venv (dev mode)
+### Local venv (legacy Python version, deprecated)
 
 ```bash
 cd python
@@ -204,7 +231,7 @@ docker compose -f go/compose.yaml up api
 ### MCP server
 
 ```bash
-claude mcp add autobrowser -e AUTOBROWSER_BROWSER_ENGINE=clearcote -- autobrowser mcp
+claude mcp add autobrowser -- autobrowser mcp
 autobrowser install-skill
 ```
 

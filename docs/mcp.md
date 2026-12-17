@@ -4,9 +4,24 @@
 
 `autobrowser mcp` runs a Model Context Protocol server over stdio. An AI agent (Claude Code, Claude Desktop, Cursor and others) gets a stealth browser as a set of `browser_*` tools.
 
-### Install: single binary
+### Install: Go binary (recommended)
 
-Each release has a self-contained `autobrowser` executable for Linux (amd64, arm64), macOS (arm64) and Windows (amd64): Python and dependencies are inside. Download it from [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), make it executable and use its full path as the MCP command:
+Each release has the Go binary `autobrowser-go-<os>-<arch>[.exe]` (`linux-amd64`, `linux-arm64`, `darwin-arm64`, `windows-amd64`, each with a `.sha256`). Download it from [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), make it executable and use its full path as the MCP command:
+
+```bash
+curl -fL https://github.com/foxzi/autobrowser-client/releases/latest/download/autobrowser-go-linux-amd64 -o ~/.local/bin/autobrowser
+chmod +x ~/.local/bin/autobrowser
+~/.local/bin/autobrowser install
+claude mcp add autobrowser -- ~/.local/bin/autobrowser mcp
+```
+
+Default engines: `clearcote` on Linux and Windows (downloaded by `autobrowser install` into `~/.autobrowser/browsers/`), `chrome` on macOS (the system Google Chrome, which must be installed; `autobrowser install` only prints the found path, see [configuration.md](configuration.md#browser-engines)). `patchright` is not supported in Go. Set `AUTOBROWSER_BROWSER_ENGINE` to choose `fingerprint-chromium` or `cloakbrowser` (the Chromium of cloakbrowser goes to `~/.cloakbrowser`). Step-by-step guide for an agent: [install-agent.md](install-agent.md). Small behaviour differences from Python are listed in [go/README.md](../go/README.md#known-differences).
+
+The Python version below is deprecated: the last full Python release is 0.9.0, removal is planned for 1.0.0.
+
+### Install: Python binary (legacy, deprecated)
+
+Each release also has a self-contained Python `autobrowser` executable for Linux (amd64, arm64), macOS (arm64) and Windows (amd64): Python and dependencies are inside. Download it from [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), make it executable and use its full path as the MCP command:
 
 ```bash
 curl -fL https://github.com/foxzi/autobrowser-client/releases/latest/download/autobrowser-linux-amd64 -o ~/.local/bin/autobrowser
@@ -15,17 +30,15 @@ AUTOBROWSER_BROWSER_ENGINE=clearcote ~/.local/bin/autobrowser install
 claude mcp add autobrowser -e AUTOBROWSER_BROWSER_ENGINE=clearcote -- ~/.local/bin/autobrowser mcp
 ```
 
-Step-by-step guide for an agent: [install-agent.md](install-agent.md). The binary unpacks itself into a temporary directory on every start, so the first response takes a few seconds.
+The binary unpacks itself into a temporary directory on every start, so the first response takes a few seconds.
 
 To build it yourself: `python/scripts/build-binary.sh` (needs Python 3.11+, result in `python/dist/autobrowser`).
 
-The same release also has a Go build, `autobrowser-go-<os>-<arch>[.exe]` (`linux-amd64`, `linux-arm64`, `darwin-arm64`, `windows-amd64`, each with a `.sha256`). It has the same commands (`mcp`, `install`, `install-skill`, `update`) and the same tools, but runs only `clearcote`, `fingerprint-chromium` or `cloakbrowser` (not patchright): set `AUTOBROWSER_BROWSER_ENGINE` to one of them, `clearcote` recommended (the default `patchright` fails at launch). `autobrowser install` downloads clearcote and fingerprint-chromium into `~/.autobrowser/browsers/`, the cloakbrowser Chromium into `~/.cloakbrowser` (needs a license key since cloakbrowser 0.8.1). Small behaviour differences are listed in [go/README.md](../go/README.md#known-differences).
-
-### Install: uv
+### Install: uv (legacy, deprecated)
 
 You only need [uv](https://docs.astral.sh/uv/getting-started/installation/). uv downloads Python and all dependencies by itself, isolated from the system.
 
-The recommended engine is clearcote (Linux and Windows). It downloads its own Chromium build into `~/.autobrowser/browsers/` on the first start (sha256-verified), with no root and no extra steps. It has no macOS build: on macOS use patchright (below). cloakbrowser is not recommended any more: since cloakbrowser 0.8.1 its browser download needs a license key.
+The recommended engine is clearcote (Linux and Windows). It downloads its own Chromium build into `~/.autobrowser/browsers/` on the first start (sha256-verified), with no root and no extra steps. It has no macOS build: on macOS use the Go binary, whose default engine there is chrome (the system Google Chrome). cloakbrowser is not recommended any more: since cloakbrowser 0.8.1 its browser download needs a license key.
 
 `browser.geoip` in the Python build uses `cloakbrowser.geoip`: with uv add the extra, `autobrowser-client[cloak] @ git+...` (the package installs without a license key; the release binaries already include it).
 
@@ -58,7 +71,7 @@ To pin a release, add the tag to the URL: `git+https://github.com/foxzi/autobrow
 
 The first start downloads dependencies and the browser, which takes about a minute. To do it in advance, run the same `uvx --from ... autobrowser install` command with the same environment.
 
-The patchright engine (the default when `AUTOBROWSER_BROWSER_ENGINE` is not set) needs Google Chrome. Install it yourself, or run `autobrowser install`, which on Linux installs a system package and may ask for sudo.
+The patchright engine (the default of the Python version when `AUTOBROWSER_BROWSER_ENGINE` is not set) needs Google Chrome. On macOS the recommended setup is the Go binary with engine chrome. Install it yourself, or run `autobrowser install`, which on Linux installs a system package and may ask for sudo.
 
 ### Options
 
@@ -141,9 +154,24 @@ The agent controls a real browser. `browser_file_upload` can read any local file
 
 `autobrowser mcp` запускает сервер Model Context Protocol через stdio. AI-агент (Claude Code, Claude Desktop, Cursor и другие) получает стелс-браузер в виде набора инструментов `browser_*`.
 
-### Установка: один бинарь
+### Установка: Go-бинарь (рекомендуется)
 
-В каждом релизе есть самодостаточный исполняемый файл `autobrowser` для Linux (amd64, arm64), macOS (arm64) и Windows (amd64): Python и зависимости внутри. Скачайте его со страницы [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), сделайте исполняемым и укажите полный путь как команду MCP:
+В каждом релизе есть Go-бинарь `autobrowser-go-<os>-<arch>[.exe]` (`linux-amd64`, `linux-arm64`, `darwin-arm64`, `windows-amd64`, к каждому `.sha256`). Скачайте его со страницы [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), сделайте исполняемым и укажите полный путь как команду MCP:
+
+```bash
+curl -fL https://github.com/foxzi/autobrowser-client/releases/latest/download/autobrowser-go-linux-amd64 -o ~/.local/bin/autobrowser
+chmod +x ~/.local/bin/autobrowser
+~/.local/bin/autobrowser install
+claude mcp add autobrowser -- ~/.local/bin/autobrowser mcp
+```
+
+Движки по умолчанию: `clearcote` на Linux и Windows (скачивается `autobrowser install` в `~/.autobrowser/browsers/`), `chrome` на macOS (системный Google Chrome, он должен быть установлен; `autobrowser install` только выводит найденный путь, см. [configuration.md](configuration.md#движки-браузера)). `patchright` в Go не поддерживается. Чтобы выбрать `fingerprint-chromium` или `cloakbrowser`, задайте `AUTOBROWSER_BROWSER_ENGINE` (Chromium cloakbrowser попадает в `~/.cloakbrowser`). Пошаговая инструкция для агента: [install-agent.md](install-agent.md). Небольшие отличия в поведении от Python перечислены в [go/README.ru.md](../go/README.ru.md#известные-отличия).
+
+Python-версия ниже устарела (deprecated): последний полноценный Python-релиз - 0.9.0, удаление запланировано в 1.0.0.
+
+### Установка: Python-бинарь (legacy, deprecated)
+
+В каждом релизе есть также самодостаточный Python-файл `autobrowser` `autobrowser` для Linux (amd64, arm64), macOS (arm64) и Windows (amd64): Python и зависимости внутри. Скачайте его со страницы [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), сделайте исполняемым и укажите полный путь как команду MCP:
 
 ```bash
 curl -fL https://github.com/foxzi/autobrowser-client/releases/latest/download/autobrowser-linux-amd64 -o ~/.local/bin/autobrowser
@@ -152,17 +180,15 @@ AUTOBROWSER_BROWSER_ENGINE=clearcote ~/.local/bin/autobrowser install
 claude mcp add autobrowser -e AUTOBROWSER_BROWSER_ENGINE=clearcote -- ~/.local/bin/autobrowser mcp
 ```
 
-Пошаговая инструкция для агента: [install-agent.md](install-agent.md). Бинарь при каждом запуске распаковывается во временный каталог, поэтому первый ответ занимает несколько секунд.
+Бинарь при каждом запуске распаковывается во временный каталог, поэтому первый ответ занимает несколько секунд.
 
 Собрать самому: `python/scripts/build-binary.sh` (нужен Python 3.11+, результат в `python/dist/autobrowser`).
 
-В том же релизе есть и Go-сборка `autobrowser-go-<os>-<arch>[.exe]` (`linux-amd64`, `linux-arm64`, `darwin-arm64`, `windows-amd64`, к каждой `.sha256`). Команды те же (`mcp`, `install`, `install-skill`, `update`), инструменты те же, но запускаются только `clearcote`, `fingerprint-chromium` или `cloakbrowser` (не patchright): задайте `AUTOBROWSER_BROWSER_ENGINE` одним из них, рекомендуется `clearcote` (движок по умолчанию `patchright` при запуске даёт ошибку). `autobrowser install` скачивает clearcote и fingerprint-chromium в `~/.autobrowser/browsers/`, Chromium cloakbrowser - в `~/.cloakbrowser` (начиная с cloakbrowser 0.8.1 нужен лицензионный ключ). Небольшие отличия в поведении перечислены в [go/README.ru.md](../go/README.ru.md#известные-отличия).
-
-### Установка: uv
+### Установка: uv (legacy, deprecated)
 
 Нужен только [uv](https://docs.astral.sh/uv/getting-started/installation/). Он сам скачает Python и все зависимости и изолирует их от системы.
 
-Рекомендуемый движок: clearcote (Linux и Windows). При первом запуске он сам скачивает свою сборку Chromium в `~/.autobrowser/browsers/` (с проверкой sha256), без root и без дополнительных шагов. Сборки под macOS у него нет: на macOS используйте patchright (ниже). cloakbrowser больше не рекомендуется: начиная с cloakbrowser 0.8.1 скачивание его браузера требует лицензионный ключ.
+Рекомендуемый движок: clearcote (Linux и Windows). При первом запуске он сам скачивает свою сборку Chromium в `~/.autobrowser/browsers/` (с проверкой sha256), без root и без дополнительных шагов. Сборки под macOS у него нет: на macOS используйте Go-бинарник, там движок по умолчанию chrome (системный Google Chrome). cloakbrowser больше не рекомендуется: начиная с cloakbrowser 0.8.1 скачивание его браузера требует лицензионный ключ.
 
 `browser.geoip` в Python-версии использует `cloakbrowser.geoip`: при установке через uv добавьте extra, `autobrowser-client[cloak] @ git+...` (пакет ставится без лицензионного ключа; релизные бинари уже содержат его).
 
@@ -195,7 +221,7 @@ claude mcp add autobrowser \
 
 Первый запуск скачивает зависимости и браузер, это занимает около минуты. Чтобы сделать это заранее, выполните ту же команду `uvx --from ... autobrowser install` с теми же переменными окружения.
 
-Движку patchright (по умолчанию, если `AUTOBROWSER_BROWSER_ENGINE` не задан) нужен Google Chrome. Установите его сами или выполните `autobrowser install`: на Linux команда ставит системный пакет и может запросить sudo.
+Движку patchright (по умолчанию в Python-версии, если `AUTOBROWSER_BROWSER_ENGINE` не задан) нужен Google Chrome. На macOS рекомендуется Go-бинарник с движком chrome. Установите его сами или выполните `autobrowser install`: на Linux команда ставит системный пакет и может запросить sudo.
 
 ### Параметры
 

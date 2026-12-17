@@ -113,6 +113,9 @@ func (s *Session) emulation() []proto.Request {
 		cmds = append(cmds, proto.EmulationSetTouchEmulationEnabled{Enabled: true})
 	}
 	cmds = append(cmds, proto.EmulationSetFocusEmulationEnabled{Enabled: true})
+	if s.timezone != "" {
+		cmds = append(cmds, proto.EmulationSetTimezoneOverride{TimezoneID: s.timezone})
+	}
 	if s.ua != "" {
 		override := proto.EmulationSetUserAgentOverride{UserAgent: s.ua}
 		if s.spoof != nil {
