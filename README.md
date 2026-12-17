@@ -50,7 +50,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 
 | | Playwright / Playwright MCP | autobrowser |
 |---|---|---|
-| Automation detection | Default build is visible to bot checks (`navigator.webdriver`, CDP traces) | Stealth engines: `patchright` (patched driver, system Chrome), `clearcote`, `fingerprint-chromium` or `cloakbrowser` (patched Chromium builds) |
+| Automation detection | Default build is visible to bot checks (`navigator.webdriver`, CDP traces) | Stealth engines: `clearcote`, `chrome` (system Chrome, automation flags off), `fingerprint-chromium`, `cloakbrowser` (patched Chromium builds), `patchright` (legacy Python) |
 | Cloudflare / Turnstile | Not handled | `solve-challenge` step and `browser_solve_challenge` tool wait for the challenge and click Turnstile |
 | Fingerprint | Same as the host | Per-profile Canvas, WebGL, Audio, ClientRects and font noise, deterministic by seed; platform properties and Client Hints follow the User-Agent |
 | Profiles | You manage `user_data_dir` yourself | Named persistent profiles with cookies, storage, fingerprint and optional restore of open tabs |

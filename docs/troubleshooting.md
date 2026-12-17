@@ -105,7 +105,7 @@ Config: `browser.fingerprintPlatform: linux` (`windows`, `linux`, `macos`; ignor
 
 | Situation | Recommendation |
 |---|---|
-| Default, most sites, Cloudflare with a challenge | patchright (headless UA is fixed automatically) |
+| Default, most sites, Cloudflare with a challenge | Go: clearcote on Linux/Windows, chrome on macOS (headless UA is fixed automatically); Python version: patchright |
 | patchright is blocked after the challenge or loops | cloakbrowser with `AUTOBROWSER_FINGERPRINT_PLATFORM=linux` on a Linux host |
 | Need a specific OS fingerprint (Windows / macOS) | cloakbrowser with `fingerprintPlatform`, preferably in Docker |
 | Need a specific UA (mobile, other OS) | patchright with `userAgent`; non-Linux UAs get platform spoofing automatically (see `docs/configuration.md`) |
@@ -365,7 +365,7 @@ AUTOBROWSER_BROWSER_ENGINE=cloakbrowser AUTOBROWSER_FINGERPRINT_PLATFORM=linux \
 
 | Ситуация | Рекомендация |
 |---|---|
-| По умолчанию, большинство сайтов, Cloudflare с проверкой | patchright (UA без окна исправляется автоматически) |
+| По умолчанию, большинство сайтов, Cloudflare с проверкой | Go: clearcote на Linux/Windows, chrome на macOS (UA без окна исправляется автоматически); Python-версия: patchright |
 | patchright блокируется после проверки или зацикливается | cloakbrowser с `AUTOBROWSER_FINGERPRINT_PLATFORM=linux` на Linux-хосте |
 | Нужен отпечаток конкретной ОС (Windows / macOS) | cloakbrowser с `fingerprintPlatform`, лучше в Docker |
 | Нужен конкретный UA (мобильный, другая ОС) | patchright с `userAgent`; для не-Linux UA подмена платформы включается автоматически (см. `docs/configuration.md`) |

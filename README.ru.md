@@ -50,7 +50,7 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 
 | | Playwright / Playwright MCP | autobrowser |
 |---|---|---|
-| Детект автоматизации | Обычная сборка видна проверкам на ботов (`navigator.webdriver`, следы CDP) | Стелс-движки: `patchright` (пропатченный драйвер, системный Chrome), `clearcote`, `fingerprint-chromium` или `cloakbrowser` (пропатченные сборки Chromium) |
+| Детект автоматизации | Обычная сборка видна проверкам на ботов (`navigator.webdriver`, следы CDP) | Стелс-движки: `clearcote`, `chrome` (системный Chrome, флаги автоматизации выключены), `fingerprint-chromium`, `cloakbrowser` (пропатченные сборки Chromium), `patchright` (устаревшая Python-версия) |
 | Cloudflare / Turnstile | Не обрабатывается | Шаг `solve-challenge` и инструмент `browser_solve_challenge` ждут проверку и нажимают Turnstile |
 | Отпечаток | Как у хоста | Свой для каждого профиля шум Canvas, WebGL, Audio, ClientRects и шрифтов, стабильный по seed; платформа и Client Hints подстраиваются под User-Agent |
 | Профили | `user_data_dir` нужно вести самому | Именованные постоянные профили: cookies, storage, отпечаток и восстановление открытых вкладок |

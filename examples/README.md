@@ -73,7 +73,7 @@ AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-go-linux-amd64 run-script --fil
 
 | Variable | Description | Example |
 |---|---|---|
-| `AUTOBROWSER_BROWSER_ENGINE` | Browser engine: `patchright` (default), `clearcote` (recommended), `fingerprint-chromium` or `cloakbrowser` | `patchright` |
+| `AUTOBROWSER_BROWSER_ENGINE` | Browser engine: `clearcote`, `chrome`, `fingerprint-chromium`, `cloakbrowser`; `patchright` only in the legacy Python version (its default) | Go: `clearcote` on Linux/Windows, `chrome` on macOS |
 | `AUTOBROWSER_FINGERPRINT_PLATFORM` | cloakbrowser OS fingerprint: `windows` (default), `linux`, `macos` | `linux` |
 | `AUTOBROWSER_BROWSER_WEBRTC_POLICY` | WebRTC IP policy: `default`, `default_public_and_private_interfaces`, `default_public_interface_only`, `disable_non_proxied_udp` (default with a proxy) | `disable_non_proxied_udp` |
 | `AUTOBROWSER_FINGERPRINT_HARDWARE_CONCURRENCY` | navigator.hardwareConcurrency (int > 0) | `8` |
@@ -215,7 +215,7 @@ AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser-go-linux-amd64 run-script --fil
 
 | Переменная | Описание | Пример значения |
 |---|---|---|
-| `AUTOBROWSER_BROWSER_ENGINE` | Движок браузера: `patchright` (по умолчанию), `clearcote` (рекомендуется), `fingerprint-chromium` или `cloakbrowser` | `patchright` |
+| `AUTOBROWSER_BROWSER_ENGINE` | Движок браузера: `clearcote`, `chrome`, `fingerprint-chromium`, `cloakbrowser`; `patchright` только в устаревшей Python-версии (её значение по умолчанию) | Go: `clearcote` на Linux/Windows, `chrome` на macOS |
 | `AUTOBROWSER_FINGERPRINT_PLATFORM` | ОС-отпечаток cloakbrowser: `windows` (по умолчанию), `linux`, `macos` | `linux` |
 | `AUTOBROWSER_BROWSER_WEBRTC_POLICY` | Политика WebRTC IP: `default`, `default_public_and_private_interfaces`, `default_public_interface_only`, `disable_non_proxied_udp` (с прокси по умолчанию) | `disable_non_proxied_udp` |
 | `AUTOBROWSER_FINGERPRINT_HARDWARE_CONCURRENCY` | navigator.hardwareConcurrency (целое > 0) | `8` |

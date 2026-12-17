@@ -38,7 +38,7 @@ To build it yourself: `python/scripts/build-binary.sh` (needs Python 3.11+, resu
 
 You only need [uv](https://docs.astral.sh/uv/getting-started/installation/). uv downloads Python and all dependencies by itself, isolated from the system.
 
-The recommended engine is clearcote (Linux and Windows). It downloads its own Chromium build into `~/.autobrowser/browsers/` on the first start (sha256-verified), with no root and no extra steps. It has no macOS build: on macOS use patchright (below). cloakbrowser is not recommended any more: since cloakbrowser 0.8.1 its browser download needs a license key.
+The recommended engine is clearcote (Linux and Windows). It downloads its own Chromium build into `~/.autobrowser/browsers/` on the first start (sha256-verified), with no root and no extra steps. It has no macOS build: on macOS use the Go binary, whose default engine there is chrome (the system Google Chrome). cloakbrowser is not recommended any more: since cloakbrowser 0.8.1 its browser download needs a license key.
 
 `browser.geoip` in the Python build uses `cloakbrowser.geoip`: with uv add the extra, `autobrowser-client[cloak] @ git+...` (the package installs without a license key; the release binaries already include it).
 
@@ -71,7 +71,7 @@ To pin a release, add the tag to the URL: `git+https://github.com/foxzi/autobrow
 
 The first start downloads dependencies and the browser, which takes about a minute. To do it in advance, run the same `uvx --from ... autobrowser install` command with the same environment.
 
-The patchright engine (the default when `AUTOBROWSER_BROWSER_ENGINE` is not set) needs Google Chrome. Install it yourself, or run `autobrowser install`, which on Linux installs a system package and may ask for sudo.
+The patchright engine (the default of the Python version when `AUTOBROWSER_BROWSER_ENGINE` is not set) needs Google Chrome. On macOS the recommended setup is the Go binary with engine chrome. Install it yourself, or run `autobrowser install`, which on Linux installs a system package and may ask for sudo.
 
 ### Options
 
@@ -188,7 +188,7 @@ claude mcp add autobrowser -e AUTOBROWSER_BROWSER_ENGINE=clearcote -- ~/.local/b
 
 Нужен только [uv](https://docs.astral.sh/uv/getting-started/installation/). Он сам скачает Python и все зависимости и изолирует их от системы.
 
-Рекомендуемый движок: clearcote (Linux и Windows). При первом запуске он сам скачивает свою сборку Chromium в `~/.autobrowser/browsers/` (с проверкой sha256), без root и без дополнительных шагов. Сборки под macOS у него нет: на macOS используйте patchright (ниже). cloakbrowser больше не рекомендуется: начиная с cloakbrowser 0.8.1 скачивание его браузера требует лицензионный ключ.
+Рекомендуемый движок: clearcote (Linux и Windows). При первом запуске он сам скачивает свою сборку Chromium в `~/.autobrowser/browsers/` (с проверкой sha256), без root и без дополнительных шагов. Сборки под macOS у него нет: на macOS используйте Go-бинарник, там движок по умолчанию chrome (системный Google Chrome). cloakbrowser больше не рекомендуется: начиная с cloakbrowser 0.8.1 скачивание его браузера требует лицензионный ключ.
 
 `browser.geoip` в Python-версии использует `cloakbrowser.geoip`: при установке через uv добавьте extra, `autobrowser-client[cloak] @ git+...` (пакет ставится без лицензионного ключа; релизные бинари уже содержат его).
 
@@ -221,7 +221,7 @@ claude mcp add autobrowser \
 
 Первый запуск скачивает зависимости и браузер, это занимает около минуты. Чтобы сделать это заранее, выполните ту же команду `uvx --from ... autobrowser install` с теми же переменными окружения.
 
-Движку patchright (по умолчанию, если `AUTOBROWSER_BROWSER_ENGINE` не задан) нужен Google Chrome. Установите его сами или выполните `autobrowser install`: на Linux команда ставит системный пакет и может запросить sudo.
+Движку patchright (по умолчанию в Python-версии, если `AUTOBROWSER_BROWSER_ENGINE` не задан) нужен Google Chrome. На macOS рекомендуется Go-бинарник с движком chrome. Установите его сами или выполните `autobrowser install`: на Linux команда ставит системный пакет и может запросить sudo.
 
 ### Параметры
 
