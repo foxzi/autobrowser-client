@@ -23,6 +23,7 @@ import (
 	"github.com/foxzi/autobrowser-client/go/internal/cloak"
 	"github.com/foxzi/autobrowser-client/go/internal/config"
 	"github.com/foxzi/autobrowser-client/go/internal/engine"
+	"github.com/foxzi/autobrowser-client/go/internal/extensions"
 	"github.com/foxzi/autobrowser-client/go/internal/fingerprint"
 	"github.com/foxzi/autobrowser-client/go/internal/profiles"
 	"github.com/foxzi/autobrowser-client/go/internal/proxy"
@@ -268,6 +269,9 @@ func (s *Session) start(opts Options) (err error) {
 		}
 	}
 	launchArgs = append(launchArgs, fingerprintOptionArgs(settings.Browser.Engine, settings.Browser.FingerprintOptions)...)
+	if opts.Profile != "" {
+		launchArgs = extensionArgs(settings.Browser.Engine, launchArgs, filepath.Join(settings.Profiles.Dir, opts.Profile))
+	}
 	chromeArgs := BuildArgs(settings.Browser.Engine, launchArgs, headless, geoTZ, geoLocale)
 
 	userDataDir := ""
@@ -338,6 +342,27 @@ func (s *Session) start(opts Options) (err error) {
 	}
 	slog.Info("Session is running")
 	return nil
+}
+
+// extensionArgs adds the extensions of the profile directory to the launch
+// args (merged with --load-extension the user already passed).
+func extensionArgs(engine string, args []string, profileDir string) []string {
+	exts := extensions.List(profileDir)
+	if len(exts) == 0 {
+		return args
+	}
+	if engine == "chrome" { // --disable-features=DisableLoadExtensionCommandLineSwitch no longer helps
+		warnUnsupported("chrome", "extensions", "Google Chrome ignores --load-extension: the profile extensions "+
+			"are not loaded, use clearcote, fingerprint-chromium or cloakbrowser")
+		return args
+	}
+	paths := make([]string, len(exts))
+	names := make([]string, len(exts))
+	for i, e := range exts {
+		paths[i], names[i] = e.Path, e.Name
+	}
+	slog.Info("Loading extensions: " + strings.Join(names, ", "))
+	return extensions.MergeArgs(args, paths)
 }
 
 // hideHeadless makes the user agent of headless Chrome say Chrome instead of
