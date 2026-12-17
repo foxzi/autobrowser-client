@@ -9,38 +9,6 @@ permissions:
 
 jobs:
   binary:
-    strategy:
-      matrix:
-        include:
-          - { os: ubuntu-22.04, name: linux-amd64 }
-          - { os: ubuntu-22.04-arm, name: linux-arm64 }
-          - { os: macos-15, name: macos-arm64 }
-          - { os: windows-latest, name: windows-amd64 }
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Build single-file binary
-        shell: bash
-        working-directory: python
-        run: |
-          ./scripts/build-binary.sh
-          ext=""; [ "$RUNNER_OS" = "Windows" ] && ext=".exe"
-          out="autobrowser-${{ matrix.name }}$ext"
-          mv "dist/autobrowser$ext" "$out"
-          "./$out" version
-          python -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest()+'  '+sys.argv[1])" "$out" > "$out.sha256"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.name }}
-          path: python/autobrowser-${{ matrix.name }}*
-
-  go-binary:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -50,11 +18,12 @@ jobs:
           - { goos: darwin, goarch: arm64 }
           - { goos: windows, goarch: amd64 }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
 
       - name: Build static binary
         working-directory: go
@@ -64,48 +33,45 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
         run: |
           ext=""; [ "$GOOS" = "windows" ] && ext=".exe"
-          out="autobrowser-go-$GOOS-$GOARCH$ext"
+          out="autobrowser-$GOOS-$GOARCH$ext"
           version="${GITHUB_REF_NAME#v}"
           go build -trimpath -ldflags "-s -w -X github.com/foxzi/autobrowser-client/go/internal/cli.Version=$version" -o "$out" ./cmd/autobrowser
           if [ "$GOOS-$GOARCH" = "linux-amd64" ]; then
             [ "$(./"$out" version)" = "$version" ]
           fi
-          sha256sum "$out" > "$out.sha256"
+          # 1.0.x only: copies under the names 0.9.x updaters download
+          # (Go: autobrowser-go-*, Python on macOS: autobrowser-macos-arm64)
+          legacy="autobrowser-go-$GOOS-$GOARCH$ext"
+          [ "$GOOS" = "darwin" ] && legacy="$legacy autobrowser-macos-$GOARCH"
+          for f in "$out" $legacy; do
+            [ "$f" = "$out" ] || cp "$out" "$f"
+            sha256sum "$f" > "$f.sha256"
+          done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: go-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: go/autobrowser-go-${{ matrix.goos }}-${{ matrix.goarch }}*
+          name: ${{ matrix.goos }}-${{ matrix.goarch }}
+          path: go/autobrowser-*
 
   release:
-    needs: [binary, go-binary]
+    needs: [binary]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Check tag matches pyproject version
+      - name: Check tag matches the Go version
         run: |
-          version=$(python -c "import tomllib; print(tomllib.load(open('python/pyproject.toml', 'rb'))['project']['version'])")
+          version=$(sed -n 's/^var Version = "\(.*\)"$/\1/p' go/internal/cli/cli.go)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match pyproject version v$version"
+            echo "Tag $GITHUB_REF_NAME does not match go/internal/cli/cli.go version v$version"
             exit 1
           fi
 
-      - name: Build wheel and sdist
-        working-directory: python
-        run: |
-          python -m pip install build
-          python -m build
-
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          path: python/dist
+          path: dist
           merge-multiple: true
 
       - name: Release notes from commits since previous tag
@@ -117,4 +83,4 @@ jobs:
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" python/dist/* --title "$GITHUB_REF_NAME" --notes-file notes.md
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file notes.md

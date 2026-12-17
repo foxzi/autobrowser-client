@@ -27,7 +27,7 @@ func TestIsNewer(t *testing.T) {
 
 func TestAssetName(t *testing.T) {
 	name, err := AssetName()
-	want := "autobrowser-go-" + runtime.GOOS + "-" + runtime.GOARCH
+	want := "autobrowser-" + runtime.GOOS + "-" + runtime.GOARCH
 	if runtime.GOOS == "windows" {
 		want += ".exe"
 	}
@@ -51,7 +51,7 @@ func fakeRelease(t *testing.T, data []byte, digest string) string {
 		if strings.HasSuffix(url, ".sha256") {
 			return []byte(digest + "  autobrowser\n"), nil
 		}
-		if !strings.Contains(url, "/releases/download/v9.9.9/autobrowser-go-") {
+		if !strings.Contains(url, "/releases/download/v9.9.9/autobrowser-"+runtime.GOOS+"-") {
 			t.Errorf("unexpected url %s", url)
 		}
 		return data, nil

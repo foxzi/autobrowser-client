@@ -1,6 +1,6 @@
 // Package updater ports autobrowser_client/updater.py: self-update of the
-// binary from the GitHub releases of the project. The Go binary uses its own
-// assets, autobrowser-go-<os>-<arch>[.exe] with a .sha256 sibling.
+// binary from the GitHub releases of the project. The release has
+// assets autobrowser-<os>-<arch>[.exe] with a .sha256 sibling.
 package updater
 
 import (
@@ -51,7 +51,7 @@ func parse(version string) ([]int, error) {
 	return out, nil
 }
 
-// AssetName is the release asset of this platform, e.g. autobrowser-go-linux-arm64.
+// AssetName is the release asset of this platform, e.g. autobrowser-linux-arm64.
 func AssetName() (string, error) {
 	switch runtime.GOOS {
 	case "linux", "darwin", "windows":
@@ -62,7 +62,7 @@ func AssetName() (string, error) {
 	if runtime.GOARCH == "arm64" {
 		arch = "arm64"
 	}
-	name := "autobrowser-go-" + runtime.GOOS + "-" + arch
+	name := "autobrowser-" + runtime.GOOS + "-" + arch
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
