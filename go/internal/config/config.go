@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -130,6 +131,15 @@ func (s *Settings) Validate() error {
 	return nil
 }
 
+// DefaultEngine is browser.engine when unset: chrome on macOS, where no open
+// antidetect engine has a build, clearcote elsewhere.
+func DefaultEngine(goos string) string {
+	if goos == "darwin" {
+		return "chrome"
+	}
+	return "clearcote"
+}
+
 func newSettings(root map[string]any) (*Settings, error) {
 	d := &decoder{}
 	s := &Settings{}
@@ -138,7 +148,7 @@ func newSettings(root map[string]any) (*Settings, error) {
 	b := d.obj(nil, root, "browser", "headless", "engine", "executablePath", "fingerprintPlatform", "webrtcPolicy", "fingerprintOptions", "geoip", "sandbox", "launchArgs", "userAgent", "viewport")
 	bl := []string{"browser"}
 	s.Browser.Headless = d.boolean(bl, b, "headless", true)
-	s.Browser.Engine = d.literal(bl, b, "engine", "patchright", "patchright", "cloakbrowser", "clearcote", "fingerprint-chromium", "chrome")
+	s.Browser.Engine = d.literal(bl, b, "engine", DefaultEngine(runtime.GOOS), "patchright", "cloakbrowser", "clearcote", "fingerprint-chromium", "chrome")
 	s.Browser.ExecutablePath = d.optStr(bl, b, "executablePath")
 	s.Browser.FingerprintPlatform = d.optLiteral(bl, b, "fingerprintPlatform", "windows", "linux", "macos")
 	s.Browser.WebrtcPolicy = d.optLiteral(bl, b, "webrtcPolicy", "default", "default_public_and_private_interfaces", "default_public_interface_only", "disable_non_proxied_udp")
