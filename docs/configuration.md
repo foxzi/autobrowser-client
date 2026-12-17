@@ -43,7 +43,7 @@ Example `config.yaml`:
 ```yaml
 browser:
   headless: true
-  engine: clearcote   # Go: clearcote (default on Linux/Windows), chrome (default on macOS), fingerprint-chromium, cloakbrowser; Python: patchright (default), cloakbrowser, clearcote, fingerprint-chromium
+  engine: clearcote   # clearcote (default on Linux/Windows), chrome (default on macOS), fingerprint-chromium, cloakbrowser
   executablePath: ''   # clearcote / fingerprint-chromium / chrome: local binary, skips the download or the lookup
   fingerprintPlatform: linux   # cloakbrowser/clearcote/fingerprint-chromium: windows | linux | macos
   webrtcPolicy: disable_non_proxied_udp   # default | default_public_and_private_interfaces | default_public_interface_only | disable_non_proxied_udp
@@ -147,7 +147,7 @@ AUTOBROWSER_MAX_CONTENT_BYTES=1048576
 AUTOBROWSER_CONTENT_FORMAT=html
 ```
 
-`AUTOBROWSER_NO_AUTO_UPDATE=1` is not a config key: it turns off the background self-update of the release binaries (Python and Go).
+`AUTOBROWSER_NO_AUTO_UPDATE=1` is not a config key: it turns off the background self-update of the release binaries.
 
 ### CLI override examples
 
@@ -163,27 +163,25 @@ autobrowser run-script --file scenario.yaml --profile test1
 
 ### Browser engines
 
-`browser.engine` (env `AUTOBROWSER_BROWSER_ENGINE`) selects the stealth engine. Go version (main): `clearcote` | `chrome` | `fingerprint-chromium` | `cloakbrowser`; the default is `clearcote` on Linux and Windows and `chrome` on macOS. Python version (legacy, deprecated): `patchright` | `cloakbrowser` | `clearcote` | `fingerprint-chromium`; the Python default stays `patchright`.
+`browser.engine` (env `AUTOBROWSER_BROWSER_ENGINE`) selects the stealth engine: `clearcote` | `chrome` | `fingerprint-chromium` | `cloakbrowser`; the default is `clearcote` on Linux and Windows and `chrome` on macOS.
 
 | Engine | Platforms | License | Default | Why |
 |---|---|---|---|---|
-| `clearcote` | Linux x64/arm64, Windows x64 (no macOS build) | BSD-3 | Go: Linux, Windows | Open license, fresh Chromium 151, full fingerprint control (`--fingerprint*` switches, all `browser.fingerprintOptions`), no license key; downloaded automatically to `~/.autobrowser/browsers` |
-| `chrome` | macOS, Linux, Windows (system install) | Google Chrome proprietary freeware / Chromium BSD | Go: macOS | No open antidetect engine has a working macOS build (clearcote dropped macOS); system Chrome is signed and updated by Google; but no fingerprint control |
+| `clearcote` | Linux x64/arm64, Windows x64 (no macOS build) | BSD-3 | Linux, Windows | Open license, fresh Chromium 151, full fingerprint control (`--fingerprint*` switches, all `browser.fingerprintOptions`), no license key; downloaded automatically to `~/.autobrowser/browsers` |
+| `chrome` | macOS, Linux, Windows (system install) | Google Chrome proprietary freeware / Chromium BSD | macOS | No open antidetect engine has a working macOS build (clearcote dropped macOS); system Chrome is signed and updated by Google; but no fingerprint control |
 | `fingerprint-chromium` | Linux x64, Windows x64 | BSD-3 | fallback | Chromium 150; no `screenWidth`/`screenHeight`/`gpuVendor`/`gpuRenderer` options |
-| `cloakbrowser` | Linux, macOS, Windows | commercial | - | Python 0.8.1+ needs a license key; Go downloads the free build 146 |
-| `patchright` | where Google Chrome is installed | - | Python only (legacy) | Drives system Chrome via Playwright; not supported in Go (fails at launch with `CONFIG_ERROR`: use `chrome`, `clearcote`, `fingerprint-chromium` or `cloakbrowser`) |
+| `cloakbrowser` | Linux, macOS, Windows | commercial | - | Downloads the free build 146 |
 
-| Engine | Stealth method | Chromium | Hard dep |
-|---|---|---|---|
-| `patchright` | JS injection via init scripts, uses system Chrome (`channel="chrome"`) | system | yes |
-| `cloakbrowser` | C++ level patches, own binary auto-downloaded on first use; needs a license key since cloakbrowser 0.8.1 (commercial) | bundled | no (optional) |
-| `clearcote` | C++ level patches, open build downloaded by autobrowser | 151.0.7922.108 | no |
-| `chrome` | none: system Google Chrome / Chromium (Go only) | system | no |
-| `fingerprint-chromium` | Fingerprint patches on ungoogled-chromium, downloaded by autobrowser | 150.0.7871.186 | no |
+| Engine | Stealth method | Chromium |
+|---|---|---|
+| `cloakbrowser` | C++ level patches, own binary auto-downloaded on first use (free build 146) | bundled |
+| `clearcote` | C++ level patches, open build downloaded by autobrowser | 151.0.7922.108 |
+| `chrome` | none: system Google Chrome / Chromium | system |
+| `fingerprint-chromium` | Fingerprint patches on ungoogled-chromium, downloaded by autobrowser | 150.0.7871.186 |
 
-All engines support profiles, proxy, fingerprint injection, viewport, userAgent, all CLI commands, and all API endpoints. `clearcote` and `fingerprint-chromium` work in both the Python and the Go build.
+All engines support profiles, proxy, fingerprint injection, viewport, userAgent, all CLI commands, and all API endpoints.
 
-`clearcote` is the default and recommended stealth engine on Linux and Windows; `fingerprint-chromium` is the fallback (linux x64, windows x64). They exist because CloakBrowser became commercial: since the cloakbrowser package 0.8.1 the browser download needs a license key (a free key by email with one concurrent session, or a paid one), so a fresh `cloakbrowser` setup fails without it. cloakbrowser stays supported for existing users who have a key or an already downloaded binary. clearcote has no macOS build: on macOS the Go version uses `chrome` by default (the Python version uses patchright).
+`clearcote` is the default and recommended stealth engine on Linux and Windows; `fingerprint-chromium` is the fallback (linux x64, windows x64). They exist because CloakBrowser became commercial: since the cloakbrowser package 0.8.1 new builds need a license key. autobrowser downloads the pinned free build 146 without a key, so `cloakbrowser` stays available for existing users, but its Chromium does not get newer. clearcote has no macOS build: on macOS the Go version uses `chrome` by default.
 
 | Engine | Binary source | Version | License | Platforms | Notes |
 |---|---|---|---|---|---|
@@ -198,16 +196,9 @@ Only linux x64 was tested live. On other platforms the launch fails with `<engin
 
 Launch flags are the same as for cloakbrowser: `--fingerprint=<random seed>`, `--fingerprint-platform` from `browser.fingerprintPlatform`, `launchArgs`, profiles, headless, viewport, userAgent. Proxy: neither engine supports SOCKS5 with a username and password natively; the built-in relay handles it (http and socks5 with auth), nothing to configure.
 
-clearcote and fingerprint-chromium need no extra Python dependency: the Python build drives them through patchright with `executable_path`. Only `cloakbrowser` and `browser.geoip` (below) need the `cloak` extra. Release binaries (Python) already include it. From source, install the optional dependency first (the package is not on PyPI):
-
-```bash
-cd python
-pip install -e ".[cloak]"
-```
-
 Engine is a process-wide setting (config file or env var `AUTOBROWSER_BROWSER_ENGINE`). It cannot be changed per session or per API request.
 
-The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) supports `clearcote`, `chrome`, `fingerprint-chromium` and `cloakbrowser`. `patchright` is Python-only: with `AUTOBROWSER_BROWSER_ENGINE=patchright` it fails at launch with `CONFIG_ERROR` telling to use `chrome` (system Google Chrome), `clearcote`, `fingerprint-chromium` or `cloakbrowser`. It needs neither pip nor the `cloak` extra: `autobrowser install` and the geoip lookup download what they need themselves.
+The binary (`autobrowser-<os>-<arch>`, see [go/README.md](../go/README.md)) supports `clearcote`, `chrome`, `fingerprint-chromium` and `cloakbrowser`. The `patchright` engine of 0.9.x was removed: `AUTOBROWSER_BROWSER_ENGINE=patchright` fails at launch with `CONFIG_ERROR` telling to use `chrome` (system Google Chrome), `clearcote`, `fingerprint-chromium` or `cloakbrowser` (see [releases.md](releases.md#migrating-from-09x)). `autobrowser install` and the geoip lookup download what they need themselves.
 
 #### Engine `chrome` (Go)
 
@@ -224,7 +215,7 @@ Runs the system Google Chrome or Chromium; nothing is downloaded. It is the Go d
 - `autobrowser install` with this engine prints the found Chrome path and downloads nothing.
 - CI job `chrome-smoke` (macos-15 with preinstalled Google Chrome, and ubuntu) runs a script with `navigator.webdriver` false and no `HeadlessChrome`, plus MCP `initialize` / `tools/list` (`go/scripts/smoke_chrome.sh`).
 
-`browser.fingerprintPlatform` (env `AUTOBROWSER_FINGERPRINT_PLATFORM`) sets the OS that cloakbrowser, clearcote and fingerprint-chromium present (`--fingerprint-platform`): `windows`, `linux` or `macos`. Unset keeps the engine default (Windows for cloakbrowser). If a Cloudflare challenge loops (checkbox passes, then the challenge reappears), set `linux`: on a desktop Linux host the Windows fingerprint looped on criptonoticias.com while `linux` passed (in the Docker image both passed). Ignored by patchright.
+`browser.fingerprintPlatform` (env `AUTOBROWSER_FINGERPRINT_PLATFORM`) sets the OS that cloakbrowser, clearcote and fingerprint-chromium present (`--fingerprint-platform`): `windows`, `linux` or `macos`. Unset keeps the engine default (Windows for cloakbrowser). If a Cloudflare challenge loops (checkbox passes, then the challenge reappears), set `linux`: on a desktop Linux host the Windows fingerprint looped on criptonoticias.com while `linux` passed (in the Docker image both passed).
 
 `browser.webrtcPolicy` (env `AUTOBROWSER_BROWSER_WEBRTC_POLICY`) sets the Chromium WebRTC IP handling policy, which decides which local and public IPs a page can read through ICE candidates: `default`, `default_public_and_private_interfaces`, `default_public_interface_only` or `disable_non_proxied_udp`. Unset: `disable_non_proxied_udp` when `proxy.enabled` is true (WebRTC UDP would bypass the proxy and leak the real IP), otherwise the setting is not touched and the engine default applies. Chromium has no working command-line switch for it (`--force-webrtc-ip-handling-policy` is ignored by every engine), so the value is written to `<user-data-dir>/Default/Preferences` (`webrtc.ip_handling_policy`) before the browser starts; other keys of an existing file are kept. This also covers incognito contexts. With `--profile` the value stays in the profile's `Preferences`; without a profile a temporary profile directory is used and removed on close. It applies to all engines.
 
@@ -232,7 +223,6 @@ Live result, ICE candidates with a STUN server in Docker (container IP `172.17.0
 
 | engine | no setting, fresh profile | `default` | `disable_non_proxied_udp` |
 |---|---|---|---|
-| patchright (Chrome) | mDNS host + srflx 172.17.0.4 (also behind an HTTP proxy) | same | none |
 | clearcote | none | mDNS host + srflx | none |
 | fingerprint-chromium | none | host 172.17.0.4 + srflx | none |
 | cloakbrowser | none | host 172.17.0.4 + srflx | none |
@@ -257,27 +247,23 @@ The switches are appended to the launch arguments after `--fingerprint-platform`
 
 Live check (PASS = the page saw the value, UNSUPPORTED = the engine ignores the switch):
 
-| option | clearcote | fingerprint-chromium | cloakbrowser | patchright |
-|---|---|---|---|---|
-| hardwareConcurrency | PASS | PASS | PASS | UNSUPPORTED |
-| deviceMemory | PASS | PASS | PASS | UNSUPPORTED |
-| brand | PASS | PASS | PASS | UNSUPPORTED |
-| brandVersion | PASS | PASS | PASS | UNSUPPORTED |
-| platformVersion | PASS | PASS | PASS | UNSUPPORTED |
-| screenWidth | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
-| screenHeight | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
-| gpuVendor | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
-| gpuRenderer | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
+| option | clearcote | fingerprint-chromium | cloakbrowser |
+|---|---|---|---|
+| hardwareConcurrency | PASS | PASS | PASS |
+| deviceMemory | PASS | PASS | PASS |
+| brand | PASS | PASS | PASS |
+| brandVersion | PASS | PASS | PASS |
+| platformVersion | PASS | PASS | PASS |
+| screenWidth | PASS | UNSUPPORTED | PASS |
+| screenHeight | PASS | UNSUPPORTED | PASS |
+| gpuVendor | PASS | UNSUPPORTED | PASS |
+| gpuRenderer | PASS | UNSUPPORTED | PASS |
 
 The check read `navigator.hardwareConcurrency`, `navigator.deviceMemory`, the `userAgentData` brands, `getHighEntropyValues` (`platformVersion`, `fullVersionList`), `screen.width`/`screen.height` and WebGL `UNMASKED_VENDOR`/`UNMASKED_RENDERER`. `brand: Edge` also adds `Edg/<version>` to the user agent. On clearcote `screenWidth`/`screenHeight` change `screen.width`/`screen.height` but not `screen.availWidth`/`screen.availHeight`.
 
-`browser.geoip` (env `AUTOBROWSER_GEOIP`, default `false`) sets the browser timezone and language from the exit IP: through the proxy when one is configured, otherwise the machine's own public IP. Without it the browser keeps the host timezone, which may not match the proxy country (for example `Europe/Moscow` with a Finnish IP), and anti-bot systems can treat that as a sign of spoofing. It works with all engines: cloakbrowser gets the `--fingerprint-timezone`/`--lang` flags, clearcote and fingerprint-chromium get `--timezone=<tz>` and `--accept-lang=<locale>` (they ignore cloakbrowser's `--fingerprint-timezone`/`--fingerprint-locale`), patchright gets the context `timezone_id`/`locale`. The language follows the country, so sites switch their UI language too (a Finnish IP gives `fi-FI`). In Python the lookup uses cloakbrowser's GeoIP module for all engines: it needs `pip install 'cloakbrowser[geoip]'` (included in the `cloak` extra and the Python release binaries; the Go binary and the Docker image have GeoIP built in), finds the exit IP through public echo services (api.ipify.org, checkip.amazonaws.com, ifconfig.me) and on first use downloads the GeoLite2-City database (~70 MB) to `~/.cloakbrowser/geoip/`. If the lookup fails, the session does not start.
+`browser.geoip` (env `AUTOBROWSER_GEOIP`, default `false`) sets the browser timezone and language from the exit IP: through the proxy when one is configured, otherwise the machine's own public IP. Without it the browser keeps the host timezone, which may not match the proxy country (for example `Europe/Moscow` with a Finnish IP), and anti-bot systems can treat that as a sign of spoofing. It works with all engines: cloakbrowser gets the `--fingerprint-timezone`/`--lang` flags, clearcote and fingerprint-chromium get `--timezone=<tz>` and `--accept-lang=<locale>` (they ignore cloakbrowser's `--fingerprint-timezone`/`--fingerprint-locale`). The language follows the country, so sites switch their UI language too (a Finnish IP gives `fi-FI`). The Go binary and the Docker image have GeoIP built in; it finds the exit IP through public echo services (api.ipify.org, checkip.amazonaws.com, ifconfig.me) and on first use downloads the GeoLite2-City database (~70 MB) to `~/.cloakbrowser/geoip/`. If the lookup fails, the session does not start.
 
-`browser.sandbox` (env `AUTOBROWSER_BROWSER_SANDBOX`, default `true`) keeps the Chromium sandbox on. With `false`, `--no-sandbox` is added exactly once. When the process runs as root (uid 0, Linux/macOS), `--no-sandbox` is always added and a warning is logged once, because Chromium refuses to start sandboxed as root. It applies to all engines (patchright, cloakbrowser, clearcote, fingerprint-chromium). `launchArgs` are passed as they are, so a `--no-sandbox` you put there stays. For the "No usable sandbox" launch error see [troubleshooting.md](troubleshooting.md#11-no-usable-sandbox).
-
-### Headless user agent (patchright)
-
-Headless Chrome sends `HeadlessChrome/<version>` in the User-Agent, and Cloudflare often answers it with a plain 403 before any challenge. When patchright runs headless and `userAgent` is not set, the session detects the real browser UA (a short extra headless launch on start) and uses it with `HeadlessChrome` replaced by `Chrome`. An explicit `userAgent` disables this.
+`browser.sandbox` (env `AUTOBROWSER_BROWSER_SANDBOX`, default `true`) keeps the Chromium sandbox on. With `false`, `--no-sandbox` is added exactly once. When the process runs as root (uid 0, Linux/macOS), `--no-sandbox` is always added and a warning is logged once, because Chromium refuses to start sandboxed as root. It applies to all engines (cloakbrowser, clearcote, fingerprint-chromium, chrome). `launchArgs` are passed as they are, so a `--no-sandbox` you put there stays. For the "No usable sandbox" launch error see [troubleshooting.md](troubleshooting.md#11-no-usable-sandbox).
 
 ### Platform spoofing
 
@@ -334,7 +320,6 @@ When running in Docker:
 - the default container base is `Ubuntu 24.04`;
 - the image is built from the Go client (`go/Dockerfile`, `docker compose -f go/compose.yaml build`): a static binary `/usr/local/bin/autobrowser`, non-root user `browser`, `WORKDIR /app`, `VOLUME /data/profiles` (`AUTOBROWSER_PROFILE_DIR=/data/profiles`), port 8080, healthcheck `/health`;
 - examples are not in the image: mount them, e.g. `-v "$PWD/examples:/examples:ro"` and `--file /examples/simple.yaml`;
-- the Go client has [known differences](../go/README.md#known-differences) from the Python one.
 - Docker's default seccomp profile leaves Chromium no usable sandbox, so the image sets `AUTOBROWSER_BROWSER_SANDBOX=false`. To keep the sandbox, relax seccomp and enable it back (compose: `security_opt: [seccomp=unconfined]`):
 
 ```bash
@@ -343,7 +328,7 @@ docker run --rm --security-opt seccomp=unconfined -e AUTOBROWSER_BROWSER_SANDBOX
 
 #### Browser engines in Docker
 
-The Docker image runs the Go client, which supports three engines (there is no `patchright` in the image):
+The Docker image runs the Go client, which supports three engines:
 
 | Engine | Binary location | Enabled by default |
 |---|---|---|
@@ -411,7 +396,7 @@ docker run --rm -v cloakbrowser:/home/browser/.cloakbrowser -e AUTOBROWSER_BROWS
 ```yaml
 browser:
   headless: true
-  engine: clearcote   # Go: clearcote (по умолчанию на Linux/Windows), chrome (по умолчанию на macOS), fingerprint-chromium, cloakbrowser; Python: patchright (по умолчанию), cloakbrowser, clearcote, fingerprint-chromium
+  engine: clearcote   # clearcote (по умолчанию на Linux/Windows), chrome (по умолчанию на macOS), fingerprint-chromium, cloakbrowser
   executablePath: ''   # clearcote / fingerprint-chromium / chrome: локальный бинарник, пропускает загрузку или поиск
   fingerprintPlatform: linux   # cloakbrowser/clearcote/fingerprint-chromium: windows | linux | macos
   webrtcPolicy: disable_non_proxied_udp   # default | default_public_and_private_interfaces | default_public_interface_only | disable_non_proxied_udp
@@ -515,7 +500,7 @@ AUTOBROWSER_MAX_CONTENT_BYTES=1048576
 AUTOBROWSER_CONTENT_FORMAT=html
 ```
 
-`AUTOBROWSER_NO_AUTO_UPDATE=1` - не ключ конфига: она отключает фоновое самообновление release-бинарей (Python и Go).
+`AUTOBROWSER_NO_AUTO_UPDATE=1` - не ключ конфига: она отключает фоновое самообновление release-бинарей.
 
 ### Примеры переопределения через CLI
 
@@ -531,27 +516,25 @@ autobrowser run-script --file scenario.yaml --profile test1
 
 ### Движки браузера
 
-`browser.engine` (env `AUTOBROWSER_BROWSER_ENGINE`) выбирает движок. Go-версия (основная): `clearcote` | `chrome` | `fingerprint-chromium` | `cloakbrowser`; по умолчанию `clearcote` на Linux и Windows и `chrome` на macOS. Python-версия (устаревшая, deprecated): `patchright` | `cloakbrowser` | `clearcote` | `fingerprint-chromium`; значение по умолчанию в Python остаётся `patchright`.
+`browser.engine` (env `AUTOBROWSER_BROWSER_ENGINE`) выбирает движок: `clearcote` | `chrome` | `fingerprint-chromium` | `cloakbrowser`; по умолчанию `clearcote` на Linux и Windows и `chrome` на macOS.
 
 | Движок | Платформы | Лицензия | По умолчанию | Почему |
 |---|---|---|---|---|
-| `clearcote` | Linux x64/arm64, Windows x64 (сборки под macOS нет) | BSD-3 | Go: Linux, Windows | Открытая лицензия, свежий Chromium 151, полный контроль отпечатка (переключатели `--fingerprint*`, все `browser.fingerprintOptions`), лицензионный ключ не нужен; скачивается автоматически в `~/.autobrowser/browsers` |
-| `chrome` | macOS, Linux, Windows (системная установка) | Google Chrome проприетарный freeware / Chromium BSD | Go: macOS | Ни у одного открытого антидетект-движка нет рабочей сборки под macOS (clearcote отказался от macOS); системный Chrome подписан и обновляется Google; но контроля отпечатка нет |
+| `clearcote` | Linux x64/arm64, Windows x64 (сборки под macOS нет) | BSD-3 | Linux, Windows | Открытая лицензия, свежий Chromium 151, полный контроль отпечатка (переключатели `--fingerprint*`, все `browser.fingerprintOptions`), лицензионный ключ не нужен; скачивается автоматически в `~/.autobrowser/browsers` |
+| `chrome` | macOS, Linux, Windows (системная установка) | Google Chrome проприетарный freeware / Chromium BSD | macOS | Ни у одного открытого антидетект-движка нет рабочей сборки под macOS (clearcote отказался от macOS); системный Chrome подписан и обновляется Google; но контроля отпечатка нет |
 | `fingerprint-chromium` | Linux x64, Windows x64 | BSD-3 | запасной | Chromium 150; нет опций `screenWidth`/`screenHeight`/`gpuVendor`/`gpuRenderer` |
-| `cloakbrowser` | Linux, macOS, Windows | коммерческая | - | В Python 0.8.1+ нужен лицензионный ключ; Go скачивает бесплатную сборку 146 |
-| `patchright` | где установлен Google Chrome | - | только Python (legacy) | Управляет системным Chrome через Playwright; в Go не поддерживается (при запуске `CONFIG_ERROR`: используйте `chrome`, `clearcote`, `fingerprint-chromium` или `cloakbrowser`) |
+| `cloakbrowser` | Linux, macOS, Windows | коммерческая | - | Скачивает бесплатную сборку 146 |
 
-| Движок | Метод стелс | Chromium | Обяз. зависимость |
-|---|---|---|---|
-| `patchright` | JS-инъекции через init-скрипты, системный Chrome (`channel="chrome"`) | системный | да |
-| `cloakbrowser` | Патчи на уровне C++, собственный бинарник (автозагрузка при первом запуске); начиная с cloakbrowser 0.8.1 нужен лицензионный ключ (коммерческий) | встроенный | нет (опционально) |
-| `clearcote` | Патчи на уровне C++, открытая сборка, скачивается autobrowser | 151.0.7922.108 | нет |
-| `chrome` | нет: системный Google Chrome / Chromium (только Go) | системный | нет |
-| `fingerprint-chromium` | Патчи отпечатка поверх ungoogled-chromium, скачивается autobrowser | 150.0.7871.186 | нет |
+| Движок | Метод стелс | Chromium |
+|---|---|---|
+| `cloakbrowser` | Патчи на уровне C++, собственный бинарник (автозагрузка при первом запуске, бесплатная сборка 146) | встроенный |
+| `clearcote` | Патчи на уровне C++, открытая сборка, скачивается autobrowser | 151.0.7922.108 |
+| `chrome` | нет: системный Google Chrome / Chromium | системный |
+| `fingerprint-chromium` | Патчи отпечатка поверх ungoogled-chromium, скачивается autobrowser | 150.0.7871.186 |
 
-Все движки поддерживают профили, прокси, инъекцию fingerprint, viewport, userAgent, все CLI-команды и все API-endpoints. `clearcote` и `fingerprint-chromium` работают и в Python-, и в Go-сборке.
+Все движки поддерживают профили, прокси, инъекцию fingerprint, viewport, userAgent, все CLI-команды и все API-endpoints.
 
-`clearcote` - движок по умолчанию и рекомендуемый стелс-движок на Linux и Windows; `fingerprint-chromium` - запасной вариант (linux x64, windows x64). Они добавлены, потому что CloakBrowser стал коммерческим: начиная с пакета cloakbrowser 0.8.1 скачивание браузера требует лицензионный ключ (бесплатный ключ по email с одной одновременной сессией или платный), поэтому новая установка `cloakbrowser` без ключа не работает. cloakbrowser остаётся поддержанным для тех, у кого есть ключ или уже скачанный бинарник. Сборки clearcote под macOS нет: на macOS Go-версия по умолчанию использует `chrome` (Python-версия - patchright).
+`clearcote` - движок по умолчанию и рекомендуемый стелс-движок на Linux и Windows; `fingerprint-chromium` - запасной вариант (linux x64, windows x64). Они добавлены, потому что CloakBrowser стал коммерческим: начиная с пакета cloakbrowser 0.8.1 новые сборки требуют лицензионный ключ. autobrowser скачивает зафиксированную бесплатную сборку 146 без ключа, поэтому `cloakbrowser` остаётся доступным для существующих пользователей, но его Chromium не обновляется. Сборки clearcote под macOS нет: на macOS Go-версия по умолчанию использует `chrome`.
 
 | Движок | Источник бинарника | Версия | Лицензия | Платформы | Примечания |
 |---|---|---|---|---|---|
@@ -581,18 +564,11 @@ autobrowser run-script --file scenario.yaml --profile test1
 
 `browser.fingerprintPlatform`, `launchArgs`, профили, headless, viewport, userAgent. Прокси: ни один из движков не поддерживает SOCKS5 с логином и паролем сам; это делает встроенный relay (http и socks5 с авторизацией), настраивать ничего не нужно.
 
-clearcote и fingerprint-chromium не требуют дополнительных Python-зависимостей: Python-версия запускает их через patchright с `executable_path`. Extra `cloak` нужен только для `cloakbrowser` и для `browser.geoip` (ниже). Release-бинари (Python) уже содержат его. При установке из исходников сначала поставьте опциональную зависимость (пакета нет в PyPI):
-
-```bash
-cd python
-pip install -e ".[cloak]"
-```
-
 Движок — это настройка уровня процесса (конфиг-файл или переменная окружения `AUTOBROWSER_BROWSER_ENGINE`). Его нельзя изменить на уровне сессии или API-запроса.
 
-Go-бинарь (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) поддерживает `clearcote`, `chrome`, `fingerprint-chromium` и `cloakbrowser`. `patchright` есть только в Python: с `AUTOBROWSER_BROWSER_ENGINE=patchright` Go-бинарь при запуске даёт `CONFIG_ERROR` с советом использовать `chrome` (системный Google Chrome), `clearcote`, `fingerprint-chromium` или `cloakbrowser`. Ему не нужны ни pip, ни extra `cloak`: `autobrowser install` и определение geoip скачивают всё необходимое сами.
+Бинарь (`autobrowser-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) поддерживает `clearcote`, `chrome`, `fingerprint-chromium` и `cloakbrowser`. Движок `patchright` из 0.9.x удалён: с `AUTOBROWSER_BROWSER_ENGINE=patchright` запуск даёт `CONFIG_ERROR` с советом использовать `chrome` (системный Google Chrome), `clearcote`, `fingerprint-chromium` или `cloakbrowser` (см. [releases.md](releases.md#переход-с-09x)). `autobrowser install` и определение geoip скачивают всё необходимое сами.
 
-`browser.fingerprintPlatform` (env `AUTOBROWSER_FINGERPRINT_PLATFORM`) задаёт ОС, которую показывают cloakbrowser, clearcote и fingerprint-chromium (`--fingerprint-platform`): `windows`, `linux` или `macos`. Если не задано, используется значение движка по умолчанию (Windows у cloakbrowser). Если Cloudflare challenge зацикливается (чекбокс пройден, но challenge появляется снова), ставьте `linux`: на десктопном Linux-хосте Windows-отпечаток зацикливался на criptonoticias.com, а `linux` проходил (в Docker-образе проходили оба). Для patchright игнорируется.
+`browser.fingerprintPlatform` (env `AUTOBROWSER_FINGERPRINT_PLATFORM`) задаёт ОС, которую показывают cloakbrowser, clearcote и fingerprint-chromium (`--fingerprint-platform`): `windows`, `linux` или `macos`. Если не задано, используется значение движка по умолчанию (Windows у cloakbrowser). Если Cloudflare challenge зацикливается (чекбокс пройден, но challenge появляется снова), ставьте `linux`: на десктопном Linux-хосте Windows-отпечаток зацикливался на criptonoticias.com, а `linux` проходил (в Docker-образе проходили оба).
 
 `browser.webrtcPolicy` (env `AUTOBROWSER_BROWSER_WEBRTC_POLICY`) задаёт политику обработки IP в WebRTC Chromium, то есть какие локальные и публичные IP страница может прочитать через ICE-кандидаты: `default`, `default_public_and_private_interfaces`, `default_public_interface_only` или `disable_non_proxied_udp`. Если не задано: `disable_non_proxied_udp`, когда `proxy.enabled` равен true (UDP WebRTC обошёл бы прокси и раскрыл настоящий IP), иначе настройка не трогается и действует значение движка. У Chromium нет рабочего флага командной строки (`--force-webrtc-ip-handling-policy` игнорируется всеми движками), поэтому значение записывается в `<user-data-dir>/Default/Preferences` (`webrtc.ip_handling_policy`) до запуска браузера; остальные ключи существующего файла сохраняются. Это действует и на инкогнито-контексты. С `--profile` значение остаётся в `Preferences` профиля; без профиля используется временный каталог профиля, который удаляется при закрытии. Применяется ко всем движкам.
 
@@ -600,7 +576,6 @@ Go-бинарь (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/REA
 
 | движок | без настройки, чистый профиль | `default` | `disable_non_proxied_udp` |
 |---|---|---|---|
-| patchright (Chrome) | mDNS host + srflx 172.17.0.4 (и за HTTP-прокси тоже) | так же | нет |
 | clearcote | нет | mDNS host + srflx | нет |
 | fingerprint-chromium | нет | host 172.17.0.4 + srflx | нет |
 | cloakbrowser | нет | host 172.17.0.4 + srflx | нет |
@@ -625,27 +600,23 @@ Go-бинарь (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/REA
 
 Живая проверка (PASS = страница увидела значение, UNSUPPORTED = движок игнорирует флаг):
 
-| опция | clearcote | fingerprint-chromium | cloakbrowser | patchright |
-|---|---|---|---|---|
-| hardwareConcurrency | PASS | PASS | PASS | UNSUPPORTED |
-| deviceMemory | PASS | PASS | PASS | UNSUPPORTED |
-| brand | PASS | PASS | PASS | UNSUPPORTED |
-| brandVersion | PASS | PASS | PASS | UNSUPPORTED |
-| platformVersion | PASS | PASS | PASS | UNSUPPORTED |
-| screenWidth | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
-| screenHeight | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
-| gpuVendor | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
-| gpuRenderer | PASS | UNSUPPORTED | PASS | UNSUPPORTED |
+| опция | clearcote | fingerprint-chromium | cloakbrowser |
+|---|---|---|---|
+| hardwareConcurrency | PASS | PASS | PASS |
+| deviceMemory | PASS | PASS | PASS |
+| brand | PASS | PASS | PASS |
+| brandVersion | PASS | PASS | PASS |
+| platformVersion | PASS | PASS | PASS |
+| screenWidth | PASS | UNSUPPORTED | PASS |
+| screenHeight | PASS | UNSUPPORTED | PASS |
+| gpuVendor | PASS | UNSUPPORTED | PASS |
+| gpuRenderer | PASS | UNSUPPORTED | PASS |
 
 Проверка читала `navigator.hardwareConcurrency`, `navigator.deviceMemory`, бренды `userAgentData`, `getHighEntropyValues` (`platformVersion`, `fullVersionList`), `screen.width`/`screen.height` и WebGL `UNMASKED_VENDOR`/`UNMASKED_RENDERER`. `brand: Edge` также добавляет `Edg/<версия>` в user agent. На clearcote `screenWidth`/`screenHeight` меняют `screen.width`/`screen.height`, но не `screen.availWidth`/`screen.availHeight`.
 
-`browser.geoip` (env `AUTOBROWSER_GEOIP`, по умолчанию `false`) задаёт часовой пояс и язык браузера по выходному IP: через прокси, если он настроен, иначе по собственному публичному IP машины. Без этой настройки у браузера остаётся часовой пояс хоста, который может не совпадать со страной прокси (например, `Europe/Moscow` при финском IP), и антибот-системы могут принять это за признак подмены. Работает со всеми движками: cloakbrowser получает флаги `--fingerprint-timezone`/`--lang`, clearcote и fingerprint-chromium получают `--timezone=<tz>` и `--accept-lang=<locale>` (флаги `--fingerprint-timezone`/`--fingerprint-locale` cloakbrowser они игнорируют), patchright получает `timezone_id`/`locale` контекста. Язык берётся по стране, поэтому сайты тоже переключают язык интерфейса (финский IP даёт `fi-FI`). В Python определение идёт через модуль GeoIP из cloakbrowser для всех движков: нужен `pip install 'cloakbrowser[geoip]'` (входит в extra `cloak` и Python release-бинари; Go-бинарь и Docker-образ имеют GeoIP встроенным), выходной IP узнаётся через публичные сервисы (api.ipify.org, checkip.amazonaws.com, ifconfig.me), а при первом использовании скачивается база GeoLite2-City (~70 МБ) в `~/.cloakbrowser/geoip/`. Если определить не удалось, сессия не запускается.
+`browser.geoip` (env `AUTOBROWSER_GEOIP`, по умолчанию `false`) задаёт часовой пояс и язык браузера по выходному IP: через прокси, если он настроен, иначе по собственному публичному IP машины. Без этой настройки у браузера остаётся часовой пояс хоста, который может не совпадать со страной прокси (например, `Europe/Moscow` при финском IP), и антибот-системы могут принять это за признак подмены. Работает со всеми движками: cloakbrowser получает флаги `--fingerprint-timezone`/`--lang`, clearcote и fingerprint-chromium получают `--timezone=<tz>` и `--accept-lang=<locale>` (флаги `--fingerprint-timezone`/`--fingerprint-locale` cloakbrowser они игнорируют). Язык берётся по стране, поэтому сайты тоже переключают язык интерфейса (финский IP даёт `fi-FI`). GeoIP встроен в Go-бинарь и Docker-образ; выходной IP узнаётся через публичные сервисы (api.ipify.org, checkip.amazonaws.com, ifconfig.me), а при первом использовании скачивается база GeoLite2-City (~70 МБ) в `~/.cloakbrowser/geoip/`. Если определить не удалось, сессия не запускается.
 
-`browser.sandbox` (env `AUTOBROWSER_BROWSER_SANDBOX`, по умолчанию `true`) оставляет песочницу Chromium включённой. При `false` флаг `--no-sandbox` добавляется ровно один раз. Если процесс запущен от root (uid 0, Linux/macOS), `--no-sandbox` добавляется всегда, а предупреждение пишется в лог один раз: Chromium не стартует с песочницей под root. Работает со всеми движками (patchright, cloakbrowser, clearcote, fingerprint-chromium). `launchArgs` передаются как есть, поэтому указанный там `--no-sandbox` остаётся. Про ошибку запуска «No usable sandbox» см. [troubleshooting.md](troubleshooting.md#11-no-usable-sandbox-нет-песочницы).
-
-### User-Agent в режиме без окна (patchright)
-
-Chrome без окна отправляет в User-Agent `HeadlessChrome/<версия>`, и Cloudflare часто сразу отвечает на это обычным 403, без challenge. Если patchright запущен без окна и `userAgent` не задан, сессия определяет реальный UA браузера (короткий дополнительный запуск при старте) и использует его, заменив `HeadlessChrome` на `Chrome`. Явный `userAgent` отключает эту замену.
+`browser.sandbox` (env `AUTOBROWSER_BROWSER_SANDBOX`, по умолчанию `true`) оставляет песочницу Chromium включённой. При `false` флаг `--no-sandbox` добавляется ровно один раз. Если процесс запущен от root (uid 0, Linux/macOS), `--no-sandbox` добавляется всегда, а предупреждение пишется в лог один раз: Chromium не стартует с песочницей под root. Работает со всеми движками (cloakbrowser, clearcote, fingerprint-chromium, chrome). `launchArgs` передаются как есть, поэтому указанный там `--no-sandbox` остаётся. Про ошибку запуска «No usable sandbox» см. [troubleshooting.md](troubleshooting.md#11-no-usable-sandbox-нет-песочницы).
 
 ### Подмена платформы (platform spoofing)
 
@@ -702,7 +673,6 @@ session:
 - базовый образ контейнера по умолчанию - `Ubuntu 24.04`;
 - образ собирается из Go-клиента (`go/Dockerfile`, `docker compose -f go/compose.yaml build`): статический бинарь `/usr/local/bin/autobrowser`, пользователь `browser` без root, `WORKDIR /app`, `VOLUME /data/profiles` (`AUTOBROWSER_PROFILE_DIR=/data/profiles`), порт 8080, healthcheck `/health`;
 - примеров в образе нет: монтируйте их, например `-v "$PWD/examples:/examples:ro"` и `--file /examples/simple.yaml`;
-- у Go-клиента есть [известные отличия](../go/README.ru.md#известные-отличия) от Python-версии.
 - Профиль seccomp Docker по умолчанию не оставляет Chromium рабочей песочницы, поэтому образ задаёт `AUTOBROWSER_BROWSER_SANDBOX=false`. Чтобы сохранить песочницу, ослабьте seccomp и включите её обратно (compose: `security_opt: [seccomp=unconfined]`):
 
 ```bash
@@ -711,7 +681,7 @@ docker run --rm --security-opt seccomp=unconfined -e AUTOBROWSER_BROWSER_SANDBOX
 
 #### Движки браузера в Docker
 
-В Docker-образе работает Go-клиент, он поддерживает три движка (`patchright` в образе нет):
+В Docker-образе работает Go-клиент, он поддерживает три движка:
 
 | Движок | Расположение бинарника | По умолчанию |
 |---|---|---|

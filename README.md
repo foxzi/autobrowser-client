@@ -16,10 +16,10 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 
 ### Repository layout
 
-- `go/` - the main version (go-rod over CDP) and the source of the Docker image (`go/Dockerfile`, `go/compose.yaml`): CLI, HTTP API and MCP server, with a few [known differences](go/README.md#known-differences) from Python; see [go/README.md](go/README.md).
-- `python/` - legacy, deprecated: the last full Python release is 0.9.0, removal is planned in 1.0.0.
+- `go/` - the only version (go-rod over CDP) and the source of the Docker image (`go/Dockerfile`, `go/compose.yaml`): CLI, HTTP API and MCP server; see [go/README.md](go/README.md).
+- Python version removed in 1.0.0 (0.9.0 was the last release with it); migration: [docs/releases.md](docs/releases.md#migrating-from-09x).
 - Why Go: one codebase instead of two, no Playwright or Python runtime, a single static binary, a Docker image of 871 MB (Go) vs 2.11 GB (Python with engines).
-- Shared: `docs/`, `examples/`, `scenario.schema.json`. CI builds both versions until 1.0.0.
+- Shared: `docs/`, `examples/`, `scenario.schema.json`.
 
 ### Engines
 
@@ -28,14 +28,13 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 | `clearcote` | Linux x64/arm64, Windows x64 | BSD-3 | Linux, Windows | Open license, fresh Chromium 151, full fingerprint control, no license key |
 | `chrome` | macOS, Linux, Windows (installed Google Chrome or Chromium) | Google Chrome (freeware) / Chromium (BSD) | macOS | No open antidetect engine has a working macOS build; the system Chrome is signed and updated by Google; no fingerprint control |
 | `fingerprint-chromium` | Linux x64, Windows x64 | BSD-3 | - | Fallback, Chromium 150, no screen/GPU `fingerprintOptions` |
-| `cloakbrowser` | Linux, macOS, Windows | commercial | - | Kept for existing users; Python 0.8.1+ needs a license key, Go downloads the free build 146 |
-| `patchright` | Where Google Chrome is installed | Apache-2.0 | Python only | Legacy, drives the system Chrome through Playwright; not in Go |
+| `cloakbrowser` | Linux, macOS, Windows | commercial | - | Kept for existing users; Go downloads the free build 146 |
 
 Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 
 ### Install and run
 
-- Binary: download `autobrowser-go-<os>-<arch>[.exe]` (linux-amd64, linux-arm64, darwin-arm64, windows-amd64, each with `.sha256`) from [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), then `autobrowser install`.
+- Binary: download `autobrowser-<os>-<arch>[.exe]` (linux-amd64, linux-arm64, darwin-arm64, windows-amd64, each with `.sha256`) from [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), then `autobrowser install`.
 - Docker: `docker compose -f go/compose.yaml ...`, see [Quick start](#quick-start) below.
 - MCP: `autobrowser mcp`, see [docs/mcp.md](docs/mcp.md); agents install it by [docs/install-agent.md](docs/install-agent.md).
 
@@ -50,7 +49,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 
 | | Playwright / Playwright MCP | autobrowser |
 |---|---|---|
-| Automation detection | Default build is visible to bot checks (`navigator.webdriver`, CDP traces) | Stealth engines: `clearcote`, `chrome` (system Chrome, automation flags off), `fingerprint-chromium`, `cloakbrowser` (patched Chromium builds), `patchright` (legacy Python) |
+| Automation detection | Default build is visible to bot checks (`navigator.webdriver`, CDP traces) | Stealth engines: `clearcote`, `chrome` (system Chrome, automation flags off), `fingerprint-chromium`, `cloakbrowser` (patched Chromium builds) |
 | Cloudflare / Turnstile | Not handled | `solve-challenge` step and `browser_solve_challenge` tool wait for the challenge and click Turnstile |
 | Fingerprint | Same as the host | Per-profile Canvas, WebGL, Audio, ClientRects and font noise, deterministic by seed; platform properties and Client Hints follow the User-Agent |
 | Profiles | You manage `user_data_dir` yourself | Named persistent profiles with cookies, storage, fingerprint and optional restore of open tabs |
@@ -65,9 +64,8 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 
 ### Stealth engines
 - `chrome` (Go default on macOS): the system Google Chrome; `AutomationControlled` is off and the headless User-Agent is fixed.
-- `patchright`: legacy, Python version only (its default): patched Playwright driver running the system Google Chrome.
 - `clearcote` (default on Linux and Windows; Clearcote open build, a prerelease) and `fingerprint-chromium` (fallback): open Chromium builds downloaded and sha256-verified by `autobrowser install`. Details: [docs/configuration.md](docs/configuration.md#browser-engines).
-- `cloakbrowser`: its own Chromium build with source-level patches; since cloakbrowser 0.8.1 its download needs a license key (commercial), kept for existing users.
+- `cloakbrowser`: its own Chromium build with source-level patches; kept for existing users; the free build 146 is downloaded.
 - All engines support every CLI command, API endpoint and MCP tool; switch with `AUTOBROWSER_BROWSER_ENGINE` or `browser.engine` in the config.
 - `fingerprintPlatform` / `AUTOBROWSER_FINGERPRINT_PLATFORM` picks the platform the cloakbrowser-family engines present.
 - `webrtcPolicy` / `AUTOBROWSER_BROWSER_WEBRTC_POLICY` sets the WebRTC IP handling policy for all engines; with a proxy it defaults to `disable_non_proxied_udp` ([details](docs/configuration.md)).
@@ -87,7 +85,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 
 ### Proxy
 - `socks5://user:pass@host:port` or HTTP proxies, per run (`--proxy`), per scenario or in the config.
-- A local relay is started for the session and stopped with it, which makes authenticated SOCKS5 work in Chromium: `socks2http` if it is installed, otherwise a built-in Python relay (nothing to install).
+- A local relay is started for the session and stopped with it, which makes authenticated SOCKS5 work in Chromium: `socks2http` if it is installed, otherwise a built-in relay (nothing to install).
 - `geoip` / `AUTOBROWSER_GEOIP` sets the browser timezone and language from the exit IP, so they match the proxy country.
 - Proxy passwords and sensitive headers (`authorization`, `cookie`, `set-cookie`, `proxy-authorization`) are masked in output and logs.
 
@@ -111,13 +109,13 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 ### Delivery
 - Single binary with no Python required; releases for Linux amd64/arm64, macOS arm64 and Windows amd64 with sha256 checksums.
 - Self-update: `mcp` and `serve` check for a new release once a day; `autobrowser update` updates right away, `AUTOBROWSER_NO_AUTO_UPDATE=1` turns it off.
-- The Go binary `autobrowser-go-<os>-<arch>[.exe]` (Linux amd64/arm64, macOS arm64 as `darwin`, Windows amd64, with `.sha256`) is now the main build: engines clearcote, chrome, fingerprint-chromium, cloakbrowser. `autobrowser update` of a Go binary picks the Go assets. The Python binaries `autobrowser-<os>-<arch>` are deprecated. See [go/README.md](go/README.md).
-- Docker image (Go build) for the CLI and the API; the Python client is also installable as a Python package.
+- The binary `autobrowser-<os>-<arch>[.exe]` (Linux amd64/arm64, macOS arm64 as `darwin`, Windows amd64, with `.sha256`): engines clearcote, chrome, fingerprint-chromium, cloakbrowser. See [go/README.md](go/README.md).
+- Docker image for the CLI and the API.
 
 ## Documentation
 
 - MCP server for AI agents: [`docs/mcp.md`](docs/mcp.md)
-- Agent skill: [`python/skills/autobrowser/SKILL.md`](python/skills/autobrowser/SKILL.md)
+- Agent skill: [`go/internal/cli/skill/SKILL.md`](go/internal/cli/skill/SKILL.md)
 - Install via an AI agent: [`docs/install-agent.md`](docs/install-agent.md)
 - HTTP API: [`docs/api.md`](docs/api.md)
 - Configuration: [`docs/configuration.md`](docs/configuration.md)
@@ -150,13 +148,12 @@ Help: `autobrowser -h`, `autobrowser help <command>` or `autobrowser <command> -
 
 ## Browser engine
 
-Go engines: `clearcote` (default on Linux and Windows), `chrome` (default on macOS), `fingerprint-chromium`, `cloakbrowser`; the legacy Python version also has `patchright` (its default).
+Go engines: `clearcote` (default on Linux and Windows), `chrome` (default on macOS), `fingerprint-chromium`, `cloakbrowser`.
 
 | Engine | Stealth method | Chromium | Install |
 |---|---|---|---|
 | `chrome` | none, system browser with AutomationControlled off | system | Google Chrome installed |
-| `patchright` (Python only) | JS injection patches, uses system Chrome (`channel="chrome"`) | system | built-in |
-| `cloakbrowser` | C++ level patches, own binary; needs a license key since cloakbrowser 0.8.1 | bundled | optional |
+| `cloakbrowser` | C++ level patches, own binary | bundled | optional |
 | `clearcote` | C++ level patches, open build (prerelease v0.1.0-pre.26) | 151.0.7922.108 | `autobrowser install` |
 | `fingerprint-chromium` | Fingerprint patches on ungoogled-chromium (release 150.0.7871.186) | 150.0.7871.186 | `autobrowser install` |
 
@@ -175,11 +172,11 @@ browser:
   engine: clearcote
 ```
 
-`autobrowser install` (or the first launch) downloads the pinned build to `~/.autobrowser/browsers/`, or point `browser.executablePath` (`AUTOBROWSER_BROWSER_EXECUTABLE_PATH`) at a local binary. No extra Python dependency is needed; only `browser.geoip` in the Python build uses the `cloak` extra (included in the release binaries). `fingerprint-chromium` is set the same way. See [docs/configuration.md](docs/configuration.md#browser-engines).
+`autobrowser install` (or the first launch) downloads the pinned build to `~/.autobrowser/browsers/`, or point `browser.executablePath` (`AUTOBROWSER_BROWSER_EXECUTABLE_PATH`) at a local binary. `fingerprint-chromium` is set the same way. See [docs/configuration.md](docs/configuration.md#browser-engines).
 
 All engines support profiles, proxy, fingerprint injection, viewport, user_agent, all CLI commands, and all API endpoints.
 
-`cloakbrowser` is kept for existing users: since the cloakbrowser package 0.8.1 its browser download needs a license key. From source it needs `pip install -e ".[cloak]"` (in python/); release binaries already include it.
+`cloakbrowser` is kept for existing users; Go downloads the free build 146.
 
 With `chrome` nothing is downloaded: `autobrowser install` prints the Chrome it found; `browser.executablePath` points at another Chrome or Chromium.
 
@@ -195,7 +192,7 @@ autobrowser run --url https://example.com --format text
 autobrowser run-script --file examples/simple.yaml
 ```
 
-Use the Go binary `autobrowser-go-<os>-<arch>`; the default engine is `clearcote` on Linux and Windows and `chrome` on macOS (Google Chrome must be installed). The Python binaries `autobrowser-<os>-<arch>` are deprecated (last full release 0.9.0, removal in 1.0.0).
+The release binary is `autobrowser-<os>-<arch>[.exe]`; the default engine is `clearcote` on Linux and Windows and `chrome` on macOS (Google Chrome must be installed).
 
 ### Docker (recommended for servers)
 
@@ -206,24 +203,12 @@ docker compose -f go/compose.yaml run --rm cli show-config
 docker compose -f go/compose.yaml run --rm -v "$PWD/examples:/examples:ro" cli run-script --file /examples/simple.yaml
 ```
 
-The image is built from the Go client (a static binary, Ubuntu 24.04, non-root user `browser`). Engines: `clearcote` (the Linux default, pre-downloaded at build time), `fingerprint-chromium` (downloaded on first launch) and `cloakbrowser` (the free build is downloaded on first launch, license keys are not used; Pro builds are not supported). There is no `patchright` in the image. Examples are not included: mount them as above. See the [known differences](go/README.md#known-differences) of the Go client.
-
-### Local venv (legacy Python version, deprecated)
-
-```bash
-cd python
-python3 -m venv .venv
-.venv/bin/pip install -e .
-.venv/bin/autobrowser version
-.venv/bin/autobrowser show-config
-.venv/bin/autobrowser run-script --file ../examples/simple.yaml
-```
+The image is built from the Go client (a static binary, Ubuntu 24.04, non-root user `browser`). Engines: `clearcote` (the Linux default, pre-downloaded at build time), `fingerprint-chromium` (downloaded on first launch) and `cloakbrowser` (the free build is downloaded on first launch, license keys are not used; Pro builds are not supported). Examples are not included: mount them as above.
 
 ### HTTP API server
 
 ```bash
-# from python/
-.venv/bin/autobrowser serve --host 0.0.0.0 --port 8080
+autobrowser serve --host 0.0.0.0 --port 8080
 # or via Docker
 docker compose -f go/compose.yaml up api
 ```

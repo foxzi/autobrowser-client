@@ -20,19 +20,9 @@ Useful checks:
 
 - `https://httpbin.org/headers` - what the browser really sends (`User-Agent`, `Sec-Ch-Ua`).
 - `https://httpbin.org/ip` - the exit IP (to make sure the proxy is used).
-- A Python listener for document responses:
-
-```python
-def on_resp(r):
-    if r.request.resource_type == "document":
-        h = r.headers
-        print(r.status, r.url, h.get("server"), h.get("cf-mitigated"), h.get("cf-ray"))
-page.on("response", on_resp)
-```
-
 Comparing with `curl` or curl-impersonate is useful: if curl gets a challenge and the browser gets a plain 403, the browser itself (its fingerprint or headers) is the problem, not the IP.
 
-### 2. Plain 403 without a challenge in headless patchright
+### 2. Plain 403 without a challenge in headless Chrome
 
 **Symptom.** Article pages answer `403 Forbidden` right away, no `cf-mitigated`, no Turnstile frame. Changing the IP, the proxy or the profile does not help. `solve-challenge` fails with `Page blocked without challenge: HTTP 403`.
 
@@ -40,17 +30,9 @@ Comparing with `curl` or curl-impersonate is useful: if curl gets a challenge an
 
 **Fix.**
 
-- Current version: nothing to do. When patchright runs headless and `userAgent` is not set, the session takes the real browser UA and replaces `HeadlessChrome` with `Chrome`. It costs one short extra browser launch on start.
-- Older versions, or when you set the UA yourself: set a normal UA whose Chrome version matches the installed Chrome. Otherwise the UA disagrees with `Sec-Ch-Ua` and `navigator.userAgentData`, which is a bot signal.
-
-```python
-overrides = {"browser": {"headless": True,
-    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"}}
-```
-
-Environment variable: `AUTOBROWSER_USER_AGENT`. Check the version through `https://httpbin.org/headers`.
-
-- Alternative: run with a window (`headless: false`, under Xvfb on a server). Headed patchright got the article with `200` and no challenge.
+- With engine `chrome` nothing to do: in headless mode it replaces `HeadlessChrome` with `Chrome` automatically (section 15).
+- When you set the UA yourself: set a normal UA whose Chrome version matches the installed Chrome (`browser.userAgent`, environment variable `AUTOBROWSER_USER_AGENT`). Otherwise the UA disagrees with `Sec-Ch-Ua` and `navigator.userAgentData`, which is a bot signal. Check the version through `https://httpbin.org/headers`.
+- Alternative: run with a window (`headless: false`, under Xvfb on a server).
 
 ### 3. Cloudflare challenge (managed / Turnstile)
 
@@ -63,8 +45,6 @@ steps:
   - action: solve-challenge
     timeout: 90000
 ```
-
-In Python: `from autobrowser_client.browser.executor import solve_cf_challenge` and `solve_cf_challenge(page, 90000)` after `page.goto(...)`.
 
 How it works:
 
@@ -84,7 +64,7 @@ Notes:
 
 - The same URL may show a challenge on one run and no challenge on the next. Typical runs needed 0 to 2 clicks, sometimes up to 5.
 - Use a timeout of at least 60-90 s.
-- Navigate with `wait_until="commit"` (or the `open` step) so that the challenge page does not make `goto` hang.
+- Navigate with the `open` step so that the challenge page does not make the navigation hang.
 
 ### 4. cloakbrowser: the challenge loops
 
@@ -99,28 +79,26 @@ AUTOBROWSER_BROWSER_ENGINE=cloakbrowser AUTOBROWSER_FINGERPRINT_PLATFORM=linux \
   autobrowser run-script --file examples/cloudflare.yaml
 ```
 
-Config: `browser.fingerprintPlatform: linux` (`windows`, `linux`, `macos`; ignored by patchright). Do not force `userAgent` with cloakbrowser: a UA that disagrees with the fingerprint is an easy bot signal.
+Config: `browser.fingerprintPlatform: linux` (`windows`, `linux`, `macos`). Do not force `userAgent` with cloakbrowser: a UA that disagrees with the fingerprint is an easy bot signal.
 
 ### 5. Which engine to choose
 
 | Situation | Recommendation |
 |---|---|
-| Default, most sites, Cloudflare with a challenge | Go: clearcote on Linux/Windows, chrome on macOS (headless UA is fixed automatically); Python version: patchright |
-| patchright is blocked after the challenge or loops | cloakbrowser with `AUTOBROWSER_FINGERPRINT_PLATFORM=linux` on a Linux host |
+| Default, most sites, Cloudflare with a challenge | clearcote on Linux/Windows, chrome on macOS (headless UA is fixed automatically) |
+| The default engine is blocked after the challenge or loops | cloakbrowser with `AUTOBROWSER_FINGERPRINT_PLATFORM=linux` on a Linux host |
 | Need a specific OS fingerprint (Windows / macOS) | cloakbrowser with `fingerprintPlatform`, preferably in Docker |
-| Need a specific UA (mobile, other OS) | patchright with `userAgent`; non-Linux UAs get platform spoofing automatically (see `docs/configuration.md`) |
+| Need a specific UA (mobile, other OS) | chrome with `userAgent`; non-Linux UAs get platform spoofing automatically (see `docs/configuration.md`) |
 
-`clearcote` (recommended) and `fingerprint-chromium` replace cloakbrowser for new setups: since cloakbrowser 0.8.1 its download needs a license key (section 12). The rows above were measured with cloakbrowser; see [configuration.md](configuration.md#browser-engines).
+The rows above were measured with cloakbrowser; clearcote takes the same `fingerprintPlatform` setting. See [configuration.md](configuration.md#browser-engines).
 
-The rows above describe the Python version (its default is patchright). In the Go version the defaults are `clearcote` on Linux and Windows and `chrome` on macOS; `patchright` is not available there (section 14).
-
-No engine passes every case every time. In tests on two Cloudflare sites, patchright passed all runs after the UA fix, while cloakbrowser through one proxy once failed with a timeout after 5 clicks. If one engine fails steadily, try the other.
+No engine passes every case every time. In tests on two Cloudflare sites, cloakbrowser through one proxy once failed with a timeout after 5 clicks. If one engine fails steadily, try the other.
 
 ### 6. SOCKS5 proxy and socks2http
 
 Chromium cannot use a SOCKS5 proxy with authentication, so autobrowser starts a local HTTP relay (`socks2http`) that forwards to the upstream proxy.
 
-**socks2http is optional.** The binary is searched in `proxy.socks2httpBin` / `AUTOBROWSER_SOCKS2HTTP_BIN`, then in `PATH`; if it is not found, the built-in Python relay is used (log line `Built-in proxy relay is ready`). If `socks2httpBin` is set explicitly but the file does not exist, the session fails with `socks2http binary not found`. The Docker image (Go build) does not ship it and uses the Go built-in relay, which needs no setup. To install it, download a release from https://github.com/foxzi/socks2http/releases, check the sha256 and put it in `PATH`:
+**socks2http is optional.** The binary is searched in `proxy.socks2httpBin` / `AUTOBROWSER_SOCKS2HTTP_BIN`, then in `PATH`; if it is not found, the built-in relay is used (log line `Built-in proxy relay is ready`). If `socks2httpBin` is set explicitly but the file does not exist, the session fails with `socks2http binary not found`. The Docker image does not ship it and uses the built-in relay, which needs no setup. To install it, download a release from https://github.com/foxzi/socks2http/releases, check the sha256 and put it in `PATH`:
 
 ```bash
 curl -fsSL -o socks2http https://github.com/foxzi/socks2http/releases/download/v1.0.0/socks2http-linux-amd64
@@ -141,11 +119,6 @@ curl -s -x http://HOST:1080 https://httpbin.org/ip              # HTTP (fails on
 autobrowser run-script --file examples/proxy.yaml --proxy socks5://user:pass@HOST:1080
 ```
 
-```python
-"proxy": {"enabled": True, "scheme": "socks5", "host": "HOST", "port": 1080,
-          "username": "", "password": ""}
-```
-
 Environment: `AUTOBROWSER_PROXY_ENABLED`, `AUTOBROWSER_PROXY_SCHEME`, `AUTOBROWSER_PROXY_HOST`, `AUTOBROWSER_PROXY_PORT`, `AUTOBROWSER_PROXY_USERNAME`, `AUTOBROWSER_PROXY_PASSWORD`. Verify the browser exit IP with `https://httpbin.org/ip` (`examples/proxy.yaml` does this).
 
 In a scenario the proxy goes to `session.proxy`; the `--proxy` flag overrides it:
@@ -161,29 +134,15 @@ session:
 
 A different exit IP does not fix a plain 403 caused by the browser fingerprint (section 2).
 
-### 7. Custom code: reading page globals in patchright
-
-`page.evaluate()` in patchright runs in an isolated world by default and does not see variables set by page scripts (`window._cf_chl_opt` and similar always look `undefined`). To read them, pass `isolated_context=False`:
-
-```python
-page.evaluate("() => typeof window._cf_chl_opt", isolated_context=False)
-```
-
-DOM access (`document.title`, `querySelector`) works in both modes.
-
 ### 8. Go binary
 
-The Go binary (`autobrowser-go-<os>-<arch>`, see [go/README.md](../go/README.md)) runs clearcote, chrome, fingerprint-chromium and cloakbrowser (not patchright).
+The Go binary (`autobrowser-<os>-<arch>`, see [go/README.md](../go/README.md)) runs clearcote, chrome, fingerprint-chromium and cloakbrowser.
 
-- `CONFIG_ERROR "Go version does not support browser.engine=patchright; ..."`: set
-  `AUTOBROWSER_BROWSER_ENGINE` to `chrome`, `clearcote`, `fingerprint-chromium` or `cloakbrowser` (or `browser.engine` in the config); see section 14.
-  Sections 2 and 7 (patchright) do not apply; sections 3, 4 and 6 do.
 - The cloakbrowser browser is downloaded to `~/.cloakbrowser` (`CLOAKBROWSER_CACHE_DIR`) on first launch or by
   `autobrowser install`; `CLOAKBROWSER_BINARY_PATH` points to an existing binary. clearcote and
   fingerprint-chromium go to `~/.autobrowser/browsers/` (see section 10).
 - Without `socks2http` the Go binary uses its own built-in relay (same log line
   `Built-in proxy relay is ready`).
-- Other differences: [go/README.md](../go/README.md#known-differences).
 
 ### 9. Checklist
 
@@ -223,21 +182,6 @@ Fix:
 
 See `browser.sandbox` in [configuration.md](configuration.md).
 
-### 12. cloakbrowser asks for a license key
-
-Symptom: with `AUTOBROWSER_BROWSER_ENGINE=cloakbrowser`, `autobrowser install` or the first launch prints `CloakBrowser needs a license key`, asks for an email or a key, or fails with `CloakBrowserLicenseError`.
-
-Cause: CloakBrowser became commercial. Since the cloakbrowser package 0.8.1 the browser download needs a license key (a free key by email with one concurrent session, or a paid one).
-
-Fix: switch to clearcote, the recommended engine (Linux x64/arm64, Windows x64; open build, no key):
-
-```bash
-export AUTOBROWSER_BROWSER_ENGINE=clearcote
-autobrowser install
-```
-
-Update `AUTOBROWSER_BROWSER_ENGINE` in the MCP client config too. Fallback: `fingerprint-chromium` (Linux x64, Windows x64). On macOS use patchright. If you have a key, cloakbrowser keeps working in the Python build: set `CLOAKBROWSER_LICENSE_KEY`. The Go build (and the Docker image, which runs it) downloads the pinned free cloakbrowser build without a key and ignores `CLOAKBROWSER_LICENSE_KEY`. The Cloudflare results in sections 3-5 were measured with cloakbrowser; clearcote takes the same `fingerprintPlatform` setting.
-
 ### 13. Chrome not found (engine chrome)
 
 Symptom: with `browser.engine=chrome` (the Go default on macOS) the launch fails with `Google Chrome or Chromium not found for browser.engine=chrome; install Google Chrome (https://www.google.com/chrome/) or set browser.executablePath (AUTOBROWSER_BROWSER_EXECUTABLE_PATH) to the browser executable`.
@@ -248,9 +192,9 @@ Fix: install Google Chrome (https://www.google.com/chrome/), or set `browser.exe
 
 ### 14. Go: patchright is not supported
 
-Symptom: the Go binary fails at launch with `CONFIG_ERROR` (`Go version does not support browser.engine=patchright; ...`), for example after copying a Python config or an MCP client entry with `AUTOBROWSER_BROWSER_ENGINE=patchright`.
+Symptom: the Go binary fails at launch with `CONFIG_ERROR` (`Go version does not support browser.engine=patchright; ...`), for example after copying a 0.9.x config or an MCP client entry with `AUTOBROWSER_BROWSER_ENGINE=patchright`.
 
-Cause: `patchright` is Python-only (legacy). The Go version does not run it.
+Cause: the `patchright` engine was removed in 1.0.0 together with the Python version. See [releases.md](releases.md#migrating-from-09x).
 
 Fix: set `AUTOBROWSER_BROWSER_ENGINE` (or `browser.engine`) to `chrome` (system Google Chrome, the macOS default), `clearcote` (the Linux and Windows default), `fingerprint-chromium` or `cloakbrowser`, or remove the setting to use the default for the OS. Update the MCP client config too.
 
@@ -258,7 +202,7 @@ Fix: set `AUTOBROWSER_BROWSER_ENGINE` (or `browser.engine`) to `chrome` (system 
 
 Symptom: a headless session shows `HeadlessChrome/<version>` in the user agent, or the site answers a plain 403.
 
-With engine `chrome` in headless mode the Go version replaces `HeadlessChrome` with `Chrome` automatically (in the page, in workers and in the HTTP header) and keeps the real client hints metadata (brands, `sec-ch-ua`). If `browser.userAgent` is set explicitly, that value is used as is, so make sure it does not contain `HeadlessChrome`. For patchright in the Python version see section 2.
+With engine `chrome` in headless mode the Go version replaces `HeadlessChrome` with `Chrome` automatically (in the page, in workers and in the HTTP header) and keeps the real client hints metadata (brands, `sec-ch-ua`). If `browser.userAgent` is set explicitly, that value is used as is, so make sure it does not contain `HeadlessChrome`. See also section 2.
 
 ## Русский
 
@@ -280,19 +224,9 @@ With engine `chrome` in headless mode the Go version replaces `HeadlessChrome` w
 
 - `https://httpbin.org/headers` - что браузер реально отправляет (`User-Agent`, `Sec-Ch-Ua`).
 - `https://httpbin.org/ip` - внешний IP (убедиться, что прокси используется).
-- Обработчик ответов документов на Python:
-
-```python
-def on_resp(r):
-    if r.request.resource_type == "document":
-        h = r.headers
-        print(r.status, r.url, h.get("server"), h.get("cf-mitigated"), h.get("cf-ray"))
-page.on("response", on_resp)
-```
-
 Полезно сравнить с `curl` или curl-impersonate: если curl получает проверку, а браузер получает обычный 403, проблема в самом браузере (его отпечатке или заголовках), а не в IP.
 
-### 2. Обычный 403 без проверки у patchright без окна
+### 2. Обычный 403 без проверки у Chrome без окна
 
 **Признак.** Страницы статей сразу отвечают `403 Forbidden`, нет `cf-mitigated` и фрейма Turnstile. Смена IP, прокси или профиля не помогает. `solve-challenge` падает с `Page blocked without challenge: HTTP 403`.
 
@@ -300,17 +234,9 @@ page.on("response", on_resp)
 
 **Решение.**
 
-- В текущей версии ничего делать не нужно. Если patchright запущен без окна и `userAgent` не задан, сессия берёт настоящий UA браузера и заменяет `HeadlessChrome` на `Chrome`. Это стоит одного короткого дополнительного запуска браузера при старте.
-- В старых версиях или если вы задаёте UA сами: укажите обычный UA с версией установленного Chrome. Иначе UA расходится с `Sec-Ch-Ua` и `navigator.userAgentData`, а это признак бота.
-
-```python
-overrides = {"browser": {"headless": True,
-    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"}}
-```
-
-Переменная окружения: `AUTOBROWSER_USER_AGENT`. Версию проверяйте через `https://httpbin.org/headers`.
-
-- Альтернатива: запуск с окном (`headless: false`, на сервере под Xvfb). patchright с окном получил статью с `200` и без проверки.
+- С движком `chrome` ничего делать не нужно: без окна он сам заменяет `HeadlessChrome` на `Chrome` (раздел 15).
+- Если вы задаёте UA сами: укажите обычный UA с версией установленного Chrome (`browser.userAgent`, переменная окружения `AUTOBROWSER_USER_AGENT`). Иначе UA расходится с `Sec-Ch-Ua` и `navigator.userAgentData`, а это признак бота. Версию проверяйте через `https://httpbin.org/headers`.
+- Альтернатива: запуск с окном (`headless: false`, на сервере под Xvfb).
 
 ### 3. Проверка Cloudflare (managed / Turnstile)
 
@@ -323,8 +249,6 @@ steps:
   - action: solve-challenge
     timeout: 90000
 ```
-
-В Python: `from autobrowser_client.browser.executor import solve_cf_challenge` и `solve_cf_challenge(page, 90000)` после `page.goto(...)`.
 
 Как работает:
 
@@ -359,28 +283,26 @@ AUTOBROWSER_BROWSER_ENGINE=cloakbrowser AUTOBROWSER_FINGERPRINT_PLATFORM=linux \
   autobrowser run-script --file examples/cloudflare.yaml
 ```
 
-В конфиге: `browser.fingerprintPlatform: linux` (`windows`, `linux`, `macos`; patchright игнорирует). Не задавайте `userAgent` для cloakbrowser: UA, не совпадающий с отпечатком, легко выдаёт бота.
+В конфиге: `browser.fingerprintPlatform: linux` (`windows`, `linux`, `macos`). Не задавайте `userAgent` для cloakbrowser: UA, не совпадающий с отпечатком, легко выдаёт бота.
 
 ### 5. Какой движок выбрать
 
 | Ситуация | Рекомендация |
 |---|---|
-| По умолчанию, большинство сайтов, Cloudflare с проверкой | Go: clearcote на Linux/Windows, chrome на macOS (UA без окна исправляется автоматически); Python-версия: patchright |
-| patchright блокируется после проверки или зацикливается | cloakbrowser с `AUTOBROWSER_FINGERPRINT_PLATFORM=linux` на Linux-хосте |
+| По умолчанию, большинство сайтов, Cloudflare с проверкой | clearcote на Linux/Windows, chrome на macOS (UA без окна исправляется автоматически) |
+| Движок по умолчанию блокируется после проверки или зацикливается | cloakbrowser с `AUTOBROWSER_FINGERPRINT_PLATFORM=linux` на Linux-хосте |
 | Нужен отпечаток конкретной ОС (Windows / macOS) | cloakbrowser с `fingerprintPlatform`, лучше в Docker |
-| Нужен конкретный UA (мобильный, другая ОС) | patchright с `userAgent`; для не-Linux UA подмена платформы включается автоматически (см. `docs/configuration.md`) |
+| Нужен конкретный UA (мобильный, другая ОС) | chrome с `userAgent`; для не-Linux UA подмена платформы включается автоматически (см. `docs/configuration.md`) |
 
-`clearcote` (рекомендуется) и `fingerprint-chromium` заменяют cloakbrowser в новых установках: начиная с cloakbrowser 0.8.1 его скачивание требует лицензионный ключ (раздел 12). Строки выше измерены с cloakbrowser; см. [configuration.md](configuration.md#движки-браузера).
+Строки выше измерены с cloakbrowser; clearcote принимает ту же настройку `fingerprintPlatform`. См. [configuration.md](configuration.md#движки-браузера).
 
-Строки выше описывают Python-версию (там по умолчанию patchright). В Go-версии умолчания: `clearcote` на Linux и Windows и `chrome` на macOS; `patchright` там недоступен (раздел 14).
-
-Ни один движок не проходит все случаи каждый раз. В тестах на двух сайтах с Cloudflare patchright после исправления UA прошёл все прогоны, а cloakbrowser через один из прокси однажды упал по таймауту после 5 кликов. Если один движок стабильно не проходит, попробуйте другой.
+Ни один движок не проходит все случаи каждый раз. В тестах на двух сайтах с Cloudflare cloakbrowser через один из прокси однажды упал по таймауту после 5 кликов. Если один движок стабильно не проходит, попробуйте другой.
 
 ### 6. SOCKS5-прокси и socks2http
 
 Chromium не умеет работать с SOCKS5-прокси с авторизацией, поэтому autobrowser запускает локальный HTTP-релей (`socks2http`), который пересылает трафик на внешний прокси.
 
-**socks2http не обязателен.** Программа ищется в `proxy.socks2httpBin` / `AUTOBROWSER_SOCKS2HTTP_BIN`, затем в `PATH`; если её нет, используется встроенный relay на Python (в логе `Built-in proxy relay is ready`). Если `socks2httpBin` задан явно, а файла нет, сессия падает с `socks2http binary not found`. Docker-образ (Go-сборка) её не содержит и использует встроенный relay Go, который не требует настройки. Чтобы установить её, скачайте релиз с https://github.com/foxzi/socks2http/releases, проверьте sha256 и положите в `PATH`:
+**socks2http не обязателен.** Программа ищется в `proxy.socks2httpBin` / `AUTOBROWSER_SOCKS2HTTP_BIN`, затем в `PATH`; если её нет, используется встроенный relay (в логе `Built-in proxy relay is ready`). Если `socks2httpBin` задан явно, а файла нет, сессия падает с `socks2http binary not found`. Docker-образ её не содержит и использует встроенный relay, который не требует настройки. Чтобы установить её, скачайте релиз с https://github.com/foxzi/socks2http/releases, проверьте sha256 и положите в `PATH`:
 
 ```bash
 curl -fsSL -o socks2http https://github.com/foxzi/socks2http/releases/download/v1.0.0/socks2http-linux-amd64
@@ -401,11 +323,6 @@ curl -s -x http://HOST:1080 https://httpbin.org/ip              # HTTP (не р�
 autobrowser run-script --file examples/proxy.yaml --proxy socks5://user:pass@HOST:1080
 ```
 
-```python
-"proxy": {"enabled": True, "scheme": "socks5", "host": "HOST", "port": 1080,
-          "username": "", "password": ""}
-```
-
 Переменные окружения: `AUTOBROWSER_PROXY_ENABLED`, `AUTOBROWSER_PROXY_SCHEME`, `AUTOBROWSER_PROXY_HOST`, `AUTOBROWSER_PROXY_PORT`, `AUTOBROWSER_PROXY_USERNAME`, `AUTOBROWSER_PROXY_PASSWORD`. Внешний IP браузера проверяйте через `https://httpbin.org/ip` (это делает `examples/proxy.yaml`).
 
 В сценарии прокси задаётся в `session.proxy`; флаг `--proxy` имеет приоритет:
@@ -421,29 +338,15 @@ session:
 
 Другой внешний IP не исправит обычный 403, вызванный отпечатком браузера (раздел 2).
 
-### 7. Свой код: чтение глобальных переменных страницы в patchright
-
-`page.evaluate()` в patchright по умолчанию работает в изолированном контексте и не видит переменные, заданные скриптами страницы (`window._cf_chl_opt` и подобные всегда выглядят как `undefined`). Чтобы их прочитать, передайте `isolated_context=False`:
-
-```python
-page.evaluate("() => typeof window._cf_chl_opt", isolated_context=False)
-```
-
-Доступ к DOM (`document.title`, `querySelector`) работает в обоих режимах.
-
 ### 8. Go-бинарник
 
-Go-бинарник (`autobrowser-go-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) работает с clearcote, chrome, fingerprint-chromium и cloakbrowser (не с patchright).
+Go-бинарник (`autobrowser-<os>-<arch>`, см. [go/README.ru.md](../go/README.ru.md)) работает с clearcote, chrome, fingerprint-chromium и cloakbrowser.
 
-- `CONFIG_ERROR "Go version does not support browser.engine=patchright; ..."`: задайте
-  `AUTOBROWSER_BROWSER_ENGINE` равным `chrome`, `clearcote`, `fingerprint-chromium` или `cloakbrowser` (или `browser.engine` в конфиге); см. раздел 14.
-  Разделы 2 и 7 (patchright) к нему не относятся, разделы 3, 4 и 6 - относятся.
 - Браузер cloakbrowser скачивается в `~/.cloakbrowser` (`CLOAKBROWSER_CACHE_DIR`) при первом запуске или командой
   `autobrowser install`; `CLOAKBROWSER_BINARY_PATH` указывает на уже имеющийся бинарник. clearcote и
   fingerprint-chromium скачиваются в `~/.autobrowser/browsers/` (см. раздел 10).
 - Без `socks2http` Go-бинарник использует свой встроенный relay (та же строка в логе
   `Built-in proxy relay is ready`).
-- Остальные отличия: [go/README.ru.md](../go/README.ru.md#известные-отличия).
 
 ### 9. Чек-лист
 
@@ -483,21 +386,6 @@ AppArmor в Ubuntu 23.10+ ограничивает непривилегиров�
 
 См. `browser.sandbox` в [configuration.md](configuration.md).
 
-### 12. cloakbrowser просит лицензионный ключ
-
-Симптом: с `AUTOBROWSER_BROWSER_ENGINE=cloakbrowser` команда `autobrowser install` или первый запуск печатает `CloakBrowser needs a license key`, спрашивает email или ключ либо падает с `CloakBrowserLicenseError`.
-
-Причина: CloakBrowser стал коммерческим. Начиная с пакета cloakbrowser 0.8.1 скачивание браузера требует лицензионный ключ (бесплатный ключ по email с одной одновременной сессией или платный).
-
-Решение: перейти на clearcote, рекомендуемый движок (Linux x64/arm64, Windows x64; открытая сборка, ключ не нужен):
-
-```bash
-export AUTOBROWSER_BROWSER_ENGINE=clearcote
-autobrowser install
-```
-
-Поменяйте `AUTOBROWSER_BROWSER_ENGINE` и в конфиге MCP-клиента. Запасной вариант: `fingerprint-chromium` (Linux x64, Windows x64). На macOS используйте patchright. Если ключ есть, cloakbrowser продолжает работать в Python-версии: задайте `CLOAKBROWSER_LICENSE_KEY`. Go-сборка (и Docker-образ, в котором она работает) скачивает зафиксированную бесплатную сборку cloakbrowser без ключа и игнорирует `CLOAKBROWSER_LICENSE_KEY`. Результаты по Cloudflare в разделах 3-5 получены на cloakbrowser; clearcote принимает ту же настройку `fingerprintPlatform`.
-
 ### 13. Chrome не найден (движок chrome)
 
 Симптом: с `browser.engine=chrome` (умолчание Go на macOS) запуск падает с ошибкой `Google Chrome or Chromium not found for browser.engine=chrome; install Google Chrome (https://www.google.com/chrome/) or set browser.executablePath (AUTOBROWSER_BROWSER_EXECUTABLE_PATH) to the browser executable`.
@@ -508,9 +396,9 @@ autobrowser install
 
 ### 14. Go: patchright не поддерживается
 
-Симптом: Go-бинарник при запуске падает с `CONFIG_ERROR` (`Go version does not support browser.engine=patchright; ...`), например после копирования Python-конфига или записи MCP-клиента с `AUTOBROWSER_BROWSER_ENGINE=patchright`.
+Симптом: Go-бинарник при запуске падает с `CONFIG_ERROR` (`Go version does not support browser.engine=patchright; ...`), например после копирования конфига 0.9.x или записи MCP-клиента с `AUTOBROWSER_BROWSER_ENGINE=patchright`.
 
-Причина: `patchright` есть только в Python (legacy). Go-версия его не запускает.
+Причина: движок `patchright` удалён в 1.0.0 вместе с Python-версией. См. [releases.md](releases.md#переход-с-09x).
 
 Решение: задайте `AUTOBROWSER_BROWSER_ENGINE` (или `browser.engine`) равным `chrome` (системный Google Chrome, умолчание на macOS), `clearcote` (умолчание на Linux и Windows), `fingerprint-chromium` или `cloakbrowser`, либо уберите настройку, чтобы использовалось умолчание для ОС. Обновите и конфиг MCP-клиента.
 
@@ -518,4 +406,4 @@ autobrowser install
 
 Симптом: сессия без окна показывает в user agent `HeadlessChrome/<версия>`, либо сайт отвечает обычным 403.
 
-С движком `chrome` в режиме без окна Go-версия сама заменяет `HeadlessChrome` на `Chrome` (на странице, в воркерах и в HTTP-заголовке) и сохраняет реальные метаданные client hints (brands, `sec-ch-ua`). Если явно задан `browser.userAgent`, используется он как есть, поэтому убедитесь, что в нём нет `HeadlessChrome`. Про patchright в Python-версии см. раздел 2.
+С движком `chrome` в режиме без окна Go-версия сама заменяет `HeadlessChrome` на `Chrome` (на странице, в воркерах и в HTTP-заголовке) и сохраняет реальные метаданные client hints (brands, `sec-ch-ua`). Если явно задан `browser.userAgent`, используется он как есть, поэтому убедитесь, что в нём нет `HeadlessChrome`. См. также раздел 2.

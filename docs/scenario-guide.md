@@ -25,8 +25,8 @@ autobrowser run-script -f examples/google-search.yaml \
 AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser run-script -f s.yaml   # choose the engine
 ```
 
-The Go binary takes the same commands and flags but runs only clearcote, fingerprint-chromium or cloakbrowser: set
-`AUTOBROWSER_BROWSER_ENGINE` to one of them (see [go/README.md](../go/README.md#known-differences)).
+The engine is chosen with `AUTOBROWSER_BROWSER_ENGINE`: clearcote, chrome, fingerprint-chromium or cloakbrowser
+(see [go/README.md](../go/README.md)).
 
 The result is JSON `{success, sessionId, profile, steps, vars}`; the exit code is 1 when `success` is false.
 Read a value from it: `jq '.vars.results.items' result.json`.
@@ -79,9 +79,9 @@ Two modes:
 
 1. **The whole string is one template** (`"${obj}"`): the value keeps its type: list, dict, number,
    bool. This is how `forEach: "${links}"` gets a list and `set: {copy: "${obj}"}` copies a dict.
-2. **Template inside text** (`"page ${n} of ${total}"`): the value is converted to text with
-   Python `str()`. Strings and numbers look as expected, but a dict becomes
-   `{'a': 1, 'b': True, 'c': None}` and a list `['x', 'y']`: Python syntax, **not JSON**.
+2. **Template inside text** (`"page ${n} of ${total}"`): the value is converted to text.
+   Strings and numbers look as expected, but a dict becomes
+   `{'a': 1, 'b': True, 'c': None}` and a list `['x', 'y']`: Python-style syntax, **not JSON**.
    To put a structure into text, build the string in JS first (`JSON.stringify(...)`) and store it with `as:`.
 
 Type pitfalls:
@@ -144,13 +144,12 @@ The result must be JSON-like. Checked conversions:
 |----------|---------------|
 | `undefined`, nothing returned | `null` |
 | number, string, bool, plain object, array | as is |
-| `Infinity` | `Infinity` |
-| `Date` | string `1970-01-01 00:00:00+00:00` |
+| `Infinity` | `null` |
+| `Date` | string `1970-01-01T00:00:00.000Z` |
 | `Map`, `Set` | `{}` (data lost) - convert with `Object.fromEntries(...)` / `[...set]` |
-| DOM element | string `ref: <Node>` (useless) - return `el.innerText`, `el.href` etc. |
+| DOM element | `{}` (useless) - return `el.innerText`, `el.href` etc. |
 
-The Go binary converts objects with `JSON.stringify`: `Infinity` becomes `null`, a `Date` becomes
-`1970-01-01T00:00:00.000Z`, a DOM element `{}`. Return plain values to get the same result in both.
+Objects are converted with `JSON.stringify`. Return plain values to get a predictable result.
 
 Return one object with everything you need, and store it with `as:`; then use `${results.items}`,
 `${results.captcha}` in later steps.
@@ -196,7 +195,7 @@ Inserting `${...}` straight into the script text still works, but the value goes
 
 - Fine only for controlled values (numbers, words, selectors without quotes).
 - A value with a quote (`it's "quoted"`) breaks the JS: `SyntaxError`.
-- A dict or list is inserted in Python syntax (`{'a': 1, 'b': True}`) and is not valid JS.
+- A dict or list is inserted in Python-style syntax (`{'a': 1, 'b': True}`) and is not valid JS.
 - Other ways out, when `args` is not an option:
   - keep user text out of JS: put it into the page with `type`/`fill` (`value: "${query}"`) and
     read it in JS from the DOM;
@@ -335,8 +334,8 @@ autobrowser run-script -f examples/google-search.yaml \
 AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser run-script -f s.yaml   # выбор движка
 ```
 
-Go-бинарник принимает те же команды и флаги, но работает только с clearcote, fingerprint-chromium или cloakbrowser: задайте
-`AUTOBROWSER_BROWSER_ENGINE` одним из них (см. [go/README.ru.md](../go/README.ru.md#известные-отличия)).
+Движок выбирается через `AUTOBROWSER_BROWSER_ENGINE`: clearcote, chrome, fingerprint-chromium или cloakbrowser
+(см. [go/README.ru.md](../go/README.ru.md)).
 
 Результат - JSON `{success, sessionId, profile, steps, vars}`; код выхода 1, если `success` false.
 Достать значение: `jq '.vars.results.items' result.json`.
@@ -389,9 +388,9 @@ Go-бинарник принимает те же команды и флаги, �
 
 1. **Вся строка - один шаблон** (`"${obj}"`): значение сохраняет тип: список, словарь, число,
    bool. Так `forEach: "${links}"` получает список, а `set: {copy: "${obj}"}` копирует словарь.
-2. **Шаблон внутри текста** (`"страница ${n} из ${total}"`): значение превращается в текст через
-   Python `str()`. Строки и числа выглядят как ожидается, но словарь становится
-   `{'a': 1, 'b': True, 'c': None}`, а список `['x', 'y']`: это синтаксис Python, **не JSON**.
+2. **Шаблон внутри текста** (`"страница ${n} из ${total}"`): значение превращается в текст.
+   Строки и числа выглядят как ожидается, но словарь становится
+   `{'a': 1, 'b': True, 'c': None}`, а список `['x', 'y']`: это синтаксис в стиле Python, **не JSON**.
    Чтобы вставить структуру в текст, соберите строку в JS (`JSON.stringify(...)`) и сохраните через `as:`.
 
 Подводные камни с типами:
@@ -454,13 +453,12 @@ steps:
 |-------------|---------------|
 | `undefined`, ничего не возвращено | `null` |
 | число, строка, bool, обычный объект, массив | как есть |
-| `Infinity` | `Infinity` |
-| `Date` | строка `1970-01-01 00:00:00+00:00` |
+| `Infinity` | `null` |
+| `Date` | строка `1970-01-01T00:00:00.000Z` |
 | `Map`, `Set` | `{}` (данные теряются) - преобразуйте `Object.fromEntries(...)` / `[...set]` |
-| DOM-элемент | строка `ref: <Node>` (бесполезно) - возвращайте `el.innerText`, `el.href` и т.п. |
+| DOM-элемент | `{}` (бесполезно) - возвращайте `el.innerText`, `el.href` и т.п. |
 
-Go-бинарник преобразует объекты через `JSON.stringify`: `Infinity` становится `null`, `Date` -
-`1970-01-01T00:00:00.000Z`, DOM-элемент - `{}`. Возвращайте простые значения, чтобы результат совпадал.
+Объекты преобразуются через `JSON.stringify`. Возвращайте простые значения, чтобы результат был предсказуемым.
 
 Возвращайте один объект со всем нужным и сохраняйте его через `as:`; дальше используйте
 `${results.items}`, `${results.captcha}` в следующих шагах.
@@ -507,7 +505,7 @@ Go-бинарник преобразует объекты через `JSON.strin
 
 - Подходит только для контролируемых значений (числа, слова, селекторы без кавычек).
 - Значение с кавычкой (`it's "quoted"`) ломает JS: `SyntaxError`.
-- Словарь или список вставляется в синтаксисе Python (`{'a': 1, 'b': True}`) - это не JS.
+- Словарь или список вставляется в синтаксисе в стиле Python (`{'a': 1, 'b': True}`) - это не JS.
 - Другие выходы, когда `args` не подходит:
   - не пускать пользовательский текст в JS: ввести его на страницу через `type`/`fill`
     (`value: "${query}"`) и прочитать в JS из DOM;

@@ -6,12 +6,12 @@
 
 ## English
 
-You are installing autobrowser: an MCP server that gives you a stealth browser as `browser_*` tools, plus a skill that explains how to use them. autobrowser is a single executable file (the Go version), no Python or other tools are needed. Run the commands yourself. Ask the user only where a step says so.
+You are installing autobrowser: an MCP server that gives you a stealth browser as `browser_*` tools, plus a skill that explains how to use them. autobrowser is a single executable file, no Python or other tools are needed. Run the commands yourself. Ask the user only where a step says so.
 
 Placeholders used below:
 
 - `RELEASE` = `https://github.com/foxzi/autobrowser-client/releases/latest/download`
-- `SKILL_URL` = `https://raw.githubusercontent.com/foxzi/autobrowser-client/main/python/skills/autobrowser/SKILL.md`
+- `SKILL_URL` = `https://raw.githubusercontent.com/foxzi/autobrowser-client/main/go/internal/cli/skill/SKILL.md`
 - `BIN` = the full path of the installed binary from step 1
 - `ENGINE` = the browser engine from the table in step 1
 
@@ -21,16 +21,14 @@ Pick the file for the OS and CPU (`uname -sm` on Linux / macOS):
 
 | Platform | File | `BIN` | `ENGINE` |
 |---|---|---|---|
-| Linux x86_64 | `autobrowser-go-linux-amd64` | `~/.local/bin/autobrowser` | `clearcote` |
-| Linux aarch64 | `autobrowser-go-linux-arm64` | `~/.local/bin/autobrowser` | `clearcote` |
-| macOS Apple Silicon (arm64) | `autobrowser-go-darwin-arm64` | `~/.local/bin/autobrowser` | `chrome` |
-| Windows x64 | `autobrowser-go-windows-amd64.exe` | `%LOCALAPPDATA%\autobrowser\autobrowser.exe` | `clearcote` |
+| Linux x86_64 | `autobrowser-linux-amd64` | `~/.local/bin/autobrowser` | `clearcote` |
+| Linux aarch64 | `autobrowser-linux-arm64` | `~/.local/bin/autobrowser` | `clearcote` |
+| macOS Apple Silicon (arm64) | `autobrowser-darwin-arm64` | `~/.local/bin/autobrowser` | `chrome` |
+| Windows x64 | `autobrowser-windows-amd64.exe` | `%LOCALAPPDATA%\autobrowser\autobrowser.exe` | `clearcote` |
 
-These are the Go binaries (the main version); `clearcote` and `chrome` are also their defaults per OS. clearcote is an open Chromium build with stealth patches; it has no macOS build, so macOS uses `chrome`: the system Google Chrome (or Chromium), which must be installed (https://www.google.com/chrome/); it has no fingerprint control. Do not use cloakbrowser: its browser download needs a license key in Python 0.8.1+, and `patchright` is not supported in Go.
+`clearcote` and `chrome` are the defaults per OS. clearcote is an open Chromium build with stealth patches; it has no macOS build, so macOS uses `chrome`: the system Google Chrome (or Chromium), which must be installed (https://www.google.com/chrome/); it has no fingerprint control. Keep the default engine unless the user asks for another one. The `patchright` engine is removed (migration: https://github.com/foxzi/autobrowser-client/blob/main/docs/releases.md#migrating-from-09x).
 
-Legacy fallback (deprecated, the last full Python release is 0.9.0, removal planned for 1.0.0): the Python binaries of the same release `autobrowser-linux-amd64`, `autobrowser-linux-arm64`, `autobrowser-macos-arm64` and `autobrowser-windows-amd64.exe`, with `ENGINE` = `clearcote` (`patchright` on macOS). Use them only if the Go binary does not work for the user.
-
-For other platforms (for example macOS on Intel) there is no binary: stop and point the user to the legacy (deprecated) uv install in https://github.com/foxzi/autobrowser-client/blob/main/docs/mcp.md.
+For other platforms (for example macOS on Intel) there is no binary: stop and tell the user that there is no binary for this platform.
 
 Linux / macOS (replace `FILE`):
 
@@ -45,7 +43,7 @@ Windows (PowerShell):
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\autobrowser" | Out-Null
-Invoke-WebRequest RELEASE/autobrowser-go-windows-amd64.exe -OutFile "$env:LOCALAPPDATA\autobrowser\autobrowser.exe"
+Invoke-WebRequest RELEASE/autobrowser-windows-amd64.exe -OutFile "$env:LOCALAPPDATA\autobrowser\autobrowser.exe"
 & "$env:LOCALAPPDATA\autobrowser\autobrowser.exe" version
 ```
 
@@ -133,12 +131,12 @@ Report to the user: what was installed, where the binary and the config are, and
 
 ## Русский
 
-Инструкция для агента: установить autobrowser — MCP-сервер, который даёт агенту скрытный браузер в виде инструментов `browser_*`, и skill с правилами работы с ними. autobrowser — один исполняемый файл (Go-версия), Python и другие инструменты не нужны. Агент сам выполняет команды и задаёт вопросы пользователю только там, где это указано.
+Инструкция для агента: установить autobrowser — MCP-сервер, который даёт агенту скрытный браузер в виде инструментов `browser_*`, и skill с правилами работы с ними. autobrowser — один исполняемый файл, Python и другие инструменты не нужны. Агент сам выполняет команды и задаёт вопросы пользователю только там, где это указано.
 
 Обозначения:
 
 - `RELEASE` = `https://github.com/foxzi/autobrowser-client/releases/latest/download`
-- `SKILL_URL` = `https://raw.githubusercontent.com/foxzi/autobrowser-client/main/python/skills/autobrowser/SKILL.md`
+- `SKILL_URL` = `https://raw.githubusercontent.com/foxzi/autobrowser-client/main/go/internal/cli/skill/SKILL.md`
 - `BIN` = полный путь к установленному файлу из шага 1
 - `ENGINE` = движок браузера из таблицы в шаге 1
 
@@ -148,16 +146,14 @@ Report to the user: what was installed, where the binary and the config are, and
 
 | Платформа | Файл | `BIN` | `ENGINE` |
 |---|---|---|---|
-| Linux x86_64 | `autobrowser-go-linux-amd64` | `~/.local/bin/autobrowser` | `clearcote` |
-| Linux aarch64 | `autobrowser-go-linux-arm64` | `~/.local/bin/autobrowser` | `clearcote` |
-| macOS Apple Silicon (arm64) | `autobrowser-go-darwin-arm64` | `~/.local/bin/autobrowser` | `chrome` |
-| Windows x64 | `autobrowser-go-windows-amd64.exe` | `%LOCALAPPDATA%\autobrowser\autobrowser.exe` | `clearcote` |
+| Linux x86_64 | `autobrowser-linux-amd64` | `~/.local/bin/autobrowser` | `clearcote` |
+| Linux aarch64 | `autobrowser-linux-arm64` | `~/.local/bin/autobrowser` | `clearcote` |
+| macOS Apple Silicon (arm64) | `autobrowser-darwin-arm64` | `~/.local/bin/autobrowser` | `chrome` |
+| Windows x64 | `autobrowser-windows-amd64.exe` | `%LOCALAPPDATA%\autobrowser\autobrowser.exe` | `clearcote` |
 
-Это Go-бинари (основная версия); `clearcote` и `chrome` — также их умолчания по ОС. clearcote — открытая сборка Chromium со стелс-патчами; сборки под macOS у неё нет, поэтому на macOS используется `chrome`: системный Google Chrome (или Chromium), он должен быть установлен (https://www.google.com/chrome/); контроля отпечатка у него нет. cloakbrowser не использовать: в Python 0.8.1+ скачивание его браузера требует лицензионный ключ, а `patchright` в Go не поддерживается.
+`clearcote` и `chrome` — умолчания по ОС. clearcote — открытая сборка Chromium со стелс-патчами; сборки под macOS у неё нет, поэтому на macOS используется `chrome`: системный Google Chrome (или Chromium), он должен быть установлен (https://www.google.com/chrome/); контроля отпечатка у него нет. Оставлять движок по умолчанию, пока пользователь не попросил другой. Движок `patchright` удалён (переход: https://github.com/foxzi/autobrowser-client/blob/main/docs/releases.md#переход-с-09x).
 
-Устаревший запасной вариант (deprecated, последний полноценный Python-релиз — 0.9.0, удаление запланировано в 1.0.0): Python-бинари того же релиза `autobrowser-linux-amd64`, `autobrowser-linux-arm64`, `autobrowser-macos-arm64` и `autobrowser-windows-amd64.exe`, `ENGINE` = `clearcote` (`patchright` на macOS). Использовать их, только если Go-бинарь у пользователя не работает.
-
-Для других платформ (например, macOS на Intel) бинаря нет: остановиться и отправить пользователя к устаревшей (deprecated) установке через uv в https://github.com/foxzi/autobrowser-client/blob/main/docs/mcp.md.
+Для других платформ (например, macOS на Intel) бинаря нет: остановиться и сообщить пользователю, что для этой платформы бинаря нет.
 
 Linux / macOS (подставить `FILE`):
 
@@ -172,7 +168,7 @@ Windows (PowerShell):
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\autobrowser" | Out-Null
-Invoke-WebRequest RELEASE/autobrowser-go-windows-amd64.exe -OutFile "$env:LOCALAPPDATA\autobrowser\autobrowser.exe"
+Invoke-WebRequest RELEASE/autobrowser-windows-amd64.exe -OutFile "$env:LOCALAPPDATA\autobrowser\autobrowser.exe"
 & "$env:LOCALAPPDATA\autobrowser\autobrowser.exe" version
 ```
 

@@ -500,7 +500,7 @@ Failure semantics follow exceptions:
 
 ### Editor support
 
-`scenario.schema.json` in the repository root is a JSON Schema (draft 2020-12) for scenario files: completion, hover docs and error highlighting for every action, shorthand step, condition and block. It is for editors only; `autobrowser validate-script` uses the pydantic models.
+`scenario.schema.json` in the repository root is a JSON Schema (draft 2020-12) for scenario files: completion, hover docs and error highlighting for every action, shorthand step, condition and block. It is for editors only; `autobrowser validate-script` uses the validator built into the client.
 
 Per file (VS Code with the Red Hat YAML extension, Neovim/Helix with yaml-language-server), first line of the scenario:
 
@@ -524,7 +524,7 @@ JetBrains IDEs: Settings -> Languages & Frameworks -> Schemas and DTDs -> JSON S
 
 `autobrowser validate-script -f s.yaml` loads the scenario without starting a browser. `run-script`, `browser_run_script` (MCP) and `POST /api/v1/session/{id}/script` run the same check before the first step, so an invalid scenario never runs partially.
 
-The check uses the pydantic models of the client (not `scenario.schema.json`) and covers:
+The check uses the validator built into the client (not `scenario.schema.json`) and covers:
 
 - action names, required fields of each action (`open` needs `url`, `click` needs `locator`, ...) and unknown keys;
 - locator types and shorthand strings, `waitUntil` values, field types;
@@ -536,10 +536,10 @@ The check uses the pydantic models of the client (not `scenario.schema.json`) an
 On success it prints `{"success": true, "steps": N, "stopOnError": bool}` (exit code 0). On error it prints to stderr and exits with code 1:
 
 ```json
-{"success": false, "error": {"code": "SCRIPT_VALIDATION_ERROR", "message": "1 validation error for ScriptDefinition\nsteps.0.step\n  Value error, 'open' step requires 'url' ..."}}
+{"success": false, "error": {"code": "SCRIPT_VALIDATION_ERROR", "message": "1 validation error for ScriptDefinition\nsteps.0\n  Value error, 'open' step requires 'url' ..."}}
 ```
 
-The message contains the path to the invalid field (`steps.0.step` - first step). MCP returns the same text as a tool error, the HTTP API as a 400 response with the same `code`. The Go binary prints Go paths (`steps.0` instead of `steps.0.step`) without pydantic's `[type=...]` trailer; see [go/README.md](../go/README.md#known-differences).
+The message contains the path to the invalid field (`steps.0` - first step). MCP returns the same text as a tool error, the HTTP API as a 400 response with the same `code`.
 
 ### Execution result
 
@@ -918,7 +918,7 @@ steps:
 
 ### Поддержка в редакторах
 
-`scenario.schema.json` в корне репозитория - JSON Schema (draft 2020-12) для файлов сценариев: автодополнение, подсказки и подсветка ошибок для всех действий, сокращённых шагов, условий и блоков. Схема нужна только редакторам; `autobrowser validate-script` проверяет по pydantic-моделям.
+`scenario.schema.json` в корне репозитория - JSON Schema (draft 2020-12) для файлов сценариев: автодополнение, подсказки и подсветка ошибок для всех действий, сокращённых шагов, условий и блоков. Схема нужна только редакторам; `autobrowser validate-script` проверяет встроенным в клиент валидатором.
 
 Для одного файла (VS Code с расширением Red Hat YAML, Neovim/Helix с yaml-language-server) первая строка сценария:
 
@@ -942,7 +942,7 @@ JetBrains IDE: Settings -> Languages & Frameworks -> Schemas and DTDs -> JSON Sc
 
 `autobrowser validate-script -f s.yaml` загружает сценарий без запуска браузера. `run-script`, `browser_run_script` (MCP) и `POST /api/v1/session/{id}/script` выполняют ту же проверку до первого шага, поэтому некорректный сценарий не выполняется частично.
 
-Проверка идёт по pydantic-моделям клиента (не по `scenario.schema.json`) и охватывает:
+Проверка идёт встроенным в клиент валидатором (не по `scenario.schema.json`) и охватывает:
 
 - имена действий, обязательные поля каждого действия (`open` требует `url`, `click` - `locator`, ...) и неизвестные ключи;
 - типы локаторов и сокращённые строки, значения `waitUntil`, типы полей;
@@ -954,10 +954,10 @@ JetBrains IDE: Settings -> Languages & Frameworks -> Schemas and DTDs -> JSON Sc
 При успехе печатается `{"success": true, "steps": N, "stopOnError": bool}` (код выхода 0). При ошибке JSON выводится в stderr, код выхода 1:
 
 ```json
-{"success": false, "error": {"code": "SCRIPT_VALIDATION_ERROR", "message": "1 validation error for ScriptDefinition\nsteps.0.step\n  Value error, 'open' step requires 'url' ..."}}
+{"success": false, "error": {"code": "SCRIPT_VALIDATION_ERROR", "message": "1 validation error for ScriptDefinition\nsteps.0\n  Value error, 'open' step requires 'url' ..."}}
 ```
 
-Сообщение содержит путь к некорректному полю (`steps.0.step` - первый шаг). MCP возвращает тот же текст как ошибку инструмента, HTTP API - как ответ 400 с тем же `code`. Go-бинарник печатает пути Go (`steps.0` вместо `steps.0.step`) без хвоста pydantic `[type=...]`; см. [go/README.ru.md](../go/README.ru.md#известные-отличия).
+Сообщение содержит путь к некорректному полю (`steps.0` - первый шаг). MCP возвращает тот же текст как ошибку инструмента, HTTP API - как ответ 400 с тем же `code`.
 
 ### Результат выполнения
 
