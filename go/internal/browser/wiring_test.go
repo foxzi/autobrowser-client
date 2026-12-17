@@ -55,6 +55,18 @@ func TestBuildArgsOtherEngines(t *testing.T) {
 	}
 }
 
+func TestBuildArgsChrome(t *testing.T) {
+	joined := strings.Join(BuildArgs("chrome", nil, true, "Europe/Berlin", "de-DE"), " ")
+	if !strings.Contains(joined, "--accept-lang=de-DE") {
+		t.Errorf("missing --accept-lang in %s", joined)
+	}
+	for _, bad := range []string{"--fingerprint", "--timezone", "--lang="} {
+		if strings.Contains(joined, bad) {
+			t.Errorf("unexpected %s in %s", bad, joined)
+		}
+	}
+}
+
 func TestFingerprintPlatform(t *testing.T) {
 	for ua, want := range map[string]string{
 		"":                                "windows",
@@ -157,7 +169,7 @@ func TestFingerprintOptionArgs(t *testing.T) {
 		"--fingerprint-platform-version=10.0.0",
 	}
 	for engine, want := range map[string][]string{
-		"clearcote": full, "cloakbrowser": full, "fingerprint-chromium": fpc, "patchright": nil,
+		"clearcote": full, "cloakbrowser": full, "fingerprint-chromium": fpc, "patchright": nil, "chrome": nil,
 	} {
 		if got := fingerprintOptionArgs(engine, all); strings.Join(got, "\n") != strings.Join(want, "\n") {
 			t.Errorf("%s: %q, want %q", engine, got, want)

@@ -72,6 +72,7 @@ type Session struct {
 	ws         *cdp.WebSocket
 
 	ua        string
+	timezone  string // chrome engine: Emulation.setTimezoneOverride of every page
 	spoof     *platformSpoof
 	viewport  config.ViewportSettings
 	mobile    bool
@@ -244,6 +245,9 @@ func (s *Session) start(opts Options) (err error) {
 		if geoTZ, geoLocale, err = cloak.ResolveGeoIP(proxyURL); err != nil {
 			return err
 		}
+		if settings.Browser.Engine == "chrome" {
+			s.timezone = geoTZ
+		}
 	}
 	s.spoof = detectPlatformFromUA(s.ua)
 	s.mobile = s.spoof != nil && s.spoof.mobile
@@ -257,7 +261,11 @@ func (s *Session) start(opts Options) (err error) {
 		return err
 	}
 	if fp := settings.Browser.FingerprintPlatform; fp != nil && *fp != "" {
-		launchArgs = append(launchArgs, "--fingerprint-platform="+*fp)
+		if settings.Browser.Engine == "chrome" {
+			warnUnsupported("chrome", "fingerprintPlatform", "browser.fingerprintPlatform is not supported by chrome, ignored")
+		} else {
+			launchArgs = append(launchArgs, "--fingerprint-platform="+*fp)
+		}
 	}
 	launchArgs = append(launchArgs, fingerprintOptionArgs(settings.Browser.Engine, settings.Browser.FingerprintOptions)...)
 	chromeArgs := BuildArgs(settings.Browser.Engine, launchArgs, headless, geoTZ, geoLocale)
@@ -306,6 +314,11 @@ func (s *Session) start(opts Options) (err error) {
 	} else if s.ctx, err = s.root.Incognito(); err != nil {
 		return err
 	}
+	if settings.Browser.Engine == "chrome" && headless && s.ua == "" {
+		if err := s.hideHeadless(); err != nil {
+			return err
+		}
+	}
 
 	fp, err := fingerprint.Resolve(s.profileDir, opts.Fingerprint, fingerprintPlatform(s.ua, s.mobile))
 	if err != nil {
@@ -324,6 +337,39 @@ func (s *Session) start(opts Options) (err error) {
 		return err
 	}
 	slog.Info("Session is running")
+	return nil
+}
+
+// hideHeadless makes the user agent of headless Chrome say Chrome instead of
+// HeadlessChrome. The UA and the client hints metadata are read from chrome://version in
+// a throwaway context; the emulation applies them to every page.
+func (s *Session) hideHeadless() error {
+	ctx, err := s.root.Incognito()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = proto.TargetDisposeBrowserContext{BrowserContextID: ctx.BrowserContextID}.Call(s.root) }()
+	page, err := ctx.Page(proto.TargetCreateTarget{URL: "chrome://version"})
+	if err != nil {
+		return err
+	}
+	res, err := page.Eval(`async () => JSON.stringify({ua: navigator.userAgent,
+		meta: await navigator.userAgentData.getHighEntropyValues(
+			["architecture", "bitness", "fullVersionList", "model", "platformVersion", "wow64"])})`)
+	if err != nil {
+		return err
+	}
+	var v struct {
+		UA   string                            `json:"ua"`
+		Meta *proto.EmulationUserAgentMetadata `json:"meta"`
+	}
+	if err := json.Unmarshal([]byte(res.Value.Str()), &v); err != nil {
+		return err
+	}
+	if strings.Contains(v.UA, "HeadlessChrome/") {
+		s.ua = strings.Replace(v.UA, "HeadlessChrome/", "Chrome/", 1)
+		s.spoof = &platformSpoof{meta: v.Meta}
+	}
 	return nil
 }
 
@@ -374,6 +420,13 @@ func writeWebrtcPolicy(userDataDir, policy string) error {
 
 var warnedOptions sync.Map // "engine/key" already warned about
 
+// warnUnsupported logs msg once per process for the engine and setting key.
+func warnUnsupported(engine, key, msg string) {
+	if _, seen := warnedOptions.LoadOrStore(engine+"/"+key, true); !seen {
+		slog.Warn(msg)
+	}
+}
+
 // fingerprintOptionArgs returns --switch=value for each set
 // browser.fingerprintOptions entry the engine supports. An unsupported entry is
 // skipped with a warning, once per process.
@@ -421,9 +474,7 @@ func fingerprintOptionArgs(engine string, o config.FingerprintOptions) []string 
 			name = p.fpcSwitch
 		}
 		if name == "" {
-			if _, seen := warnedOptions.LoadOrStore(engine+"/"+p.key, true); !seen {
-				slog.Warn("browser.fingerprintOptions." + p.key + " is not supported by " + engine + ", ignored")
-			}
+			warnUnsupported(engine, p.key, "browser.fingerprintOptions."+p.key+" is not supported by "+engine+", ignored")
 			continue
 		}
 		args = append(args, fmt.Sprintf("%s=%v", name, p.value))

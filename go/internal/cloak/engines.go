@@ -70,14 +70,18 @@ var (
 )
 
 // EnsureEngineBinary is ensure_binary of browser/binaries.py: the path of the
-// clearcote or fingerprint-chromium browser. A non-empty executablePath is
-// used as is; otherwise the pinned build is downloaded, verified and cached.
+// clearcote, fingerprint-chromium or chrome browser. A non-empty
+// executablePath is used as is; chrome looks for the system browser; otherwise
+// the pinned build is downloaded, verified and cached.
 func EnsureEngineBinary(engine, executablePath string) (string, error) {
 	if executablePath != "" {
 		if !exists(executablePath) {
 			return "", fmt.Errorf("browser.executablePath does not exist: %s", executablePath)
 		}
 		return executablePath, nil
+	}
+	if engine == "chrome" {
+		return FindChrome()
 	}
 	spec, ok := engineSpecs[engine]
 	if !ok {

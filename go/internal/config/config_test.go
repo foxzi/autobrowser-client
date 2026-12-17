@@ -332,11 +332,11 @@ func TestSafeDumpDefaults(t *testing.T) {
 }
 
 func TestValidateEngine(t *testing.T) {
-	s := load(t, "", nil, nil)
-	if err := s.Validate(); err == nil || !strings.Contains(err.Error(), "cloakbrowser") {
+	s := load(t, "", nil, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": "patchright"})
+	if err := s.Validate(); err == nil || !strings.Contains(err.Error(), "chrome (system Google Chrome)") {
 		t.Fatal(err)
 	}
-	for _, engine := range []string{"cloakbrowser", "clearcote", "fingerprint-chromium"} {
+	for _, engine := range []string{"cloakbrowser", "clearcote", "fingerprint-chromium", "chrome"} {
 		s = load(t, "", nil, map[string]string{"AUTOBROWSER_BROWSER_ENGINE": engine})
 		if err := s.Validate(); err != nil {
 			t.Fatal(engine, err)
