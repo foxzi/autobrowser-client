@@ -2672,11 +2672,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "additionalProperties": true
-                  },
+                  "type": "object",
+                  "additionalProperties": true,
                   "title": "Response Api Capture Get Api V1 Session  Session Id  Pages  Page Id  Capture Get Post"
                 }
               }
