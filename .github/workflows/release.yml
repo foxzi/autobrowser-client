@@ -39,7 +39,7 @@ jobs:
           if [ "$GOOS-$GOARCH" = "linux-amd64" ]; then
             [ "$(./"$out" version)" = "$version" ]
           fi
-          # 1.0.x only: copies under the names 0.9.x updaters download
+          # legacy copies under the names 0.9.x updaters download (kept until announced in docs/releases.md)
           # (Go: autobrowser-go-*, Python on macOS: autobrowser-macos-arm64)
           legacy="autobrowser-go-$GOOS-$GOARCH$ext"
           [ "$GOOS" = "darwin" ] && legacy="$legacy autobrowser-macos-$GOARCH"

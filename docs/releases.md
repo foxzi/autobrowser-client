@@ -23,7 +23,7 @@ The `.github/workflows/release.yml` workflow runs on the tag. It checks that the
 
 Each asset has a `.sha256` next to it. `autobrowser update` and the daily auto-update download the asset of the current platform and verify its checksum.
 
-Legacy copies, 1.0.x only: the same binaries are also uploaded as `autobrowser-go-<os>-<arch>[.exe]` (the name Go 0.9.x updaters download) and `autobrowser-macos-arm64` (the name the Python 0.9.x updater downloads on macOS), each with a `.sha256`. They let 0.9.x binaries update themselves to 1.0.x and will be removed later.
+Legacy copies: the same binaries are also uploaded as `autobrowser-go-<os>-<arch>[.exe]` (the name Go 0.9.x updaters download) and `autobrowser-macos-arm64` (the name the Python 0.9.x updater downloads on macOS), each with a `.sha256`. They are still published so 0.9.x installs can update with `autobrowser update`; they will be dropped in a future release, announced in this file.
 
 If the tag does not match the version, the workflow fails and no release is created. Delete the tag (`git tag -d v1.0.1 && git push origin :refs/tags/v1.0.1`), fix the version and tag again.
 
@@ -31,7 +31,7 @@ If the tag does not match the version, the workflow fails and no release is crea
 
 1.0.0 removes the Python version; the Go binary is the only one. It accepts the same commands, config file and `AUTOBROWSER_*` variables.
 
-- Go 0.9.x binary: `autobrowser update` (or auto-update) installs 1.0.x through the legacy `autobrowser-go-*` copy. Later updates use the new names.
+- Go 0.9.x binary: `autobrowser update` (or auto-update) installs the latest release through the legacy `autobrowser-go-*` copy. Later updates use the new names.
 - Python 0.9.x binary: `autobrowser update` (or auto-update) replaces it with the Go binary as a drop-in (Linux and Windows through `autobrowser-<os>-<arch>`, macOS through the legacy `autobrowser-macos-arm64` copy). After that:
   - the default engine changes from `patchright` to `clearcote` (Linux, Windows) or `chrome` (macOS, the system Google Chrome);
   - run `autobrowser install` once to download the browser of the engine;
@@ -65,7 +65,7 @@ Download the asset from the release page of the tag, e.g. `https://github.com/fo
 
 Рядом с каждым лежит `.sha256`. `autobrowser update` и ежедневное автообновление скачивают ассет текущей платформы и проверяют контрольную сумму.
 
-Копии для совместимости, только в 1.0.x: те же бинари выкладываются ещё как `autobrowser-go-<os>-<arch>[.exe]` (это имя скачивают Go-бинари 0.9.x) и `autobrowser-macos-arm64` (это имя скачивает Python-бинарь 0.9.x на macOS), каждая со своим `.sha256`. Они нужны, чтобы бинари 0.9.x сами обновились до 1.0.x, и позже будут убраны.
+Копии для совместимости: те же бинари выкладываются ещё как `autobrowser-go-<os>-<arch>[.exe]` (это имя скачивают Go-бинари 0.9.x) и `autobrowser-macos-arm64` (это имя скачивает Python-бинарь 0.9.x на macOS), каждая со своим `.sha256`. Они по-прежнему выкладываются, чтобы установки 0.9.x могли обновиться через `autobrowser update`; их уберут в одном из следующих релизов, об этом будет сказано в этом файле.
 
 Если тег не совпадает с версией, workflow падает и релиз не создаётся. Удалите тег (`git tag -d v1.0.1 && git push origin :refs/tags/v1.0.1`), исправьте версию и поставьте тег заново.
 
@@ -73,7 +73,7 @@ Download the asset from the release page of the tag, e.g. `https://github.com/fo
 
 В 1.0.0 Python-версия удалена, остался только Go-бинарь. Он принимает те же команды, файл конфига и переменные `AUTOBROWSER_*`.
 
-- Go-бинарь 0.9.x: `autobrowser update` (или автообновление) ставит 1.0.x через копию `autobrowser-go-*`. Следующие обновления идут по новым именам.
+- Go-бинарь 0.9.x: `autobrowser update` (или автообновление) ставит последний релиз через копию `autobrowser-go-*`. Следующие обновления идут по новым именам.
 - Python-бинарь 0.9.x: `autobrowser update` (или автообновление) заменяет его Go-бинарём без других действий (Linux и Windows через `autobrowser-<os>-<arch>`, macOS через копию `autobrowser-macos-arm64`). После этого:
   - движок по умолчанию меняется с `patchright` на `clearcote` (Linux, Windows) или `chrome` (macOS, системный Google Chrome);
   - один раз выполните `autobrowser install`, чтобы скачать браузер движка;
