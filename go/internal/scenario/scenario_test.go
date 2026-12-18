@@ -478,3 +478,63 @@ func TestWaitAnyValid(t *testing.T) {
 		t.Fatal("canonical form")
 	}
 }
+
+func TestDownloadStep(t *testing.T) {
+	s, err := ParseStep(omap.New("download", "https://example.com/a.pdf", "dir", "files"))
+	if err != nil || s.URL != "https://example.com/a.pdf" || s.Dir != "files" {
+		t.Fatalf("%+v %v", s, err)
+	}
+	for _, m := range []*omap.Map{
+		omap.New("action", "download"),
+		omap.New("action", "download", "url", "https://x", "locator", "#a"),
+	} {
+		if _, err := ParseStep(m); err == nil || !strings.Contains(err.Error(), "exactly one of 'url' or 'locator'") {
+			t.Errorf("%v: %v", omap.Repr(m), err)
+		}
+	}
+}
+
+func TestCaptureSteps(t *testing.T) {
+	s, err := ParseStep(omap.New("capture-start", nil, "pattern", "/api/", "types", []any{"xhr"}, "limit", 5))
+	if err != nil || s.Action != "capture-start" || s.Pattern != "/api/" || *s.Limit != 5 {
+		t.Fatalf("%+v %v", s, err)
+	}
+	if s, err := ParseStep(omap.New("capture-get", nil, "clear", true, "as", "bodies")); err != nil || !s.Clear || *s.AsName != "bodies" {
+		t.Fatalf("%+v %v", s, err)
+	}
+	if _, err := ParseStep(omap.New("action", "capture-start", "pattern", "(")); err == nil {
+		t.Error("invalid pattern accepted")
+	}
+}
+
+func TestExtractFieldsStep(t *testing.T) {
+	ok := omap.New("title", "h3", "link", omap.New("selector", "a", "prop", "href"),
+		"tags", omap.New("selector", ".tag", "all", true), "seller", omap.New("selector", ".s", "fields", omap.New("name", "b")))
+	if s, err := ParseStep(omap.New("action", "extract", "locator", ".card", "all", true, "fields", ok)); err != nil || s.Fields.Len() != 4 {
+		t.Fatalf("%v", err)
+	}
+	for _, f := range []*omap.Map{
+		omap.New(),
+		omap.New("a", 1),
+		omap.New("a", ""),
+		omap.New("a", omap.New("attr", "x", "prop", "y")),
+		omap.New("a", omap.New("selector", "b", "css", true)),
+		omap.New("a", omap.New("fields", omap.New("b", 2))),
+	} {
+		if _, err := ParseStep(omap.New("action", "extract", "locator", ".card", "fields", f)); err == nil {
+			t.Errorf("%s accepted", omap.Repr(f))
+		}
+	}
+	if _, err := ParseStep(omap.New("action", "click", "locator", "#a", "fields", ok)); err == nil {
+		t.Error("fields in click accepted")
+	}
+}
+
+func TestSaveMediaShorthand(t *testing.T) {
+	if s, err := ParseStep(omap.New("save-media", nil, "dir", "m")); err != nil || s.Action != "save-media" || s.Dir != "m" {
+		t.Fatalf("%+v %v", s, err)
+	}
+	if _, err := ParseStep(omap.New("save-media", "img")); err == nil {
+		t.Error("shorthand value accepted")
+	}
+}

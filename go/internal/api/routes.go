@@ -71,8 +71,19 @@ var (
 	uploadModel = []field{locatorField, {name: "files", kind: kStrList, required: true}, timeout10s}
 	dialogModel = []field{{name: "accept", kind: kBool, required: true},
 		{name: "promptText", kind: kStr, nullable: true}}
-	newTabModel  = []field{{name: "url", kind: kStr, nullable: true}}
-	profileModel = []field{{name: "name", kind: kStr, required: true}}
+	downloadModel = []field{{name: "url", kind: kStr, nullable: true},
+		{name: "locator", kind: kModel, nullable: true, model: locatorModel},
+		{name: "dir", kind: kStr, def: "downloads"}, {name: "file", kind: kStr, nullable: true},
+		{name: "maxBytes", kind: kInt, nullable: true}, timeout30s}
+	saveMediaModel = []field{{name: "locator", kind: kModel, nullable: true, model: locatorModel},
+		{name: "types", kind: kStrList, nullable: true}, {name: "pattern", kind: kStr, nullable: true},
+		{name: "dir", kind: kStr, def: "media"}, {name: "limit", kind: kInt, def: 100},
+		{name: "maxBytes", kind: kInt, nullable: true}, timeout30s}
+	captureStartModel = []field{{name: "pattern", kind: kStr, nullable: true}, {name: "types", kind: kStrList, nullable: true},
+		{name: "limit", kind: kInt, def: 100}, {name: "maxBytes", kind: kInt, def: 1 << 20}}
+	captureGetModel = []field{{name: "dir", kind: kStr, nullable: true}, {name: "clear", kind: kBool, def: false}, timeout30s}
+	newTabModel     = []field{{name: "url", kind: kStr, nullable: true}}
+	profileModel    = []field{{name: "name", kind: kStr, required: true}}
 
 	pageIDQuery = field{name: "page_id", kind: kStr, nullable: true}
 )
@@ -131,6 +142,11 @@ func (s *Server) table() []route {
 		el("/evaluate", evaluateModel, s.evaluate),
 		el("/wait-text", waitTextModel, s.waitText),
 		el("/elements/upload", uploadModel, s.upload),
+		el("/download", downloadModel, s.stepRoute("download")),
+		el("/media/save", saveMediaModel, s.stepRoute("save-media")),
+		el("/capture/start", captureStartModel, s.stepRoute("capture-start")),
+		el("/capture/get", captureGetModel, s.stepRoute("capture-get")),
+		el("/capture/stop", nil, s.stepRoute("capture-stop")),
 		s.add("GET", pagePath+"/logs/{kind}", nil, []field{{name: "clear", kind: kBool, def: false}}, s.logs),
 		s.add("POST", sessionPath+"/dialog-policy", dialogModel, nil, s.dialogPolicy),
 	}
@@ -353,6 +369,28 @@ func step(sess *browser.Session, pageID string, st *scenario.Step) (any, error) 
 		return nil, stepError(res.Error)
 	}
 	return res.Data, nil
+}
+
+// stepRoute runs the body (null fields left out) as one scenario step.
+func (s *Server) stepRoute(action string) handler {
+	return func(r *request) (any, error) {
+		raw := omap.New("action", action)
+		if r.body == nil { // a route without a body
+			r.body = omap.New()
+		}
+		for _, k := range r.body.Keys() {
+			if v, _ := r.body.Get(k); v != nil {
+				raw.Set(k, v)
+			}
+		}
+		st, err := scenario.ParseStep(raw)
+		if err != nil {
+			return nil, apperr.Invalid(err.Error())
+		}
+		return s.pageOp(r, action, true, func(sess *browser.Session, pid string) (any, error) {
+			return step(sess, pid, st)
+		})
+	}
 }
 
 type stepError string

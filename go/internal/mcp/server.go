@@ -316,6 +316,25 @@ func (s *Server) act(args *omap.Map, steps ...*scenario.Step) (result, error) {
 	})
 }
 
+// step runs one scenario step (timeout_ms becomes its timeout) on the tab
+// and returns the step data as JSON.
+func (s *Server) step(args *omap.Map, raw *omap.Map) (result, error) {
+	if ms := integer(args, "timeout_ms"); ms > 0 {
+		raw.Set("timeout", ms)
+	}
+	st, err := scenario.ParseStep(raw)
+	if err != nil {
+		return result{}, toolError(err.Error())
+	}
+	return s.run(func(sess *browser.Session) (string, error) {
+		data, err := sess.Do(st, pageIDOf(sess, str(args, "page_id")))
+		if err != nil {
+			return "", err
+		}
+		return dumpsASCII(data), nil
+	})
+}
+
 // first makes the engine act on the first match, as Python's .first does.
 var first = new(int)
 
@@ -508,6 +527,58 @@ func (s *Server) tools() map[string]toolFunc {
 				}
 				return dumpsASCII(m), nil
 			})
+		},
+		"browser_download": func(a *omap.Map) (result, error) {
+			step := omap.New("action", "download", "dir", str(a, "dir"))
+			if u := strPtr(a, "url"); u != nil {
+				step.Set("url", *u)
+			}
+			if str(a, "target") != "" {
+				step.Set("locator", target(a).Dump())
+			}
+			if f := strPtr(a, "file"); f != nil {
+				step.Set("file", *f)
+			}
+			if n, _ := a.Get("max_bytes"); n != nil {
+				step.Set("maxBytes", n)
+			}
+			return s.step(a, step)
+		},
+		"browser_capture_start": func(a *omap.Map) (result, error) {
+			step := omap.New("action", "capture-start", "limit", integer(a, "limit"), "maxBytes", integer(a, "max_bytes"))
+			if p := strPtr(a, "pattern"); p != nil {
+				step.Set("pattern", *p)
+			}
+			if v, _ := a.Get("types"); v != nil {
+				step.Set("types", v)
+			}
+			return s.step(a, step)
+		},
+		"browser_capture_get": func(a *omap.Map) (result, error) {
+			step := omap.New("action", "capture-get", "clear", boolean(a, "clear"))
+			if d := strPtr(a, "dir"); d != nil {
+				step.Set("dir", *d)
+			}
+			return s.step(a, step)
+		},
+		"browser_capture_stop": func(a *omap.Map) (result, error) {
+			return s.step(a, omap.New("action", "capture-stop"))
+		},
+		"browser_save_media": func(a *omap.Map) (result, error) {
+			step := omap.New("action", "save-media", "dir", str(a, "dir"), "limit", integer(a, "limit"))
+			if sel := strPtr(a, "selector"); sel != nil {
+				step.Set("locator", omap.New("type", "css", "value", *sel))
+			}
+			if v, _ := a.Get("types"); v != nil {
+				step.Set("types", v)
+			}
+			if p := strPtr(a, "pattern"); p != nil {
+				step.Set("pattern", *p)
+			}
+			if n, _ := a.Get("max_bytes"); n != nil {
+				step.Set("maxBytes", n)
+			}
+			return s.step(a, step)
 		},
 		"browser_run_script": s.runScript,
 		"browser_close": func(*omap.Map) (result, error) {

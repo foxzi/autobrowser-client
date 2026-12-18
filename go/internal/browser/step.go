@@ -383,11 +383,48 @@ func (s *Session) run(step *scenario.Step, pageID string) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		v, err := l.extract(step.All, step.Attribute, timeout)
+		var v any
+		if step.Fields != nil {
+			v, err = l.extractFields(step.Fields, step.All, timeout)
+		} else {
+			v, err = l.extract(step.All, step.Attribute, timeout)
+		}
 		if err != nil {
 			return nil, err
 		}
 		return omap.New("value", v), nil
+
+	case "download":
+		dir := step.Dir
+		if dir == "" {
+			dir = defaultDownloadDir
+		}
+		var maxBytes int64
+		if step.MaxBytes != nil {
+			maxBytes = int64(*step.MaxBytes)
+		}
+		if step.URL != "" {
+			return t.downloadURL(step.URL, dir, step.File, maxBytes, timeout)
+		}
+		l, err := t.firstLoc(step)
+		if err != nil {
+			return nil, err
+		}
+		return t.downloadClick(l, dir, step.File, maxBytes, timeout)
+
+	case "save-media":
+		return t.saveMedia(step, timeout)
+
+	case "capture-start":
+		t.captureStart(step)
+		return nil, nil
+
+	case "capture-get":
+		return t.captureGet(step, timeout)
+
+	case "capture-stop":
+		t.captureStop()
+		return nil, nil
 
 	case "find-all":
 		l, err := locate()
@@ -650,6 +687,64 @@ func (l *loc) extract(all bool, attr string, ms int) (any, error) {
 		return nil, l.timeoutErr("inner_text", ms, "")
 	}
 	return elementValue(els[0], attr)
+}
+
+// fieldValues is run on each container element: the fields as an object
+// in JSON text; a field is the innerText, an attribute or a property of
+// the first matching element (all of them with all), null when missing.
+const fieldValues = `function(fields) {
+	const value = (el, f) => {
+		if (typeof f === 'string') f = {selector: f};
+		const one = e => {
+			if (f.fields) return object(e, f.fields);
+			if (f.attr) return e.getAttribute(f.attr);
+			if (f.prop) { const v = e[f.prop]; return v === undefined ? null : v }
+			return e.innerText;
+		};
+		if (f.all) return f.selector ? [...el.querySelectorAll(f.selector)].map(one) : [one(el)];
+		const e = f.selector ? el.querySelector(f.selector) : el;
+		return e ? one(e) : null;
+	};
+	const object = (el, fields) => {
+		const out = {};
+		for (const k of Object.keys(fields)) out[k] = value(el, fields[k]);
+		return out;
+	};
+	return JSON.stringify(object(this, JSON.parse(fields)));
+}`
+
+// extractFields is extract with fields: an object of the first container,
+// a list of objects of all containers with all.
+func (l *loc) extractFields(fields *omap.Map, all bool, ms int) (any, error) {
+	if _, err := l.waitFor("wait_for", "attached", ms); err != nil {
+		return nil, err
+	}
+	els, err := l.all()
+	if err != nil {
+		return nil, err
+	}
+	if !all && len(els) == 0 {
+		return nil, l.timeoutErr("inner_text", ms, "")
+	}
+	if !all {
+		els = els[:1]
+	}
+	out := []any{}
+	for _, el := range els {
+		r, err := el.Eval(fieldValues, omap.Marshal(fields, 0))
+		if err != nil {
+			return nil, err
+		}
+		v, err := toValue([]byte(r.Value.Str()))
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	if !all {
+		return out[0], nil
+	}
+	return out, nil
 }
 
 func elementValue(el *rod.Element, attr string) (any, error) {

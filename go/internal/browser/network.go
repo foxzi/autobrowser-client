@@ -72,6 +72,8 @@ type network struct {
 	logs    map[string][]any // console, network, dialogs: the last logLimit items each
 	// onNav gets the main-frame navigation responses while set (solve-challenge).
 	onNav func(headers *omap.Map, status int)
+	// capture records response bodies while set (capture-start).
+	capture *capture
 }
 
 // logLimit is the deque maxlen of the per-page logs.
@@ -95,6 +97,7 @@ func (t *tab) listen() {
 			var req proto.NetworkRequestWillBeSent
 			var resp proto.NetworkResponseReceived
 			var failed proto.NetworkLoadingFailed
+			var finished proto.NetworkLoadingFinished
 			var entry proto.LogEntryAdded
 			var dialog proto.PageJavascriptDialogOpening
 			switch {
@@ -104,6 +107,8 @@ func (t *tab) listen() {
 				t.onResponse(&resp)
 			case msg.Load(&failed):
 				t.onFailed(&failed)
+			case msg.Load(&finished):
+				t.onFinished(&finished)
 			case msg.Load(&entry):
 				if entry.Entry.Source != proto.LogLogEntrySourceWorker {
 					t.log("console", omap.New("type", string(entry.Entry.Level), "text", entry.Entry.Text, "time", now()))
@@ -133,6 +138,9 @@ func (t *tab) onResponse(e *proto.NetworkResponseReceived) {
 	t.net.mu.Lock()
 	req := t.net.pending[e.RequestID]
 	delete(t.net.pending, e.RequestID)
+	if req != nil {
+		t.captureResponse(req, e.Response)
+	}
 	t.net.mu.Unlock()
 	if req != nil {
 		t.respond(req, e.Response)
@@ -143,6 +151,9 @@ func (t *tab) onFailed(e *proto.NetworkLoadingFailed) {
 	t.net.mu.Lock()
 	req := t.net.pending[e.RequestID]
 	delete(t.net.pending, e.RequestID)
+	if t.net.capture != nil {
+		delete(t.net.capture.pending, e.RequestID)
+	}
 	t.net.mu.Unlock()
 	if req != nil {
 		t.log("network", omap.New("method", req.Request.Method, "url", req.Request.URL,

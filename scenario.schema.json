@@ -96,6 +96,43 @@
     }
   },
   "$defs": {
+    "extractField": {
+      "description": "extract field: CSS selector string (inner text of the first match in the container) or an object; at most one of attr, prop, fields",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "selector": {
+              "type": "string",
+              "description": "CSS selector inside the container; omitted = the container itself"
+            },
+            "attr": {
+              "type": "string",
+              "description": "Attribute value"
+            },
+            "prop": {
+              "type": "string",
+              "description": "DOM property, e.g. href/src (absolute URLs)"
+            },
+            "fields": {
+              "type": "object",
+              "description": "Nested object built from the matched element",
+              "additionalProperties": {
+                "$ref": "#/$defs/extractField"
+              }
+            },
+            "all": {
+              "type": "boolean",
+              "description": "List of values of all matches ([] when none)"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
     "text": {
       "description": "String (numbers are accepted and converted to strings)",
       "type": [
@@ -399,6 +436,11 @@
             "get-cookies",
             "get-headers",
             "save",
+            "download",
+            "save-media",
+            "capture-start",
+            "capture-get",
+            "capture-stop",
             "browse-tabs",
             "solve-challenge",
             "hover",
@@ -478,7 +520,35 @@
           "default": false
         },
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "Output file (screenshot, save); with download the exact output file instead of a name in dir"
+        },
+        "dir": {
+          "type": "string",
+          "default": "downloads",
+          "description": "Output directory for download (default downloads), save-media (default media); with capture-get also write each raw body to a file here"
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "save-media: network log resource types to save (image, media, font, ...); without locator only the network log is used. capture-start: resource types to record (xhr, fetch, document, script, image, ...), all when not set"
+        },
+        "pattern": {
+          "type": "string",
+          "description": "save-media, capture-start: Go regular expression the URLs must match (unanchored); capture-start records all URLs when not set"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 100,
+          "description": "save-media: maximum number of files; capture-start: keep the newest N bodies (default 100)"
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "download: fail and remove the file when it is larger than this (default unlimited); save-media: skip files larger than this many bytes (default unlimited); capture-start: cut each body at this size and mark it truncated (default 1048576)"
         },
         "stopOnError": {
           "type": "boolean"
@@ -523,6 +593,13 @@
           "type": "string",
           "description": "Attribute to read/extract"
         },
+        "fields": {
+          "type": "object",
+          "description": "extract: field name -> CSS selector (inner text) or field object; locator is the container, with all a list of objects",
+          "additionalProperties": {
+            "$ref": "#/$defs/extractField"
+          }
+        },
         "all": {
           "type": "boolean",
           "default": false
@@ -563,7 +640,7 @@
         "as": {
           "type": "string",
           "pattern": "^[A-Za-z_]\\w*$",
-          "description": "Store the result in a variable (extract, evaluate, read, find-all, get-content, get-cookies, get-headers; wait with any stores the matched index)"
+          "description": "Store the result in a variable (extract, evaluate, read, find-all, get-content, get-cookies, get-headers, download, save-media, capture-get; wait with any stores the matched index)"
         },
         "vars": {
           "type": "object",
@@ -749,6 +826,10 @@
           "description": "Shorthand: output file",
           "type": "string"
         },
+        "download": {
+          "description": "Shorthand: url",
+          "type": "string"
+        },
         "find": {
           "description": "Shorthand: locator",
           "$ref": "#/$defs/locator"
@@ -770,8 +851,15 @@
           "$ref": "#/$defs/locator"
         },
         "clear": {
-          "description": "Shorthand: locator",
-          "$ref": "#/$defs/locator"
+          "description": "Shorthand: locator; with capture-get: true drops the returned bodies from the capture (put capture-get first in the shorthand form or use action: capture-get)",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/locator"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
         },
         "check": {
           "description": "Shorthand: locator",
@@ -826,6 +914,22 @@
           "type": "null"
         },
         "mouse-random": {
+          "description": "Shorthand: use null (or empty value)",
+          "type": "null"
+        },
+        "capture-start": {
+          "description": "Shorthand: use null (or empty value)",
+          "type": "null"
+        },
+        "capture-get": {
+          "description": "Shorthand: use null (or empty value)",
+          "type": "null"
+        },
+        "save-media": {
+          "description": "Shorthand: use null (or empty value)",
+          "type": "null"
+        },
+        "capture-stop": {
           "description": "Shorthand: use null (or empty value)",
           "type": "null"
         }
@@ -899,6 +1003,31 @@
         {
           "required": [
             "save"
+          ]
+        },
+        {
+          "required": [
+            "download"
+          ]
+        },
+        {
+          "required": [
+            "capture-start"
+          ]
+        },
+        {
+          "required": [
+            "save-media"
+          ]
+        },
+        {
+          "required": [
+            "capture-get"
+          ]
+        },
+        {
+          "required": [
+            "capture-stop"
           ]
         },
         {
@@ -1308,6 +1437,34 @@
             "properties": {
               "action": {
                 "enum": [
+                  "download"
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "oneOf": [
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "locator"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "enum": [
                   "set"
                 ]
               }
@@ -1417,7 +1574,10 @@
                   "find-all",
                   "get-content",
                   "get-cookies",
-                  "get-headers"
+                  "get-headers",
+                  "download",
+                  "save-media",
+                  "capture-get"
                 ]
               }
             }

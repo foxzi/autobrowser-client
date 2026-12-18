@@ -26,6 +26,9 @@ Action tools return `{"pageId", "url", "title"}` - check them to see whether the
 - `browser_get_text` - to read article or result text; cheaper than a snapshot for pure reading. With `target` it returns the text of one element.
 - `browser_evaluate` - to extract structured data in one call, e.g. `() => [...document.querySelectorAll('a')].map(a => a.href)`. Return JSON-serializable values.
 - `browser_screenshot` - only when layout or visuals matter (captchas, charts, "what does it look like"). Pass `target` for one element, `full_page=true` for the whole page.
+- `browser_download` - save a file: pass `url` (GET with the session cookies) or `target` (click an element that starts a download). Optional `dir` (default `downloads`), `file`, `max_bytes` (a larger file is removed and the call fails), `timeout_ms`; paths are relative to the server working directory. Returns `{file, bytes, url, mimeType}`.
+- `browser_save_media` - save page images, video and audio: `selector` (CSS) and/or `types` (network log types, e.g. `image`, `media`), `pattern` (regex for URLs), `dir` (default `media`), `limit`, `max_bytes`. Returns `{saved, skipped}`.
+- `browser_capture_start` / `browser_capture_get` / `browser_capture_stop` - record response bodies (XHR, fetch, ...) of the tab: start (`pattern` regex, `types`, `limit`, `max_bytes`) before the action that triggers the requests, then get (`dir`, `clear`) returns `[{url, method, status, resourceType, mimeType, body, base64, truncated, file}]`, then stop.
 
 `browser_snapshot` and `browser_get_text` take `max_chars` to cut the whole output to N characters; a cut ends with `... [truncated, N more chars]`. A snapshot that ends with `[truncated]` is cut by the server; use `browser_get_text`, `browser_evaluate` or a snapshot with `target` for a narrower part instead.
 
@@ -72,7 +75,8 @@ steps:
 ```
 
 - Locators: `"css"`, `"xpath=//a"`, `"text=Next"`, or `{type, value}`.
-- Actions: `open`, `history`, `click`, `dblclick`, `hover`, `focus`, `fill`, `type`, `clear`, `press`, `check`/`uncheck`, `select`, `submit`, `upload`, `wait` (ms or element), `wait-text`, `find`, `scroll`, `evaluate`, `extract`, `find-all`, `read`, `get-content`, `get-cookies`, `get-headers`, `screenshot`, `save`, `solve-challenge`, `browse-tabs`, `mouse-move`, `mouse-scroll-to`, `mouse-random`, `set`, `assert`, `fail`.
+- Actions: `open`, `history`, `click`, `dblclick`, `hover`, `focus`, `fill`, `type`, `clear`, `press`, `check`/`uncheck`, `select`, `submit`, `upload`, `wait` (ms or element), `wait-text`, `find`, `scroll`, `evaluate`, `extract`, `find-all`, `read`, `get-content`, `get-cookies`, `get-headers`, `screenshot`, `save`, `download`, `save-media`, `capture-start`, `capture-get`, `capture-stop`, `solve-challenge`, `browse-tabs`, `mouse-move`, `mouse-scroll-to`, `mouse-random`, `set`, `assert`, `fail`.
+- `extract` with `fields: {name: "css" | {selector, attr|prop|fields, all}}` returns objects (with `all: true` a list, one per `locator` container): structured data without `browser_evaluate`.
 - Variables: root `vars`, `${name}`, `${item.url}`, `${env.NAME}`; `as: name` stores a result (plain name, no `${...}`; overwritten each loop iteration); `set` assigns.
 - Conditions (`if`, `while`, `assert`): `exists`, `visible`, `text`, `url`, `urlMatches`, `title`, `var` with `equals`/`contains`/`matches`, combined by `not`/`all`/`any`; `timeout: ms` waits until true.
 - Blocks: `if/then/else`, `try/catch/finally` (`error` in catch), `forEach/as/do` (`index` too), `repeat/do`, `while/max/do`, `include`.
@@ -103,6 +107,9 @@ JavaScript in `evaluate`:
 
 Files and results:
 
+- `download` takes `url` or `locator`, plus `dir` (default `downloads`), `file` and `maxBytes` (a larger file is removed and the step fails); `as` stores `{file, bytes, url, mimeType}`.
+- `save-media` (`action:` form or `save-media: ~`) takes `locator` and/or `types`, `pattern`, `dir` (default `media`), `limit`, `maxBytes`; `as` stores `{saved: [{url, file, bytes, mimeType}], skipped: [{url, reason}]}`.
+- `capture-start` (`pattern`, `types`, `limit`, `maxBytes`; before the action that triggers requests), `capture-get` (`dir`, `clear`; `as` stores the list of responses with parsed JSON `body`), `capture-stop`; shorthand `- capture-start: ~` works.
 - `screenshot`, `save`, `get-content` take a `file` path relative to the server working directory; absolute paths and `..` are rejected.
 - `save` with `value` writes that text (`value: "${results.text}"`, autobrowser 0.5.3+; older versions ignore `value` and save the page); without `value` it saves the page.
 - Put the screenshot in `finally` so it is taken even when a step fails.

@@ -57,6 +57,13 @@ type Step struct {
 	Index       *int
 	FullPage    bool
 	File        string
+	Dir         string
+	Types       []string // save-media: network resource types
+	Pattern     string   // URL regular expression
+	Limit       *int
+	MaxBytes    *int
+	Clear       bool      // capture-get: drop the returned bodies
+	Fields      *omap.Map // extract: field name -> selector or field object
 	StopOnError *bool
 	Options     []string
 	Files       []string

@@ -4,7 +4,7 @@ FROM --platform=$BUILDPLATFORM golang:1.25 AS build
 ARG TARGETOS=linux
 ARG TARGETARCH
 # Release builds pass the tag version; the default is the one in internal/cli/cli.go
-ARG VERSION=1.1.0
+ARG VERSION=1.2.0
 
 WORKDIR /src
 COPY go.mod go.sum ./

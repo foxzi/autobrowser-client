@@ -265,6 +265,7 @@ Instead of the full `{action: …, field: value}` dict form you can write the ac
 | `- press: <key>` | `{action: press, key: <key>}` |
 | `- screenshot: <file>` | `{action: screenshot, file: <file>}` |
 | `- save: <file>` | `{action: save, file: <file>}` |
+| `- download: <url>` | `{action: download, url: <url>}` |
 | `- get-content: ~` | `{action: get-content}` |
 | `- get-cookies: ~` | `{action: get-cookies}` |
 | `- get-headers: ~` | `{action: get-headers}` |
@@ -324,6 +325,7 @@ The `<locator-str>` value uses the same string parsing rules described in "Short
 | `- press: <клавиша>` | `{action: press, key: <клавиша>}` |
 | `- screenshot: <файл>` | `{action: screenshot, file: <файл>}` |
 | `- save: <файл>` | `{action: save, file: <файл>}` |
+| `- download: <url>` | `{action: download, url: <url>}` |
 | `- get-content: ~` | `{action: get-content}` |
 | `- get-cookies: ~` | `{action: get-cookies}` |
 | `- get-headers: ~` | `{action: get-headers}` |
@@ -342,7 +344,12 @@ The `<locator-str>` value uses the same string parsing rules described in "Short
 | `evaluate` | Run JS (expression or function source) | `script`; optional `args` | `{result}` |
 | `history` | Navigate history | `direction`: `back`, `forward`, `reload` | `{url}` |
 | `wait-text` | Wait for text in the page | `text`, `gone` (wait until it disappears, default false) | - |
-| `extract` | Read text or an attribute | `locator`, `attribute` (default: inner text), `all` (list of all matches) | `{value}` |
+| `extract` | Read text or an attribute | `locator`, `attribute` (default: inner text), `all` (list of all matches), `fields` (objects, see below) | `{value}` |
+| `download` | Download a file by URL or by clicking an element | `url` or `locator` (exactly one); optional `dir` (default `downloads`), `file`, `maxBytes`, `timeout` | `{file, bytes, url, mimeType}` |
+| `save-media` | Save page images, video and audio | `locator` and/or `types`; optional `pattern`, `dir` (default `media`), `limit` (default 100), `maxBytes`, `timeout` | `{saved, skipped}` |
+| `capture-start` | Start recording response bodies of the tab | optional `pattern`, `types`, `limit` (default 100), `maxBytes` (default 1048576) | - |
+| `capture-get` | Return recorded responses | optional `dir`, `clear`, `timeout` | list of `{url, method, status, resourceType, mimeType, body, base64, truncated, file}` |
+| `capture-stop` | Stop recording, drop the bodies | - | - |
 | `find-all`, `read` | List matching elements / read an element | `locator` | as in the HTTP API |
 | `mouse-move` | Move the mouse | `x`, `y`, `steps` | as in the HTTP API |
 | `mouse-scroll-to` | Scroll an element into view | `locator` | as in the HTTP API |
@@ -353,7 +360,98 @@ The `<locator-str>` value uses the same string parsing rules described in "Short
 
 `press` takes an optional `locator`: then the key is pressed on that element. `type` waits a random delay in `[delay*0.5, delay*1.5]` between characters. `wait` with `waitUntil: visible|hidden` requires a `locator`.
 
-Shorthand forms: `hover`/`dblclick`/`focus`/`clear`/`check`/`uncheck`/`submit`/`extract`/`find-all`/`read`/`mouse-scroll-to: <locator>`; `mouse-move: ~` and `mouse-random: ~` with their fields next to the key; `select: [<locator>, <option or list>]`; `upload: [<locator>, <file or list>]`; `evaluate: <script>`; `history: <direction>`; `wait-text: <text>`; `set: {name: value}`; `assert: <condition>`; `fail: <message>`.
+Shorthand forms: `hover`/`dblclick`/`focus`/`clear`/`check`/`uncheck`/`submit`/`extract`/`find-all`/`read`/`mouse-scroll-to: <locator>`; `mouse-move: ~` and `mouse-random: ~` with their fields next to the key; `select: [<locator>, <option or list>]`; `upload: [<locator>, <file or list>]`; `evaluate: <script>`; `download: <url>`; `history: <direction>`; `wait-text: <text>`; `set: {name: value}`; `assert: <condition>`; `fail: <message>`.
+
+#### `extract` with `fields`
+
+`fields` (a map: field name -> field spec) makes `extract` return objects instead of text. `locator` is the container: without `all` the first container gives one object (no container is an error or timeout, as in a plain `extract`); with `all: true` a list of objects, one per container (`[]` if none). The result is stored in `value` / via `as`.
+
+A field spec is a CSS selector string (inner text of the first match inside the container) or an object:
+
+| Key | Meaning |
+|-----|---------|
+| `selector` | CSS selector inside the container; omitted = the container itself |
+| `attr` | attribute value |
+| `prop` | DOM property, e.g. `href`/`src` give absolute URLs |
+| `fields` | nested object built from the matched element |
+| `all` | `true`: list of values of all matches (`[]` if none) |
+
+At most one of `attr`/`prop`/`fields`. A missing element gives `null`. Field selectors are CSS only (the container `locator` may be any locator type). `fields` is allowed only in `extract` and not together with `attribute`. There is no separate MCP tool or API route: use it in scenarios (`browser_run_script`, the API run-script endpoint, `run-script`).
+
+```yaml
+- open: https://books.toscrape.com/
+- action: extract
+  locator: "article.product_pod"
+  all: true
+  fields:
+    title: {selector: "h3 a", attr: title}
+    price: .price_color
+    link: {selector: "h3 a", prop: href}
+    cover: {selector: img, prop: src}
+  as: books
+```
+
+#### `download`
+
+Exactly one of `url` or `locator` is required:
+
+- `url` - Go-side HTTP GET with the session cookies for that URL, the browser user agent, the current page as `Referer`, through the session proxy relay when a proxy is configured; the body is streamed to disk. Only `http`/`https`; HTTP status >= 400 is a step error.
+- `locator` - clicks the first match and waits for the browser download it starts (CDP `Browser.setDownloadBehavior`); the file gets the browser's suggested name.
+
+`dir` is the output directory (default `downloads`), `file` an exact output file instead of a name in `dir` (overwritten if it exists), `maxBytes` limits the file size (default unlimited): in `url` mode streaming stops when the limit is exceeded, in `locator` mode the finished file is checked; in both cases the file is removed and the step fails with `larger than maxBytes N`. `timeout` in ms covers the whole download (default: the action timeout). Paths must be relative and inside the working directory, like `save`/`screenshot`. In `dir` mode the name comes from `Content-Disposition`, the last URL path segment or the suggested name; it is sanitized (letters, digits, `.`, `_`, `-`), the extension is added from the mime type when missing, and an existing file is not overwritten (`name-1.ext`, `name-2.ext`). The step stores `{file, bytes, url, mimeType}` (`url` is the final URL after redirects) and supports `as`.
+
+```yaml
+- open: https://example.com/login
+- download: https://example.com/reports/latest.csv
+  dir: out/reports
+  as: report
+- action: download
+  locator: "#export"
+  file: out/export.xlsx
+  timeout: 60000
+```
+
+#### `save-media`
+
+Saves media resources of the page into `dir` (default `media`). Shorthand: `save-media: ~` (null value) with the other keys after it. Sources:
+
+- `locator` (any locator type; default CSS `img, video, audio` when `types` is not set): `img`/`source` give the largest `srcset` candidate (by `w`/`x` descriptor), else `currentSrc`/`src`; `video`/`audio` give `currentSrc`/`src` and the `src` of child `<source>` elements; `a` gives `href`; other elements `src` or `href`. URLs are made absolute.
+- `types` - resource types as in the network log `resourceType` (`image`, `media`, `font`, ...): URLs of successful responses (status < 400) among the last 500 network log entries of the tab. With `types` and no `locator` only the network log is used; with both, both.
+
+`pattern` is a Go regular expression (unanchored, like the condition `urlMatches`) the URLs must match; an invalid regex is a validation error. URLs are deduplicated; `limit` (default 100) caps the files, `maxBytes` skips bigger files (default unlimited). `http`/`https` URLs are fetched like `download` (session cookies, user agent, referer, proxy relay; `timeout` per file); `data:` URLs are decoded (base64 or percent-encoded); `blob:` URLs are read in the page up to `maxBytes` or 10 MB; other schemes are skipped. File names come from the URL, sanitized like `download` and unique (`name-1.ext`), `data.<ext>` for `data:` URLs. A failure of one file does not fail the step: it goes to `skipped`. The step stores `{saved: [{url, file, bytes, mimeType}], skipped: [{url, reason}]}` (long `data:` URLs are shortened) and supports `as`.
+
+```yaml
+- open: https://books.toscrape.com/
+- action: save-media
+  locator: "article.product_pod img"
+  dir: out/covers
+- action: save-media
+  types: [image, media]
+  pattern: "\\.(jpg|png|mp4)(\\?|$)"
+  dir: out/net
+  limit: 50
+  maxBytes: 5000000
+```
+
+#### `capture-start`, `capture-get`, `capture-stop`
+
+Record response bodies (XHR, fetch, ...) of one tab. All three accept the shorthand with a null value (`- capture-start: ~` and other keys after it) or `action:`. Capture is per tab (the step `page` or the current tab); tabs opened later are not captured.
+
+- `capture-start` starts recording. `pattern` - Go regular expression (unanchored, like `urlMatches`) the response URL must match, all URLs when not set; `types` - resource types as in the network log `resourceType` (`xhr`, `fetch`, `document`, `script`, `image`, ...), all when not set; `limit` keeps the newest N bodies (default 100); `maxBytes` cuts each body and marks it truncated (default 1048576). A new `capture-start` drops the earlier capture. Run it before the action that triggers the requests (for example before `open`, to catch requests made while the page loads). Bodies are read via CDP `Network.getResponseBody` when the response has finished loading; redirects and failed requests are not recorded.
+- `capture-get` returns the list of recorded responses, oldest first, and supports `as`: `{url, method, status, resourceType, mimeType, body, base64, truncated, file}`. `body` is a parsed value for a JSON MIME type (contains `json`) that is not truncated; a string for truncated or invalid JSON, `text/*`, JavaScript and XML; a base64 string with `base64: true` for anything else. `dir` also writes each (possibly truncated) raw body to a file there (relative path inside the working directory, name from the URL path, unique like `save-media`); the `file` field exists only with `dir`. `clear: true` drops the returned bodies from the capture (recording continues). It waits up to `timeout` for bodies still being read; without a started capture it is an error. In the shorthand form put `capture-get` first when using `clear`, because `clear` is also an action name (or use `action: capture-get`).
+- `capture-stop` stops recording and drops the recorded bodies.
+
+```yaml
+- capture-start: ~
+  pattern: "/api/"
+  types: [xhr, fetch]
+- open: https://example.com/
+- click: "#load-more"
+- action: capture-get
+  dir: out/bodies
+  as: responses
+- capture-stop: ~
+```
 
 #### `evaluate` with `args`
 
@@ -762,7 +860,12 @@ locator:
 | `evaluate` | Выполнить JS (выражение или код функции) | `script`; необязательно `args` | `{result}` |
 | `history` | Навигация по истории | `direction`: `back`, `forward`, `reload` | `{url}` |
 | `wait-text` | Дождаться текста на странице | `text`, `gone` (ждать исчезновения, по умолчанию false) | - |
-| `extract` | Прочитать текст или атрибут | `locator`, `attribute` (по умолчанию: текст), `all` (список всех совпадений) | `{value}` |
+| `extract` | Прочитать текст или атрибут | `locator`, `attribute` (по умолчанию: текст), `all` (список всех совпадений), `fields` (объекты, см. ниже) | `{value}` |
+| `download` | Скачать файл по URL или кликом по элементу | `url` или `locator` (ровно одно); необязательно `dir` (по умолчанию `downloads`), `file`, `maxBytes`, `timeout` | `{file, bytes, url, mimeType}` |
+| `save-media` | Сохранить изображения, видео и аудио страницы | `locator` и/или `types`; необязательно `pattern`, `dir` (по умолчанию `media`), `limit` (по умолчанию 100), `maxBytes`, `timeout` | `{saved, skipped}` |
+| `capture-start` | Начать запись тел ответов вкладки | необязательно `pattern`, `types`, `limit` (по умолчанию 100), `maxBytes` (по умолчанию 1048576) | - |
+| `capture-get` | Вернуть записанные ответы | необязательно `dir`, `clear`, `timeout` | список `{url, method, status, resourceType, mimeType, body, base64, truncated, file}` |
+| `capture-stop` | Остановить запись, сбросить тела | - | - |
 | `find-all`, `read` | Список подходящих элементов / чтение элемента | `locator` | как в HTTP API |
 | `mouse-move` | Переместить мышь | `x`, `y`, `steps` | как в HTTP API |
 | `mouse-scroll-to` | Прокрутить элемент в область видимости | `locator` | как в HTTP API |
@@ -773,7 +876,98 @@ locator:
 
 У `press` есть необязательный `locator`: тогда клавиша нажимается на этом элементе. `type` ждёт случайную паузу в диапазоне `[delay*0.5, delay*1.5]` между символами. `wait` с `waitUntil: visible|hidden` требует `locator`.
 
-Сокращённая запись: `hover`/`dblclick`/`focus`/`clear`/`check`/`uncheck`/`submit`/`extract`/`find-all`/`read`/`mouse-scroll-to: <локатор>`; `mouse-move: ~` и `mouse-random: ~` с полями рядом с ключом; `select: [<локатор>, <значение или список>]`; `upload: [<локатор>, <файл или список>]`; `evaluate: <скрипт>`; `history: <направление>`; `wait-text: <текст>`; `set: {имя: значение}`; `assert: <условие>`; `fail: <сообщение>`.
+Сокращённая запись: `hover`/`dblclick`/`focus`/`clear`/`check`/`uncheck`/`submit`/`extract`/`find-all`/`read`/`mouse-scroll-to: <локатор>`; `mouse-move: ~` и `mouse-random: ~` с полями рядом с ключом; `select: [<локатор>, <значение или список>]`; `upload: [<локатор>, <файл или список>]`; `evaluate: <скрипт>`; `download: <url>`; `history: <направление>`; `wait-text: <текст>`; `set: {имя: значение}`; `assert: <условие>`; `fail: <сообщение>`.
+
+#### `extract` с `fields`
+
+`fields` (словарь: имя поля -> описание поля) заставляет `extract` вернуть объекты вместо текста. `locator` - контейнер: без `all` первый контейнер даёт один объект (нет контейнера - ошибка или таймаут, как в обычном `extract`); с `all: true` - список объектов, по одному на контейнер (`[]`, если их нет). Результат сохраняется в `value` / через `as`.
+
+Описание поля - CSS-селектор строкой (текст первого совпадения внутри контейнера) или объект:
+
+| Ключ | Значение |
+|------|----------|
+| `selector` | CSS-селектор внутри контейнера; без него - сам контейнер |
+| `attr` | значение атрибута |
+| `prop` | свойство DOM, например `href`/`src` дают абсолютные URL |
+| `fields` | вложенный объект из найденного элемента |
+| `all` | `true`: список значений всех совпадений (`[]`, если нет) |
+
+Не более одного из `attr`/`prop`/`fields`. Нет элемента - `null`. Селекторы полей только CSS (`locator` контейнера может быть любого типа). `fields` допустим только в `extract` и не вместе с `attribute`. Отдельного MCP-инструмента и API-маршрута нет: используйте в сценариях (`browser_run_script`, API run-script, `run-script`).
+
+```yaml
+- open: https://books.toscrape.com/
+- action: extract
+  locator: "article.product_pod"
+  all: true
+  fields:
+    title: {selector: "h3 a", attr: title}
+    price: .price_color
+    link: {selector: "h3 a", prop: href}
+    cover: {selector: img, prop: src}
+  as: books
+```
+
+#### `download`
+
+Нужно ровно одно из `url` или `locator`:
+
+- `url` - HTTP GET на стороне Go с cookies сессии для этого URL, user agent браузера и текущей страницей в `Referer`, через прокси-релей сессии, если прокси задан; тело пишется на диск потоком. Только `http`/`https`; HTTP-статус >= 400 - ошибка шага.
+- `locator` - кликает по первому совпадению и ждёт скачивание, которое запускает браузер (CDP `Browser.setDownloadBehavior`); файл получает имя, предложенное браузером.
+
+`dir` - каталог вывода (по умолчанию `downloads`), `file` - точный файл вывода вместо имени в `dir` (перезаписывается, если существует), `maxBytes` ограничивает размер файла (по умолчанию без ограничения): в режиме `url` скачивание прерывается при превышении, в режиме `locator` проверяется готовый файл; в обоих случаях файл удаляется, а шаг падает с `larger than maxBytes N`. `timeout` в мс покрывает всё скачивание (по умолчанию - таймаут действия). Пути должны быть относительными и внутри рабочего каталога, как у `save`/`screenshot`. В режиме `dir` имя берётся из `Content-Disposition`, последнего сегмента пути URL или предложенного имени; оно очищается (буквы, цифры, `.`, `_`, `-`), расширение добавляется по mime-типу, если его нет, существующий файл не перезаписывается (`name-1.ext`, `name-2.ext`). Шаг сохраняет `{file, bytes, url, mimeType}` (`url` - итоговый URL после редиректов) и поддерживает `as`.
+
+```yaml
+- open: https://example.com/login
+- download: https://example.com/reports/latest.csv
+  dir: out/reports
+  as: report
+- action: download
+  locator: "#export"
+  file: out/export.xlsx
+  timeout: 60000
+```
+
+#### `save-media`
+
+Сохраняет медиаресурсы страницы в `dir` (по умолчанию `media`). Сокращённая запись: `save-media: ~` (значение null), остальные ключи после неё. Источники:
+
+- `locator` (любой тип локатора; по умолчанию CSS `img, video, audio`, если `types` не задан): `img`/`source` дают самого большого кандидата `srcset` (по дескриптору `w`/`x`), иначе `currentSrc`/`src`; `video`/`audio` дают `currentSrc`/`src` и `src` дочерних `<source>`; `a` даёт `href`; прочие элементы - `src` или `href`. URL приводятся к абсолютным.
+- `types` - типы ресурсов как в `resourceType` сетевого лога (`image`, `media`, `font`, ...): URL успешных ответов (статус < 400) среди последних 500 записей сетевого лога вкладки. С `types` без `locator` используется только сетевой лог; с обоими - оба источника.
+
+`pattern` - регулярное выражение Go (без привязки к краям, как в условии `urlMatches`), которому должны соответствовать URL; неверное выражение - ошибка валидации. URL дедуплицируются; `limit` (по умолчанию 100) ограничивает число файлов, `maxBytes` пропускает более крупные файлы (по умолчанию без ограничения). `http`/`https` скачиваются как в `download` (cookies сессии, user agent, referer, прокси-релей; `timeout` на каждый файл); `data:` декодируются (base64 или percent-encoding); `blob:` читаются на странице до `maxBytes` или 10 МБ; остальные схемы пропускаются. Имена берутся из URL, очищаются как в `download` и уникальны (`name-1.ext`), для `data:` - `data.<ext>`. Ошибка одного файла не роняет шаг: он попадает в `skipped`. Шаг сохраняет `{saved: [{url, file, bytes, mimeType}], skipped: [{url, reason}]}` (длинные `data:` URL сокращаются) и поддерживает `as`.
+
+```yaml
+- open: https://books.toscrape.com/
+- action: save-media
+  locator: "article.product_pod img"
+  dir: out/covers
+- action: save-media
+  types: [image, media]
+  pattern: "\\.(jpg|png|mp4)(\\?|$)"
+  dir: out/net
+  limit: 50
+  maxBytes: 5000000
+```
+
+#### `capture-start`, `capture-get`, `capture-stop`
+
+Записывают тела ответов (XHR, fetch, ...) одной вкладки. Все три принимают краткую запись с null (`- capture-start: ~` и другие ключи после него) или `action:`. Перехват работает на вкладку (`page` шага или текущая); вкладки, открытые позже, не перехватываются.
+
+- `capture-start` начинает запись. `pattern` - регулярное выражение Go (без привязки, как `urlMatches`), которому должен соответствовать URL ответа, без него - все URL; `types` - типы ресурсов как в `resourceType` сетевого лога (`xhr`, `fetch`, `document`, `script`, `image`, ...), без него - все; `limit` оставляет новейшие N тел (по умолчанию 100); `maxBytes` обрезает каждое тело и помечает его как truncated (по умолчанию 1048576). Новый `capture-start` сбрасывает прежний перехват. Запускайте его до действия, которое вызывает запросы (например, до `open`, чтобы поймать запросы при загрузке страницы). Тела читаются через CDP `Network.getResponseBody`, когда ответ полностью загружен; редиректы и неудавшиеся запросы не записываются.
+- `capture-get` возвращает список записанных ответов, старые первыми, и поддерживает `as`: `{url, method, status, resourceType, mimeType, body, base64, truncated, file}`. `body` - разобранное значение для JSON MIME-типа (содержит `json`) без обрезки; строка для обрезанного или некорректного JSON, `text/*`, JavaScript и XML; строка base64 с `base64: true` для остального. `dir` дополнительно записывает каждое (возможно обрезанное) сырое тело в файл там (относительный путь внутри рабочего каталога, имя из пути URL, уникальное как у `save-media`); поле `file` есть только с `dir`. `clear: true` убирает возвращённые тела из перехвата (запись продолжается). Ждёт до `timeout` тела, которые ещё читаются; без запущенного перехвата - ошибка. В краткой записи с `clear` ставьте `capture-get` первым ключом, так как `clear` - ещё и имя действия (или используйте `action: capture-get`).
+- `capture-stop` останавливает запись и сбрасывает записанные тела.
+
+```yaml
+- capture-start: ~
+  pattern: "/api/"
+  types: [xhr, fetch]
+- open: https://example.com/
+- click: "#load-more"
+- action: capture-get
+  dir: out/bodies
+  as: responses
+- capture-stop: ~
+```
 
 #### `evaluate` с `args`
 

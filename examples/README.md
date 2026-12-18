@@ -28,6 +28,7 @@ YAML scenario examples for `autobrowser run-script`. Each file is a ready-to-run
 | `google-search.yaml` | Google search in a saved profile: top results, login and captcha flags, screenshot |
 | `extract-loop.yaml` | `forEach` + `extract` + variables (quotes.toscrape.com) |
 | `evaluate-args.yaml` | `evaluate` with `args` and `wait` with `any` (example.com) |
+| `books-extract.yaml` | `extract` with `fields` (title, price, absolute link of 20 cards) and covers via `save-media` (books.toscrape.com) |
 
 ### Running scenarios
 
@@ -170,6 +171,7 @@ steps:
 | `google-search.yaml` | Поиск в Google в сохранённом профиле: топ результатов, флаги входа и капчи, скриншот |
 | `extract-loop.yaml` | `forEach` + `extract` + переменные (quotes.toscrape.com) |
 | `evaluate-args.yaml` | `evaluate` с `args` и `wait` с `any` (example.com) |
+| `books-extract.yaml` | `extract` с `fields` (название, цена, абсолютная ссылка 20 карточек) и обложки через `save-media` (books.toscrape.com) |
 
 ### Способы запуска
 

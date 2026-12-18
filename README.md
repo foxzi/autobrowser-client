@@ -45,6 +45,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 - Profiles: `profiles.dir` (default `.profiles`, `AUTOBROWSER_PROFILE_DIR`; `/data/profiles` in Docker).
 - Extensions of a profile: `<profiles.dir>/<profile>/extensions/<name>/`, managed by `autobrowser extension`; not supported by `chrome`, see [docs/extensions.md](docs/extensions.md).
 - Config: a YAML/JSON file via `-c` / `--config` plus `AUTOBROWSER_*` environment variables.
+- Output files, relative to the working directory: `download` writes to `downloads/` and `save-media` to `media/` by default (`dir` changes it); `capture-get` writes files only when `dir` is set, there is no default.
 - `chrome` finds the system browser itself (macOS `/Applications` or `~/Applications` Google Chrome.app / Chromium.app; Linux `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser` in `PATH`; Windows Program Files / LocalAppData); `browser.executablePath` overrides.
 
 ## Why not just Playwright
@@ -93,19 +94,19 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 - Proxy passwords and sensitive headers (`authorization`, `cookie`, `set-cookie`, `proxy-authorization`) are masked in output and logs.
 
 ### YAML scenarios
-- Steps: `open`, `wait`, `click`, `fill`, `type`, `press`, `scroll`, `find`, `screenshot`, `get-content`, `get-cookies`, `get-headers`, `browse-tabs`, `solve-challenge`.
+- Steps: `open`, `wait`, `click`, `fill`, `type`, `press`, `scroll`, `find`, `screenshot`, `download`, `save-media`, `capture-start`, `capture-get`, `capture-stop`, `get-content`, `get-cookies`, `get-headers`, `browse-tabs`, `solve-challenge`.
 - Short form: `- open: https://example.com`, `- click: "text=Sign in"`; locators by CSS, XPath, text, id, name, class or attribute.
-- More actions: `hover`, `select`, `upload`, `evaluate`, `extract`, `wait-text`, `history`, `set`, `assert`, `fail` and others.
+- More actions: `hover`, `select`, `upload`, `evaluate`, `extract` (text or structured `fields`), `wait-text`, `history`, `set`, `assert`, `fail` and others.
 - Variables `${name}` / `${env.NAME}` (`vars:` in the file, `--var NAME=VALUE`), conditions, and blocks `if`, `try`/`catch`/`finally`, `forEach`, `repeat`, `while`, `include`; step options `retry`, `optional`; `--artifacts DIR` saves a screenshot and HTML of failed steps.
 - `autobrowser validate-script` checks a scenario without a browser; the result is JSON with per-step status, exit code 1 on failure.
 - The same scenarios run over MCP (`browser_run_script`) and HTTP (`POST /api/v1/session/{id}/script`).
 
 ### HTTP API
-- `autobrowser serve`: sessions, tabs, navigation, history, snapshots, screenshots, element actions (find, read, click, hover, fill, select, check, upload, submit), mouse and keyboard, JavaScript evaluation, console/network logs, dialog policy, profiles.
+- `autobrowser serve`: sessions, tabs, navigation, history, snapshots, screenshots, downloads, saving page media, response body capture, element actions (find, read, click, hover, fill, select, check, upload, submit), mouse and keyboard, JavaScript evaluation, console/network logs, dialog policy, profiles.
 - Bearer token (`AUTOBROWSER_API_TOKEN`), session limit, health and readiness checks.
 
 ### MCP server for AI agents
-- `autobrowser mcp` (stdio) gives the agent 21 tools: navigate, history, snapshot, screenshot, click, hover, type, press key, select, file upload, evaluate, wait for text, get text, scroll, cookies, tabs, logs, dialogs, solve challenge, run script, close.
+- `autobrowser mcp` (stdio) gives the agent 26 tools: navigate, history, snapshot, screenshot, click, hover, type, press key, select, file upload, download, save media, capture responses, evaluate, wait for text, get text, scroll, cookies, tabs, logs, dialogs, solve challenge, run script, close.
 - The snapshot returns `ref` ids for elements, so the agent clicks by reference instead of guessing selectors.
 - `autobrowser install-skill` installs a skill that teaches the agent the snapshot/ref loop, waits, Cloudflare handling and safety rules.
 
