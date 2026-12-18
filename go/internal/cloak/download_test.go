@@ -17,6 +17,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 // tarGz builds a tar.gz from name -> content ("dir/" names are directories).
@@ -455,5 +456,30 @@ func TestEnsureBinaryDownloadsPinnedVersion(t *testing.T) {
 	got, err := EnsureBinary()
 	if err != nil || got != binaryPath(r.version) || !isExecutable(got) {
 		t.Fatalf("got %q, %v", got, err)
+	}
+}
+
+func TestHTTPGetRetries(t *testing.T) {
+	retryDelay = time.Millisecond
+	defer func() { retryDelay = 2 * time.Second }()
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		switch {
+		case r.URL.Path == "/missing":
+			w.WriteHeader(http.StatusNotFound)
+		case calls < 3:
+			w.WriteHeader(http.StatusBadGateway)
+		default:
+			w.Write([]byte("sums"))
+		}
+	}))
+	defer srv.Close()
+	if data, err := httpGet(srv.URL + "/sums"); err != nil || string(data) != "sums" || calls != 3 {
+		t.Fatalf("%q %v calls=%d", data, err, calls)
+	}
+	calls = 0
+	if _, err := httpGet(srv.URL + "/missing"); err == nil || calls != 1 {
+		t.Fatalf("404 retried: %v calls=%d", err, calls)
 	}
 }

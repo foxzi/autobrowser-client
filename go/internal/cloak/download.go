@@ -290,16 +290,40 @@ func parseManifestVersion(text string) string {
 	return ""
 }
 
+// retryDelay is the pause before the second attempt of httpGet; it doubles after each failure.
+var retryDelay = 2 * time.Second
+
+// httpGet fetches a small file (checksums, signatures) with a 60 s timeout. A
+// network error or an HTTP 5xx is retried twice; slow links time out otherwise.
 func httpGet(url string) ([]byte, error) {
-	resp, err := httpClient(10 * time.Second).Get(url)
+	var err error
+	delay := retryDelay
+	for attempt := 1; attempt <= 3; attempt++ {
+		var data []byte
+		var retry bool
+		if data, retry, err = httpGetOnce(url); err == nil || !retry {
+			return data, err
+		}
+		if attempt < 3 {
+			slog.Warn(fmt.Sprintf("Download of %s failed (%v), retrying in %s", url, err, delay))
+			time.Sleep(delay)
+			delay *= 2
+		}
+	}
+	return nil, err
+}
+
+func httpGetOnce(url string) (data []byte, retry bool, err error) {
+	resp, err := httpClient(60 * time.Second).Get(url)
 	if err != nil {
-		return nil, err
+		return nil, true, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("HTTP %d from %s", resp.StatusCode, url)
+		return nil, resp.StatusCode >= 500, fmt.Errorf("HTTP %d from %s", resp.StatusCode, url)
 	}
-	return io.ReadAll(resp.Body)
+	data, err = io.ReadAll(resp.Body)
+	return data, err != nil, err
 }
 
 // fetchSignedManifest is _fetch_signed_manifest: SHA256SUMS and its signature

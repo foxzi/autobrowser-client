@@ -165,6 +165,7 @@ The Go binary (`autobrowser-<os>-<arch>`, see [go/README.md](../go/README.md)) r
   network and run `autobrowser install` again. Never bypass the check; if it keeps failing, treat the build as untrusted.
 - The Docker image downloads clearcote at build time (`autobrowser install` as the `browser` user, into
   `/home/browser/.autobrowser/browsers/`; fingerprint-chromium is downloaded on first launch), so these errors show up in `docker build`; rerun the build.
+- Small metadata files (`SHA256SUMS.txt` of clearcote, `SHA256SUMS` and `.sig` of cloakbrowser) are fetched with a 60 s timeout. A network error or HTTP 5xx is retried twice with a 2 s then 4 s pause, and the log shows `Download of <url> failed (<error>), retrying in <delay>`. Before 1.1.0 the timeout was 10 s and slow links (e.g. an arm64 router) failed after the browser archive itself had downloaded. If it still fails, check the network or proxy and rerun `autobrowser install` / `docker build`.
 
 ### 11. No usable sandbox
 
@@ -375,6 +376,7 @@ Go-бинарник (`autobrowser-<os>-<arch>`, см. [go/README.ru.md](../go/RE
   и снова выполните `autobrowser install`. Проверку не обходите; если ошибка повторяется, считайте сборку недоверенной.
 - Docker-образ скачивает clearcote при сборке (`autobrowser install` от пользователя `browser`, в
   `/home/browser/.autobrowser/browsers/`; fingerprint-chromium скачивается при первом запуске), поэтому эти ошибки появляются в `docker build`; повторите сборку.
+- Небольшие файлы метаданных (`SHA256SUMS.txt` у clearcote, `SHA256SUMS` и `.sig` у cloakbrowser) скачиваются с таймаутом 60 с. Сетевая ошибка или HTTP 5xx повторяется дважды с паузой 2 с, затем 4 с, в логе видно `Download of <url> failed (<error>), retrying in <delay>`. До 1.1.0 таймаут был 10 с, и на медленных каналах (например, на arm64-роутере) загрузка падала уже после того, как сам архив браузера скачался. Если всё равно не получается, проверьте сеть или прокси и повторите `autobrowser install` / `docker build`.
 
 ### 11. No usable sandbox (нет песочницы)
 
