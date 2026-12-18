@@ -45,6 +45,7 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 - Профили: `profiles.dir` (по умолчанию `.profiles`, `AUTOBROWSER_PROFILE_DIR`; `/data/profiles` в Docker).
 - Расширения профиля: `<profiles.dir>/<профиль>/extensions/<имя>/`, управляются командой `autobrowser extension`; `chrome` их не поддерживает, см. [docs/extensions.md](docs/extensions.md).
 - Конфиг: файл YAML/JSON через `-c` / `--config` плюс переменные окружения `AUTOBROWSER_*`.
+- Выходные файлы относительно рабочего каталога: `download` по умолчанию пишет в `downloads/`, `save-media` - в `media/` (`dir` меняет каталог); `capture-get` пишет файлы только при заданном `dir`, значения по умолчанию нет.
 - `chrome` сам находит системный браузер (macOS `/Applications` или `~/Applications` Google Chrome.app / Chromium.app; Linux `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser` в `PATH`; Windows Program Files / LocalAppData); `browser.executablePath` переопределяет путь.
 
 ## Чем отличается от Playwright

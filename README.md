@@ -45,6 +45,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 - Profiles: `profiles.dir` (default `.profiles`, `AUTOBROWSER_PROFILE_DIR`; `/data/profiles` in Docker).
 - Extensions of a profile: `<profiles.dir>/<profile>/extensions/<name>/`, managed by `autobrowser extension`; not supported by `chrome`, see [docs/extensions.md](docs/extensions.md).
 - Config: a YAML/JSON file via `-c` / `--config` plus `AUTOBROWSER_*` environment variables.
+- Output files, relative to the working directory: `download` writes to `downloads/` and `save-media` to `media/` by default (`dir` changes it); `capture-get` writes files only when `dir` is set, there is no default.
 - `chrome` finds the system browser itself (macOS `/Applications` or `~/Applications` Google Chrome.app / Chromium.app; Linux `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser` in `PATH`; Windows Program Files / LocalAppData); `browser.executablePath` overrides.
 
 ## Why not just Playwright
