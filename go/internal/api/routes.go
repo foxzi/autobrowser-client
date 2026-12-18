@@ -78,8 +78,11 @@ var (
 		{name: "types", kind: kStrList, nullable: true}, {name: "pattern", kind: kStr, nullable: true},
 		{name: "dir", kind: kStr, def: "media"}, {name: "limit", kind: kInt, def: 100},
 		{name: "maxBytes", kind: kInt, nullable: true}, timeout30s}
-	newTabModel  = []field{{name: "url", kind: kStr, nullable: true}}
-	profileModel = []field{{name: "name", kind: kStr, required: true}}
+	captureStartModel = []field{{name: "pattern", kind: kStr, nullable: true}, {name: "types", kind: kStrList, nullable: true},
+		{name: "limit", kind: kInt, def: 100}, {name: "maxBytes", kind: kInt, def: 1 << 20}}
+	captureGetModel = []field{{name: "dir", kind: kStr, nullable: true}, {name: "clear", kind: kBool, def: false}, timeout30s}
+	newTabModel     = []field{{name: "url", kind: kStr, nullable: true}}
+	profileModel    = []field{{name: "name", kind: kStr, required: true}}
 
 	pageIDQuery = field{name: "page_id", kind: kStr, nullable: true}
 )
@@ -140,6 +143,9 @@ func (s *Server) table() []route {
 		el("/elements/upload", uploadModel, s.upload),
 		el("/download", downloadModel, s.stepRoute("download")),
 		el("/media/save", saveMediaModel, s.stepRoute("save-media")),
+		el("/capture/start", captureStartModel, s.stepRoute("capture-start")),
+		el("/capture/get", captureGetModel, s.stepRoute("capture-get")),
+		el("/capture/stop", nil, s.stepRoute("capture-stop")),
 		s.add("GET", pagePath+"/logs/{kind}", nil, []field{{name: "clear", kind: kBool, def: false}}, s.logs),
 		s.add("POST", sessionPath+"/dialog-policy", dialogModel, nil, s.dialogPolicy),
 	}
@@ -368,6 +374,9 @@ func step(sess *browser.Session, pageID string, st *scenario.Step) (any, error) 
 func (s *Server) stepRoute(action string) handler {
 	return func(r *request) (any, error) {
 		raw := omap.New("action", action)
+		if r.body == nil { // a route without a body
+			r.body = omap.New()
+		}
 		for _, k := range r.body.Keys() {
 			if v, _ := r.body.Get(k); v != nil {
 				raw.Set(k, v)

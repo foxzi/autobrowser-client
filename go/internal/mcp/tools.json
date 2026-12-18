@@ -1369,6 +1369,174 @@
   }
  },
  {
+  "name": "browser_capture_start",
+  "description": "Start recording the response bodies of the tab whose URL matches a regular expression and resource type (xhr, fetch, document, ...); keeps the last limit bodies, each cut at max_bytes. A new start drops the earlier capture. Read them with browser_capture_get.",
+  "inputSchema": {
+   "properties": {
+    "pattern": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Regular expression the response URLs must match; all URLs when not set",
+     "title": "Pattern"
+    },
+    "types": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Resource types to record, e.g. [\"xhr\", \"fetch\"]; all types when not set",
+     "title": "Types"
+    },
+    "limit": {
+     "default": 100,
+     "description": "Most bodies to keep (the newest ones)",
+     "title": "Limit",
+     "type": "integer"
+    },
+    "max_bytes": {
+     "default": 1048576,
+     "description": "Bodies longer than this are cut and marked truncated",
+     "title": "Max Bytes",
+     "type": "integer"
+    },
+    "page_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Tab id from browser_tabs; first tab by default",
+     "title": "Page Id"
+    }
+   },
+   "title": "browser_capture_startArguments",
+   "type": "object"
+  },
+  "outputSchema": {
+   "properties": {
+    "result": {
+     "title": "Result",
+     "type": "string"
+    }
+   },
+   "required": [
+    "result"
+   ],
+   "title": "browser_capture_startOutput",
+   "type": "object"
+  }
+ },
+ {
+  "name": "browser_capture_get",
+  "description": "Return the response bodies recorded since browser_capture_start, oldest first: [{url, method, status, resourceType, mimeType, body, base64, truncated, file}]. JSON bodies are parsed, text bodies are strings, binary bodies base64.",
+  "inputSchema": {
+   "properties": {
+    "dir": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Also write each body to a file in this directory, relative to the working directory",
+     "title": "Dir"
+    },
+    "clear": {
+     "default": false,
+     "description": "Drop the returned bodies from the capture",
+     "title": "Clear",
+     "type": "boolean"
+    },
+    "page_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Tab id from browser_tabs; first tab by default",
+     "title": "Page Id"
+    }
+   },
+   "title": "browser_capture_getArguments",
+   "type": "object"
+  },
+  "outputSchema": {
+   "properties": {
+    "result": {
+     "title": "Result",
+     "type": "string"
+    }
+   },
+   "required": [
+    "result"
+   ],
+   "title": "browser_capture_getOutput",
+   "type": "object"
+  }
+ },
+ {
+  "name": "browser_capture_stop",
+  "description": "Stop recording response bodies of the tab and drop the recorded ones.",
+  "inputSchema": {
+   "properties": {
+    "page_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Tab id from browser_tabs; first tab by default",
+     "title": "Page Id"
+    }
+   },
+   "title": "browser_capture_stopArguments",
+   "type": "object"
+  },
+  "outputSchema": {
+   "properties": {
+    "result": {
+     "title": "Result",
+     "type": "string"
+    }
+   },
+   "required": [
+    "result"
+   ],
+   "title": "browser_capture_stopOutput",
+   "type": "object"
+  }
+ },
+ {
   "name": "browser_run_script",
   "description": "Run a multi-step scenario (YAML) in one call: variables, if/try/forEach/while, retries.\n\n        Pass exactly one of script or file. Runs on the current browser session: the\n        scenario `session` block is ignored. `include` paths are relative to the file's\n        directory, or to the working directory for inline script text.\n        Returns JSON {success, steps, vars}.\n        ",
   "inputSchema": {

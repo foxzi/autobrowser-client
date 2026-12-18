@@ -248,6 +248,7 @@ or a `try` to continue. Details: [scripts.md](scripts.md).
 | `save` with `file` and `value` | the given text (since 0.5.3): `value: "${results.text}"` |
 | `download: <url>` or `download` with `locator` | a downloaded file in `dir` (default `downloads`) or in `file` |
 | `action: save-media` | media files of the page in `dir` (default `media`) |
+| `action: capture-get` with `dir` | raw response bodies in `dir` |
 | `output.file` at the top level / `-o` | the whole JSON result |
 
 - Paths are **relative to the working directory** and must stay inside it: absolute paths and `..`
@@ -261,6 +262,7 @@ or a `try` to continue. Details: [scripts.md](scripts.md).
   `- download: https://example.com/report.csv` with `dir: out`. Details: [scripts.md](scripts.md).
 - `save-media` (only the `action:` form) saves images, video and audio: `locator` (default `img, video, audio`) and/or network log `types`, filtered by a regex `pattern`; `as: r` stores `{saved, skipped}`:
   `- {action: save-media, locator: "article img", dir: out/covers}`. Details: [scripts.md](scripts.md).
+- `capture-start` / `capture-get` / `capture-stop` record response bodies of the tab (XHR, fetch, ...): start before the action that triggers the requests, `capture-get` with `as: r` stores a list `{url, method, status, resourceType, mimeType, body, base64, truncated}`; shorthand with null value (`- capture-start: ~`) works. Details: [scripts.md](scripts.md).
 
 ### 6. YAML details
 
@@ -564,6 +566,7 @@ steps:
 | `save` с `file` и `value` | заданный текст (с 0.5.3): `value: "${results.text}"` |
 | `download: <url>` или `download` с `locator` | скачанный файл в `dir` (по умолчанию `downloads`) или в `file` |
 | `action: save-media` | медиафайлы страницы в `dir` (по умолчанию `media`) |
+| `action: capture-get` с `dir` | сырые тела ответов в `dir` |
 | `output.file` на верхнем уровне / `-o` | весь JSON-результат |
 
 - Пути **относительно рабочего каталога** и должны оставаться внутри него: абсолютные пути и `..`
@@ -576,6 +579,7 @@ steps:
   `- download: https://example.com/report.csv` с `dir: out`. Подробнее: [scripts.md](scripts.md).
 - `save-media` (только форма `action:`) сохраняет изображения, видео и аудио: `locator` (по умолчанию `img, video, audio`) и/или `types` сетевого лога, с фильтром regex `pattern`; `as: r` сохраняет `{saved, skipped}`:
   `- {action: save-media, locator: "article img", dir: out/covers}`. Подробнее: [scripts.md](scripts.md).
+- `capture-start` / `capture-get` / `capture-stop` записывают тела ответов вкладки (XHR, fetch, ...): запускайте до действия, которое вызывает запросы, `capture-get` с `as: r` сохраняет список `{url, method, status, resourceType, mimeType, body, base64, truncated}`; работает краткая запись с null (`- capture-start: ~`). Подробнее: [scripts.md](scripts.md).
 - Скриншоты кладите в `finally`: они снимутся даже при упавшем шаге.
 
 ### 6. Тонкости YAML

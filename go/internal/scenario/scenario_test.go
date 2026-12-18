@@ -493,3 +493,16 @@ func TestDownloadStep(t *testing.T) {
 		}
 	}
 }
+
+func TestCaptureSteps(t *testing.T) {
+	s, err := ParseStep(omap.New("capture-start", nil, "pattern", "/api/", "types", []any{"xhr"}, "limit", 5))
+	if err != nil || s.Action != "capture-start" || s.Pattern != "/api/" || *s.Limit != 5 {
+		t.Fatalf("%+v %v", s, err)
+	}
+	if s, err := ParseStep(omap.New("capture-get", nil, "clear", true, "as", "bodies")); err != nil || !s.Clear || *s.AsName != "bodies" {
+		t.Fatalf("%+v %v", s, err)
+	}
+	if _, err := ParseStep(omap.New("action", "capture-start", "pattern", "(")); err == nil {
+		t.Error("invalid pattern accepted")
+	}
+}

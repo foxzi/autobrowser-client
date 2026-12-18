@@ -11,7 +11,7 @@ var actionNames = []string{
 	"get-cookies", "get-headers", "save", "browse-tabs", "solve-challenge", "hover", "dblclick", "focus",
 	"clear", "check", "uncheck", "submit", "select", "upload", "evaluate", "history", "wait-text",
 	"extract", "find-all", "read", "mouse-move", "mouse-scroll-to", "mouse-random", "set", "assert", "fail",
-	"download", "save-media",
+	"download", "save-media", "capture-start", "capture-get", "capture-stop",
 }
 
 var (
@@ -19,10 +19,10 @@ var (
 	waitStates   = setOf("load", "domcontentloaded", "networkidle")
 	// value actions can store their result in a variable with "as"
 	valueActions = setOf("extract", "evaluate", "read", "find-all", "get-content", "get-cookies", "get-headers",
-		"download", "save-media")
+		"download", "save-media", "capture-get")
 	// shorthand value must be null
 	shorthandNull = setOf("get-content", "get-cookies", "get-headers", "browse-tabs", "solve-challenge",
-		"mouse-move", "mouse-random")
+		"mouse-move", "mouse-random", "capture-start", "capture-get", "capture-stop")
 	// shorthand value is the locator
 	locatorActions = setOf("find", "click", "hover", "dblclick", "focus", "clear", "check", "uncheck",
 		"submit", "extract", "find-all", "read", "mouse-scroll-to")
@@ -188,7 +188,7 @@ func parseStep(p *parser, loc []string, v any) *Step {
 		"deltaX", "deltaY", "delay", "index", "fullPage", "file", "stopOnError", "options", "files", "script", "args",
 		"direction", "text", "gone", "attribute", "all", "x", "y", "steps", "startX", "startY", "endX", "endY",
 		"durationMs", "jitter", "seed", "as", "vars", "condition", "any", "message", "name", "retry", "retryDelay",
-		"optional", "dir", "types", "pattern", "limit", "maxBytes")
+		"optional", "dir", "types", "pattern", "limit", "maxBytes", "clear")
 	zero := 0
 	s := &Step{}
 	o.required("action")
@@ -221,6 +221,7 @@ func parseStep(p *parser, loc []string, v any) *Step {
 	s.Pattern = o.strOr("pattern")
 	s.Limit = o.integer("limit", &zero)
 	s.MaxBytes = o.integer("maxBytes", &zero)
+	s.Clear = o.boolOr("clear", false)
 	s.StopOnError = o.optBool("stopOnError")
 	s.Options = o.strList("options")
 	s.Files = o.strList("files")

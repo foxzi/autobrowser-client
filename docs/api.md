@@ -129,6 +129,9 @@ Authorization: Bearer <token>
 - `POST .../history` - `direction`: `back`, `forward` or `reload`
 - `POST .../download` - download a file (body: `url` or `locator`, exactly one; `dir`, default `downloads`; `file`; `timeout`, default 30000); result `{file, bytes, url, mimeType}`, invalid combination -> 400 `INVALID_ARGUMENT`; rules in [scripts.md](scripts.md)
 - `POST .../media/save` - save page media (body: `locator` and/or `types`, network log resource types; `pattern`, regex for URLs; `dir`, default `media`; `limit`, default 100; `maxBytes`; `timeout`, default 30000, per file); result `{saved: [{url, file, bytes, mimeType}], skipped: [{url, reason}]}`; rules in [scripts.md](scripts.md)
+- `POST .../capture/start` - start recording response bodies of the tab (body: `pattern`, regex for URLs; `types`, resource types; `limit`, default 100; `maxBytes`, default 1048576); a new start drops the earlier capture; rules in [scripts.md](scripts.md)
+- `POST .../capture/get` - recorded responses, oldest first (body: `dir`, also write the bodies to files; `clear`, default false, drop the returned bodies; `timeout`, default 30000); result is a list of `{url, method, status, resourceType, mimeType, body, base64, truncated, file}`; no capture started -> error
+- `POST .../capture/stop` - stop recording and drop the bodies (no body)
 - `POST .../evaluate` - run JS expression or function source (body: `expression`, `isolated`, default main world)
 - `POST .../wait-text` - wait for text to appear, or to disappear with `gone: true`
 - `POST .../elements/upload` - attach local files (body: `locator`, `files`: server-side paths); works on `input[type=file]` or on an element that opens a file chooser
@@ -482,6 +485,9 @@ Authorization: Bearer <token>
 - `POST .../history` - `direction`: `back`, `forward` или `reload`
 - `POST .../download` - скачать файл (тело: `url` или `locator`, ровно одно; `dir`, по умолчанию `downloads`; `file`; `timeout`, по умолчанию 30000); результат `{file, bytes, url, mimeType}`, недопустимая комбинация -> 400 `INVALID_ARGUMENT`; правила в [scripts.md](scripts.md)
 - `POST .../media/save` - сохранить медиа страницы (тело: `locator` и/или `types`, типы ресурсов сетевого лога; `pattern`, regex для URL; `dir`, по умолчанию `media`; `limit`, по умолчанию 100; `maxBytes`; `timeout`, по умолчанию 30000, на каждый файл); результат `{saved: [{url, file, bytes, mimeType}], skipped: [{url, reason}]}`; правила в [scripts.md](scripts.md)
+- `POST .../capture/start` - начать запись тел ответов вкладки (тело: `pattern`, regex для URL; `types`, типы ресурсов; `limit`, по умолчанию 100; `maxBytes`, по умолчанию 1048576); новый start сбрасывает прежний перехват; правила в [scripts.md](scripts.md)
+- `POST .../capture/get` - записанные ответы, старые первыми (тело: `dir`, дополнительно записать тела в файлы; `clear`, по умолчанию false, убрать возвращённые тела; `timeout`, по умолчанию 30000); результат - список `{url, method, status, resourceType, mimeType, body, base64, truncated, file}`; перехват не запущен -> ошибка
+- `POST .../capture/stop` - остановить запись и сбросить тела (без тела запроса)
 - `POST .../evaluate` - выполнить JS-выражение или функцию (тело: `expression`, `isolated`, по умолчанию main world)
 - `POST .../wait-text` - ждать появления текста, или исчезновения при `gone: true`
 - `POST .../elements/upload` - прикрепить локальные файлы (тело: `locator`, `files`: пути на сервере); работает с `input[type=file]` и с элементом, который открывает выбор файла

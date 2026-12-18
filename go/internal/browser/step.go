@@ -406,6 +406,17 @@ func (s *Session) run(step *scenario.Step, pageID string) (any, error) {
 	case "save-media":
 		return t.saveMedia(step, timeout)
 
+	case "capture-start":
+		t.captureStart(step)
+		return nil, nil
+
+	case "capture-get":
+		return t.captureGet(step, timeout)
+
+	case "capture-stop":
+		t.captureStop()
+		return nil, nil
+
 	case "find-all":
 		l, err := locate()
 		if err != nil {

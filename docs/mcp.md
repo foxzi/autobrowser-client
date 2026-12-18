@@ -45,6 +45,9 @@ There is one browser per server process. It starts on the first call and closes 
 | `browser_evaluate` | run JS in the page |
 | `browser_download` | download a file by `url`, or by clicking `target` |
 | `browser_save_media` | save page images, video and audio to a directory |
+| `browser_capture_start` | start recording response bodies of the tab |
+| `browser_capture_get` | return the recorded response bodies |
+| `browser_capture_stop` | stop recording and drop the bodies |
 | `browser_wait_for` | wait for text to appear or disappear |
 | `browser_get_text` | visible page text, or the text of one element (`target`/`by`) |
 | `browser_scroll` | scroll by mouse wheel (`delta_x`, `delta_y`) or scroll an element (`target`/`by`) into view |
@@ -67,6 +70,8 @@ Element tools take `target` and `by`. By default `target` is a ref from the late
 `browser_download` takes exactly one of `url` or `target` (an element ref, or a locator with `by`, default `ref`; it is clicked and the browser download is awaited), plus `dir` (default `downloads`), `file` (exact output file), `timeout_ms`, `page_id`. Paths are relative to the MCP server working directory. It returns `{"file", "bytes", "url", "mimeType"}`. Rules: [scripts.md](scripts.md).
 
 `browser_save_media` takes `selector` (CSS; default `img, video, audio` when `types` is not set), `types` (network log resource types, e.g. `image`, `media`), `pattern` (regex for URLs), `dir` (default `media`), `limit` (default 100), `max_bytes`, `page_id`. It returns `{"saved": [{"url", "file", "bytes", "mimeType"}], "skipped": [{"url", "reason"}]}`. Rules: [scripts.md](scripts.md).
+
+`browser_capture_start` takes `pattern` (regex for response URLs), `types` (resource types, e.g. `xhr`, `fetch`), `limit` (default 100), `max_bytes` (default 1048576), `page_id`; call it before the action that triggers the requests. `browser_capture_get` takes `dir` (also write the bodies to files), `clear` (default false), `page_id` and returns the JSON list `[{"url", "method", "status", "resourceType", "mimeType", "body", "base64", "truncated", "file"}]`. `browser_capture_stop` takes `page_id`. Rules: [scripts.md](scripts.md).
 
 Failures come back as tool errors with the browser's message, for example a timeout while waiting for an element.
 
@@ -145,6 +150,9 @@ autobrowser mcp [--headless/--headed] [--profile NAME] [--proxy socks5://user:pa
 | `browser_evaluate` | выполнить JS на странице |
 | `browser_download` | скачать файл по `url` или кликом по `target` |
 | `browser_save_media` | сохранить изображения, видео и аудио страницы в каталог |
+| `browser_capture_start` | начать запись тел ответов вкладки |
+| `browser_capture_get` | вернуть записанные тела ответов |
+| `browser_capture_stop` | остановить запись и сбросить тела |
 | `browser_wait_for` | дождаться появления или исчезновения текста |
 | `browser_get_text` | видимый текст страницы или текст одного элемента (`target`/`by`) |
 | `browser_scroll` | прокрутка колесом мыши (`delta_x`, `delta_y`) или прокрутка элемента (`target`/`by`) в область видимости |
@@ -167,6 +175,8 @@ autobrowser mcp [--headless/--headed] [--profile NAME] [--proxy socks5://user:pa
 `browser_download` принимает ровно одно из `url` или `target` (ref элемента или локатор с `by`, по умолчанию `ref`; по нему кликают и ждут скачивание браузером), а также `dir` (по умолчанию `downloads`), `file` (точный файл вывода), `timeout_ms`, `page_id`. Пути относительны рабочего каталога MCP-сервера. Возвращает `{"file", "bytes", "url", "mimeType"}`. Правила: [scripts.md](scripts.md).
 
 `browser_save_media` принимает `selector` (CSS; по умолчанию `img, video, audio`, если `types` не задан), `types` (типы ресурсов сетевого лога, например `image`, `media`), `pattern` (regex для URL), `dir` (по умолчанию `media`), `limit` (по умолчанию 100), `max_bytes`, `page_id`. Возвращает `{"saved": [{"url", "file", "bytes", "mimeType"}], "skipped": [{"url", "reason"}]}`. Правила: [scripts.md](scripts.md).
+
+`browser_capture_start` принимает `pattern` (regex для URL ответов), `types` (типы ресурсов, например `xhr`, `fetch`), `limit` (по умолчанию 100), `max_bytes` (по умолчанию 1048576), `page_id`; вызывайте до действия, которое вызывает запросы. `browser_capture_get` принимает `dir` (дополнительно записать тела в файлы), `clear` (по умолчанию false), `page_id` и возвращает JSON-список `[{"url", "method", "status", "resourceType", "mimeType", "body", "base64", "truncated", "file"}]`. `browser_capture_stop` принимает `page_id`. Правила: [scripts.md](scripts.md).
 
 Ошибки возвращаются как ошибки инструмента с сообщением браузера, например таймаут ожидания элемента.
 

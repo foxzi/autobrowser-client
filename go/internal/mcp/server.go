@@ -541,6 +541,26 @@ func (s *Server) tools() map[string]toolFunc {
 			}
 			return s.step(a, step)
 		},
+		"browser_capture_start": func(a *omap.Map) (result, error) {
+			step := omap.New("action", "capture-start", "limit", integer(a, "limit"), "maxBytes", integer(a, "max_bytes"))
+			if p := strPtr(a, "pattern"); p != nil {
+				step.Set("pattern", *p)
+			}
+			if v, _ := a.Get("types"); v != nil {
+				step.Set("types", v)
+			}
+			return s.step(a, step)
+		},
+		"browser_capture_get": func(a *omap.Map) (result, error) {
+			step := omap.New("action", "capture-get", "clear", boolean(a, "clear"))
+			if d := strPtr(a, "dir"); d != nil {
+				step.Set("dir", *d)
+			}
+			return s.step(a, step)
+		},
+		"browser_capture_stop": func(a *omap.Map) (result, error) {
+			return s.step(a, omap.New("action", "capture-stop"))
+		},
 		"browser_save_media": func(a *omap.Map) (result, error) {
 			step := omap.New("action", "save-media", "dir", str(a, "dir"), "limit", integer(a, "limit"))
 			if sel := strPtr(a, "selector"); sel != nil {

@@ -62,6 +62,7 @@ type Step struct {
 	Pattern     string   // URL regular expression
 	Limit       *int
 	MaxBytes    *int
+	Clear       bool // capture-get: drop the returned bodies
 	StopOnError *bool
 	Options     []string
 	Files       []string

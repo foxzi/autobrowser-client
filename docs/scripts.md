@@ -347,6 +347,9 @@ The `<locator-str>` value uses the same string parsing rules described in "Short
 | `extract` | Read text or an attribute | `locator`, `attribute` (default: inner text), `all` (list of all matches) | `{value}` |
 | `download` | Download a file by URL or by clicking an element | `url` or `locator` (exactly one); optional `dir` (default `downloads`), `file`, `timeout` | `{file, bytes, url, mimeType}` |
 | `save-media` | Save page images, video and audio | `locator` and/or `types`; optional `pattern`, `dir` (default `media`), `limit` (default 100), `maxBytes`, `timeout` | `{saved, skipped}` |
+| `capture-start` | Start recording response bodies of the tab | optional `pattern`, `types`, `limit` (default 100), `maxBytes` (default 1048576) | - |
+| `capture-get` | Return recorded responses | optional `dir`, `clear`, `timeout` | list of `{url, method, status, resourceType, mimeType, body, base64, truncated, file}` |
+| `capture-stop` | Stop recording, drop the bodies | - | - |
 | `find-all`, `read` | List matching elements / read an element | `locator` | as in the HTTP API |
 | `mouse-move` | Move the mouse | `x`, `y`, `steps` | as in the HTTP API |
 | `mouse-scroll-to` | Scroll an element into view | `locator` | as in the HTTP API |
@@ -399,6 +402,26 @@ Saves media resources of the page into `dir` (default `media`). Only the `action
   dir: out/net
   limit: 50
   maxBytes: 5000000
+```
+
+#### `capture-start`, `capture-get`, `capture-stop`
+
+Record response bodies (XHR, fetch, ...) of one tab. All three accept the shorthand with a null value (`- capture-start: ~` and other keys after it) or `action:`. Capture is per tab (the step `page` or the current tab); tabs opened later are not captured.
+
+- `capture-start` starts recording. `pattern` - Go regular expression (unanchored, like `urlMatches`) the response URL must match, all URLs when not set; `types` - resource types as in the network log `resourceType` (`xhr`, `fetch`, `document`, `script`, `image`, ...), all when not set; `limit` keeps the newest N bodies (default 100); `maxBytes` cuts each body and marks it truncated (default 1048576). A new `capture-start` drops the earlier capture. Run it before the action that triggers the requests (for example before `open`, to catch requests made while the page loads). Bodies are read via CDP `Network.getResponseBody` when the response has finished loading; redirects and failed requests are not recorded.
+- `capture-get` returns the list of recorded responses, oldest first, and supports `as`: `{url, method, status, resourceType, mimeType, body, base64, truncated, file}`. `body` is a parsed value for a JSON MIME type (contains `json`) that is not truncated; a string for truncated or invalid JSON, `text/*`, JavaScript and XML; a base64 string with `base64: true` for anything else. `dir` also writes each (possibly truncated) raw body to a file there (relative path inside the working directory, name from the URL path, unique like `save-media`); the `file` field exists only with `dir`. `clear: true` drops the returned bodies from the capture (recording continues). It waits up to `timeout` for bodies still being read; without a started capture it is an error. In the shorthand form put `capture-get` first when using `clear`, because `clear` is also an action name (or use `action: capture-get`).
+- `capture-stop` stops recording and drops the recorded bodies.
+
+```yaml
+- capture-start: ~
+  pattern: "/api/"
+  types: [xhr, fetch]
+- open: https://example.com/
+- click: "#load-more"
+- action: capture-get
+  dir: out/bodies
+  as: responses
+- capture-stop: ~
 ```
 
 #### `evaluate` with `args`
@@ -811,6 +834,9 @@ locator:
 | `extract` | Прочитать текст или атрибут | `locator`, `attribute` (по умолчанию: текст), `all` (список всех совпадений) | `{value}` |
 | `download` | Скачать файл по URL или кликом по элементу | `url` или `locator` (ровно одно); необязательно `dir` (по умолчанию `downloads`), `file`, `timeout` | `{file, bytes, url, mimeType}` |
 | `save-media` | Сохранить изображения, видео и аудио страницы | `locator` и/или `types`; необязательно `pattern`, `dir` (по умолчанию `media`), `limit` (по умолчанию 100), `maxBytes`, `timeout` | `{saved, skipped}` |
+| `capture-start` | Начать запись тел ответов вкладки | необязательно `pattern`, `types`, `limit` (по умолчанию 100), `maxBytes` (по умолчанию 1048576) | - |
+| `capture-get` | Вернуть записанные ответы | необязательно `dir`, `clear`, `timeout` | список `{url, method, status, resourceType, mimeType, body, base64, truncated, file}` |
+| `capture-stop` | Остановить запись, сбросить тела | - | - |
 | `find-all`, `read` | Список подходящих элементов / чтение элемента | `locator` | как в HTTP API |
 | `mouse-move` | Переместить мышь | `x`, `y`, `steps` | как в HTTP API |
 | `mouse-scroll-to` | Прокрутить элемент в область видимости | `locator` | как в HTTP API |
@@ -863,6 +889,26 @@ locator:
   dir: out/net
   limit: 50
   maxBytes: 5000000
+```
+
+#### `capture-start`, `capture-get`, `capture-stop`
+
+Записывают тела ответов (XHR, fetch, ...) одной вкладки. Все три принимают краткую запись с null (`- capture-start: ~` и другие ключи после него) или `action:`. Перехват работает на вкладку (`page` шага или текущая); вкладки, открытые позже, не перехватываются.
+
+- `capture-start` начинает запись. `pattern` - регулярное выражение Go (без привязки, как `urlMatches`), которому должен соответствовать URL ответа, без него - все URL; `types` - типы ресурсов как в `resourceType` сетевого лога (`xhr`, `fetch`, `document`, `script`, `image`, ...), без него - все; `limit` оставляет новейшие N тел (по умолчанию 100); `maxBytes` обрезает каждое тело и помечает его как truncated (по умолчанию 1048576). Новый `capture-start` сбрасывает прежний перехват. Запускайте его до действия, которое вызывает запросы (например, до `open`, чтобы поймать запросы при загрузке страницы). Тела читаются через CDP `Network.getResponseBody`, когда ответ полностью загружен; редиректы и неудавшиеся запросы не записываются.
+- `capture-get` возвращает список записанных ответов, старые первыми, и поддерживает `as`: `{url, method, status, resourceType, mimeType, body, base64, truncated, file}`. `body` - разобранное значение для JSON MIME-типа (содержит `json`) без обрезки; строка для обрезанного или некорректного JSON, `text/*`, JavaScript и XML; строка base64 с `base64: true` для остального. `dir` дополнительно записывает каждое (возможно обрезанное) сырое тело в файл там (относительный путь внутри рабочего каталога, имя из пути URL, уникальное как у `save-media`); поле `file` есть только с `dir`. `clear: true` убирает возвращённые тела из перехвата (запись продолжается). Ждёт до `timeout` тела, которые ещё читаются; без запущенного перехвата - ошибка. В краткой записи с `clear` ставьте `capture-get` первым ключом, так как `clear` - ещё и имя действия (или используйте `action: capture-get`).
+- `capture-stop` останавливает запись и сбрасывает записанные тела.
+
+```yaml
+- capture-start: ~
+  pattern: "/api/"
+  types: [xhr, fetch]
+- open: https://example.com/
+- click: "#load-more"
+- action: capture-get
+  dir: out/bodies
+  as: responses
+- capture-stop: ~
 ```
 
 #### `evaluate` с `args`
