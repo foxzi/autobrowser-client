@@ -400,6 +400,7 @@
             "get-headers",
             "save",
             "download",
+            "save-media",
             "browse-tabs",
             "solve-challenge",
             "hover",
@@ -485,7 +486,29 @@
         "dir": {
           "type": "string",
           "default": "downloads",
-          "description": "Output directory for download (default downloads)"
+          "description": "Output directory for download (default downloads) and save-media (default media)"
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "save-media: network log resource types to save (image, media, font, ...); without locator only the network log is used"
+        },
+        "pattern": {
+          "type": "string",
+          "description": "save-media: Go regular expression the media URLs must match (unanchored)"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 100,
+          "description": "save-media: maximum number of files"
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "save-media: skip files larger than this many bytes (default unlimited)"
         },
         "stopOnError": {
           "type": "boolean"
@@ -570,7 +593,7 @@
         "as": {
           "type": "string",
           "pattern": "^[A-Za-z_]\\w*$",
-          "description": "Store the result in a variable (extract, evaluate, read, find-all, get-content, get-cookies, get-headers, download; wait with any stores the matched index)"
+          "description": "Store the result in a variable (extract, evaluate, read, find-all, get-content, get-cookies, get-headers, download, save-media; wait with any stores the matched index)"
         },
         "vars": {
           "type": "object",
@@ -1462,7 +1485,8 @@
                   "get-content",
                   "get-cookies",
                   "get-headers",
-                  "download"
+                  "download",
+                  "save-media"
                 ]
               }
             }

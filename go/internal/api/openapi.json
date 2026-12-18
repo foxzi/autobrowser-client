@@ -2502,6 +2502,69 @@
           }
         }
       }
+    },
+    "/api/v1/session/{session_id}/pages/{page_id}/media/save": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "Api Save Media",
+        "operationId": "api_save_media_api_v1_session__session_id__pages__page_id__media_save_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Page Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMediaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Save Media Api V1 Session  Session Id  Pages  Page Id  Media Save Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3226,6 +3289,73 @@
           "text"
         ],
         "title": "WaitTextRequest"
+      },
+      "SaveMediaRequest": {
+        "properties": {
+          "locator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocatorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "types": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Types"
+          },
+          "pattern": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern"
+          },
+          "dir": {
+            "type": "string",
+            "title": "Dir",
+            "default": "media"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "default": 100
+          },
+          "maxBytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxbytes"
+          },
+          "timeout": {
+            "type": "integer",
+            "title": "Timeout",
+            "default": 30000
+          }
+        },
+        "type": "object",
+        "title": "SaveMediaRequest"
       }
     }
   },

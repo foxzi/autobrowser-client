@@ -44,6 +44,7 @@ There is one browser per server process. It starts on the first call and closes 
 | `browser_file_upload` | attach local files |
 | `browser_evaluate` | run JS in the page |
 | `browser_download` | download a file by `url`, or by clicking `target` |
+| `browser_save_media` | save page images, video and audio to a directory |
 | `browser_wait_for` | wait for text to appear or disappear |
 | `browser_get_text` | visible page text, or the text of one element (`target`/`by`) |
 | `browser_scroll` | scroll by mouse wheel (`delta_x`, `delta_y`) or scroll an element (`target`/`by`) into view |
@@ -64,6 +65,8 @@ Element tools take `target` and `by`. By default `target` is a ref from the late
 `browser_cookies` takes `action` (`get`, default; `set`; `clear`). `urls` limits the returned cookies to those that affect the URLs. `set` needs `cookies`, a list as in Playwright `add_cookies` (`name`, `value`, and `url` or `domain` + `path`; optional `expires`, `httpOnly`, `secure`, `sameSite`); without it the tool returns the error `cookies is required to set cookies`. `clear` removes all cookies, or only those matching `name`, `domain`, `path`. Every action returns the cookies after it as a JSON list (Playwright `context.cookies()` format).
 
 `browser_download` takes exactly one of `url` or `target` (an element ref, or a locator with `by`, default `ref`; it is clicked and the browser download is awaited), plus `dir` (default `downloads`), `file` (exact output file), `timeout_ms`, `page_id`. Paths are relative to the MCP server working directory. It returns `{"file", "bytes", "url", "mimeType"}`. Rules: [scripts.md](scripts.md).
+
+`browser_save_media` takes `selector` (CSS; default `img, video, audio` when `types` is not set), `types` (network log resource types, e.g. `image`, `media`), `pattern` (regex for URLs), `dir` (default `media`), `limit` (default 100), `max_bytes`, `page_id`. It returns `{"saved": [{"url", "file", "bytes", "mimeType"}], "skipped": [{"url", "reason"}]}`. Rules: [scripts.md](scripts.md).
 
 Failures come back as tool errors with the browser's message, for example a timeout while waiting for an element.
 
@@ -141,6 +144,7 @@ autobrowser mcp [--headless/--headed] [--profile NAME] [--proxy socks5://user:pa
 | `browser_file_upload` | прикрепить локальные файлы |
 | `browser_evaluate` | выполнить JS на странице |
 | `browser_download` | скачать файл по `url` или кликом по `target` |
+| `browser_save_media` | сохранить изображения, видео и аудио страницы в каталог |
 | `browser_wait_for` | дождаться появления или исчезновения текста |
 | `browser_get_text` | видимый текст страницы или текст одного элемента (`target`/`by`) |
 | `browser_scroll` | прокрутка колесом мыши (`delta_x`, `delta_y`) или прокрутка элемента (`target`/`by`) в область видимости |
@@ -161,6 +165,8 @@ autobrowser mcp [--headless/--headed] [--profile NAME] [--proxy socks5://user:pa
 `browser_cookies` принимает `action` (`get` по умолчанию, `set`, `clear`). `urls` ограничивает возвращаемые cookies теми, что относятся к этим URL. Для `set` нужен `cookies` — список как в Playwright `add_cookies` (`name`, `value`, и `url` либо `domain` + `path`; необязательно `expires`, `httpOnly`, `secure`, `sameSite`); без него инструмент вернёт ошибку `cookies is required to set cookies`. `clear` удаляет все cookies или только подходящие по `name`, `domain`, `path`. Каждое действие возвращает cookies после него в виде JSON-списка (формат Playwright `context.cookies()`).
 
 `browser_download` принимает ровно одно из `url` или `target` (ref элемента или локатор с `by`, по умолчанию `ref`; по нему кликают и ждут скачивание браузером), а также `dir` (по умолчанию `downloads`), `file` (точный файл вывода), `timeout_ms`, `page_id`. Пути относительны рабочего каталога MCP-сервера. Возвращает `{"file", "bytes", "url", "mimeType"}`. Правила: [scripts.md](scripts.md).
+
+`browser_save_media` принимает `selector` (CSS; по умолчанию `img, video, audio`, если `types` не задан), `types` (типы ресурсов сетевого лога, например `image`, `media`), `pattern` (regex для URL), `dir` (по умолчанию `media`), `limit` (по умолчанию 100), `max_bytes`, `page_id`. Возвращает `{"saved": [{"url", "file", "bytes", "mimeType"}], "skipped": [{"url", "reason"}]}`. Правила: [scripts.md](scripts.md).
 
 Ошибки возвращаются как ошибки инструмента с сообщением браузера, например таймаут ожидания элемента.
 

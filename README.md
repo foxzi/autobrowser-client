@@ -93,7 +93,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 - Proxy passwords and sensitive headers (`authorization`, `cookie`, `set-cookie`, `proxy-authorization`) are masked in output and logs.
 
 ### YAML scenarios
-- Steps: `open`, `wait`, `click`, `fill`, `type`, `press`, `scroll`, `find`, `screenshot`, `download`, `get-content`, `get-cookies`, `get-headers`, `browse-tabs`, `solve-challenge`.
+- Steps: `open`, `wait`, `click`, `fill`, `type`, `press`, `scroll`, `find`, `screenshot`, `download`, `save-media`, `get-content`, `get-cookies`, `get-headers`, `browse-tabs`, `solve-challenge`.
 - Short form: `- open: https://example.com`, `- click: "text=Sign in"`; locators by CSS, XPath, text, id, name, class or attribute.
 - More actions: `hover`, `select`, `upload`, `evaluate`, `extract`, `wait-text`, `history`, `set`, `assert`, `fail` and others.
 - Variables `${name}` / `${env.NAME}` (`vars:` in the file, `--var NAME=VALUE`), conditions, and blocks `if`, `try`/`catch`/`finally`, `forEach`, `repeat`, `while`, `include`; step options `retry`, `optional`; `--artifacts DIR` saves a screenshot and HTML of failed steps.
@@ -101,11 +101,11 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 - The same scenarios run over MCP (`browser_run_script`) and HTTP (`POST /api/v1/session/{id}/script`).
 
 ### HTTP API
-- `autobrowser serve`: sessions, tabs, navigation, history, snapshots, screenshots, downloads, element actions (find, read, click, hover, fill, select, check, upload, submit), mouse and keyboard, JavaScript evaluation, console/network logs, dialog policy, profiles.
+- `autobrowser serve`: sessions, tabs, navigation, history, snapshots, screenshots, downloads, saving page media, element actions (find, read, click, hover, fill, select, check, upload, submit), mouse and keyboard, JavaScript evaluation, console/network logs, dialog policy, profiles.
 - Bearer token (`AUTOBROWSER_API_TOKEN`), session limit, health and readiness checks.
 
 ### MCP server for AI agents
-- `autobrowser mcp` (stdio) gives the agent 22 tools: navigate, history, snapshot, screenshot, click, hover, type, press key, select, file upload, download, evaluate, wait for text, get text, scroll, cookies, tabs, logs, dialogs, solve challenge, run script, close.
+- `autobrowser mcp` (stdio) gives the agent 23 tools: navigate, history, snapshot, screenshot, click, hover, type, press key, select, file upload, download, save media, evaluate, wait for text, get text, scroll, cookies, tabs, logs, dialogs, solve challenge, run script, close.
 - The snapshot returns `ref` ids for elements, so the agent clicks by reference instead of guessing selectors.
 - `autobrowser install-skill` installs a skill that teaches the agent the snapshot/ref loop, waits, Cloudflare handling and safety rules.
 

@@ -11,7 +11,7 @@ var actionNames = []string{
 	"get-cookies", "get-headers", "save", "browse-tabs", "solve-challenge", "hover", "dblclick", "focus",
 	"clear", "check", "uncheck", "submit", "select", "upload", "evaluate", "history", "wait-text",
 	"extract", "find-all", "read", "mouse-move", "mouse-scroll-to", "mouse-random", "set", "assert", "fail",
-	"download",
+	"download", "save-media",
 }
 
 var (
@@ -19,7 +19,7 @@ var (
 	waitStates   = setOf("load", "domcontentloaded", "networkidle")
 	// value actions can store their result in a variable with "as"
 	valueActions = setOf("extract", "evaluate", "read", "find-all", "get-content", "get-cookies", "get-headers",
-		"download")
+		"download", "save-media")
 	// shorthand value must be null
 	shorthandNull = setOf("get-content", "get-cookies", "get-headers", "browse-tabs", "solve-challenge",
 		"mouse-move", "mouse-random")
@@ -188,7 +188,7 @@ func parseStep(p *parser, loc []string, v any) *Step {
 		"deltaX", "deltaY", "delay", "index", "fullPage", "file", "stopOnError", "options", "files", "script", "args",
 		"direction", "text", "gone", "attribute", "all", "x", "y", "steps", "startX", "startY", "endX", "endY",
 		"durationMs", "jitter", "seed", "as", "vars", "condition", "any", "message", "name", "retry", "retryDelay",
-		"optional", "dir")
+		"optional", "dir", "types", "pattern", "limit", "maxBytes")
 	zero := 0
 	s := &Step{}
 	o.required("action")
@@ -217,6 +217,10 @@ func parseStep(p *parser, loc []string, v any) *Step {
 	s.FullPage = o.boolOr("fullPage", false)
 	s.File = o.strOr("file")
 	s.Dir = o.strOr("dir")
+	s.Types = o.strList("types")
+	s.Pattern = o.strOr("pattern")
+	s.Limit = o.integer("limit", &zero)
+	s.MaxBytes = o.integer("maxBytes", &zero)
 	s.StopOnError = o.optBool("stopOnError")
 	s.Options = o.strList("options")
 	s.Files = o.strList("files")
@@ -288,6 +292,8 @@ func (s *Step) validatePayload() string {
 		return "'upload' step requires 'files'"
 	case a == "download" && (s.URL == "") == (s.Locator == nil):
 		return "'download' step requires exactly one of 'url' or 'locator'"
+	case s.Pattern != "" && !validRegexp(s.Pattern):
+		return "invalid 'pattern' regular expression: " + omap.Repr(s.Pattern)
 	case a == "evaluate" && s.Script == "":
 		return "'evaluate' step requires 'script'"
 	case a == "history" && s.Direction == "":
@@ -334,6 +340,11 @@ func (s *Step) validatePayload() string {
 		}
 	}
 	return ""
+}
+
+func validRegexp(p string) bool {
+	_, err := regexp.Compile(p)
+	return err == nil
 }
 
 func hasTimeout(list []*Condition) bool {

@@ -1266,6 +1266,109 @@
   }
  },
  {
+  "name": "browser_save_media",
+  "description": "Save the images, video and audio of the page to a directory: the sources of elements matching a CSS selector (img, video, audio by default; largest srcset candidate, data: and blob: URLs too) and/or the network log responses of the given resource types. Files are fetched with the session cookies and proxy. Returns {saved: [{url, file, bytes, mimeType}], skipped: [{url, reason}]}.",
+  "inputSchema": {
+   "properties": {
+    "selector": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "CSS selector of the elements; img, video, audio when types is not set",
+     "title": "Selector"
+    },
+    "types": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Network log resource types to save too, e.g. [\"image\", \"media\", \"font\"]",
+     "title": "Types"
+    },
+    "pattern": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Regular expression the URLs must match",
+     "title": "Pattern"
+    },
+    "dir": {
+     "default": "media",
+     "description": "Output directory, relative to the working directory",
+     "title": "Dir",
+     "type": "string"
+    },
+    "limit": {
+     "default": 100,
+     "description": "Most files to save",
+     "title": "Limit",
+     "type": "integer"
+    },
+    "max_bytes": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Skip files larger than this",
+     "title": "Max Bytes"
+    },
+    "page_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Tab id from browser_tabs; first tab by default",
+     "title": "Page Id"
+    }
+   },
+   "title": "browser_save_mediaArguments",
+   "type": "object"
+  },
+  "outputSchema": {
+   "properties": {
+    "result": {
+     "title": "Result",
+     "type": "string"
+    }
+   },
+   "required": [
+    "result"
+   ],
+   "title": "browser_save_mediaOutput",
+   "type": "object"
+  }
+ },
+ {
   "name": "browser_run_script",
   "description": "Run a multi-step scenario (YAML) in one call: variables, if/try/forEach/while, retries.\n\n        Pass exactly one of script or file. Runs on the current browser session: the\n        scenario `session` block is ignored. `include` paths are relative to the file's\n        directory, or to the working directory for inline script text.\n        Returns JSON {success, steps, vars}.\n        ",
   "inputSchema": {

@@ -346,6 +346,7 @@ The `<locator-str>` value uses the same string parsing rules described in "Short
 | `wait-text` | Wait for text in the page | `text`, `gone` (wait until it disappears, default false) | - |
 | `extract` | Read text or an attribute | `locator`, `attribute` (default: inner text), `all` (list of all matches) | `{value}` |
 | `download` | Download a file by URL or by clicking an element | `url` or `locator` (exactly one); optional `dir` (default `downloads`), `file`, `timeout` | `{file, bytes, url, mimeType}` |
+| `save-media` | Save page images, video and audio | `locator` and/or `types`; optional `pattern`, `dir` (default `media`), `limit` (default 100), `maxBytes`, `timeout` | `{saved, skipped}` |
 | `find-all`, `read` | List matching elements / read an element | `locator` | as in the HTTP API |
 | `mouse-move` | Move the mouse | `x`, `y`, `steps` | as in the HTTP API |
 | `mouse-scroll-to` | Scroll an element into view | `locator` | as in the HTTP API |
@@ -376,6 +377,28 @@ Exactly one of `url` or `locator` is required:
   locator: "#export"
   file: out/export.xlsx
   timeout: 60000
+```
+
+#### `save-media`
+
+Saves media resources of the page into `dir` (default `media`). Only the `action: save-media` form exists, there is no shorthand. Sources:
+
+- `locator` (any locator type; default CSS `img, video, audio` when `types` is not set): `img`/`source` give the largest `srcset` candidate (by `w`/`x` descriptor), else `currentSrc`/`src`; `video`/`audio` give `currentSrc`/`src` and the `src` of child `<source>` elements; `a` gives `href`; other elements `src` or `href`. URLs are made absolute.
+- `types` - resource types as in the network log `resourceType` (`image`, `media`, `font`, ...): URLs of successful responses (status < 400) among the last 500 network log entries of the tab. With `types` and no `locator` only the network log is used; with both, both.
+
+`pattern` is a Go regular expression (unanchored, like the condition `urlMatches`) the URLs must match; an invalid regex is a validation error. URLs are deduplicated; `limit` (default 100) caps the files, `maxBytes` skips bigger files (default unlimited). `http`/`https` URLs are fetched like `download` (session cookies, user agent, referer, proxy relay; `timeout` per file); `data:` URLs are decoded (base64 or percent-encoded); `blob:` URLs are read in the page up to `maxBytes` or 10 MB; other schemes are skipped. File names come from the URL, sanitized like `download` and unique (`name-1.ext`), `data.<ext>` for `data:` URLs. A failure of one file does not fail the step: it goes to `skipped`. The step stores `{saved: [{url, file, bytes, mimeType}], skipped: [{url, reason}]}` (long `data:` URLs are shortened) and supports `as`.
+
+```yaml
+- open: https://books.toscrape.com/
+- action: save-media
+  locator: "article.product_pod img"
+  dir: out/covers
+- action: save-media
+  types: [image, media]
+  pattern: "\\.(jpg|png|mp4)(\\?|$)"
+  dir: out/net
+  limit: 50
+  maxBytes: 5000000
 ```
 
 #### `evaluate` with `args`
@@ -787,6 +810,7 @@ locator:
 | `wait-text` | Дождаться текста на странице | `text`, `gone` (ждать исчезновения, по умолчанию false) | - |
 | `extract` | Прочитать текст или атрибут | `locator`, `attribute` (по умолчанию: текст), `all` (список всех совпадений) | `{value}` |
 | `download` | Скачать файл по URL или кликом по элементу | `url` или `locator` (ровно одно); необязательно `dir` (по умолчанию `downloads`), `file`, `timeout` | `{file, bytes, url, mimeType}` |
+| `save-media` | Сохранить изображения, видео и аудио страницы | `locator` и/или `types`; необязательно `pattern`, `dir` (по умолчанию `media`), `limit` (по умолчанию 100), `maxBytes`, `timeout` | `{saved, skipped}` |
 | `find-all`, `read` | Список подходящих элементов / чтение элемента | `locator` | как в HTTP API |
 | `mouse-move` | Переместить мышь | `x`, `y`, `steps` | как в HTTP API |
 | `mouse-scroll-to` | Прокрутить элемент в область видимости | `locator` | как в HTTP API |
@@ -817,6 +841,28 @@ locator:
   locator: "#export"
   file: out/export.xlsx
   timeout: 60000
+```
+
+#### `save-media`
+
+Сохраняет медиаресурсы страницы в `dir` (по умолчанию `media`). Есть только форма `action: save-media`, сокращённой записи нет. Источники:
+
+- `locator` (любой тип локатора; по умолчанию CSS `img, video, audio`, если `types` не задан): `img`/`source` дают самого большого кандидата `srcset` (по дескриптору `w`/`x`), иначе `currentSrc`/`src`; `video`/`audio` дают `currentSrc`/`src` и `src` дочерних `<source>`; `a` даёт `href`; прочие элементы - `src` или `href`. URL приводятся к абсолютным.
+- `types` - типы ресурсов как в `resourceType` сетевого лога (`image`, `media`, `font`, ...): URL успешных ответов (статус < 400) среди последних 500 записей сетевого лога вкладки. С `types` без `locator` используется только сетевой лог; с обоими - оба источника.
+
+`pattern` - регулярное выражение Go (без привязки к краям, как в условии `urlMatches`), которому должны соответствовать URL; неверное выражение - ошибка валидации. URL дедуплицируются; `limit` (по умолчанию 100) ограничивает число файлов, `maxBytes` пропускает более крупные файлы (по умолчанию без ограничения). `http`/`https` скачиваются как в `download` (cookies сессии, user agent, referer, прокси-релей; `timeout` на каждый файл); `data:` декодируются (base64 или percent-encoding); `blob:` читаются на странице до `maxBytes` или 10 МБ; остальные схемы пропускаются. Имена берутся из URL, очищаются как в `download` и уникальны (`name-1.ext`), для `data:` - `data.<ext>`. Ошибка одного файла не роняет шаг: он попадает в `skipped`. Шаг сохраняет `{saved: [{url, file, bytes, mimeType}], skipped: [{url, reason}]}` (длинные `data:` URL сокращаются) и поддерживает `as`.
+
+```yaml
+- open: https://books.toscrape.com/
+- action: save-media
+  locator: "article.product_pod img"
+  dir: out/covers
+- action: save-media
+  types: [image, media]
+  pattern: "\\.(jpg|png|mp4)(\\?|$)"
+  dir: out/net
+  limit: 50
+  maxBytes: 5000000
 ```
 
 #### `evaluate` с `args`

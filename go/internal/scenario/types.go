@@ -58,6 +58,10 @@ type Step struct {
 	FullPage    bool
 	File        string
 	Dir         string
+	Types       []string // save-media: network resource types
+	Pattern     string   // URL regular expression
+	Limit       *int
+	MaxBytes    *int
 	StopOnError *bool
 	Options     []string
 	Files       []string

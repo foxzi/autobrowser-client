@@ -403,6 +403,9 @@ func (s *Session) run(step *scenario.Step, pageID string) (any, error) {
 		}
 		return t.downloadClick(l, dir, step.File, timeout)
 
+	case "save-media":
+		return t.saveMedia(step, timeout)
+
 	case "find-all":
 		l, err := locate()
 		if err != nil {

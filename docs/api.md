@@ -128,6 +128,7 @@ Authorization: Bearer <token>
 - `POST .../navigate` - go to URL (body: `url`, `waitUntil`, `timeout`)
 - `POST .../history` - `direction`: `back`, `forward` or `reload`
 - `POST .../download` - download a file (body: `url` or `locator`, exactly one; `dir`, default `downloads`; `file`; `timeout`, default 30000); result `{file, bytes, url, mimeType}`, invalid combination -> 400 `INVALID_ARGUMENT`; rules in [scripts.md](scripts.md)
+- `POST .../media/save` - save page media (body: `locator` and/or `types`, network log resource types; `pattern`, regex for URLs; `dir`, default `media`; `limit`, default 100; `maxBytes`; `timeout`, default 30000, per file); result `{saved: [{url, file, bytes, mimeType}], skipped: [{url, reason}]}`; rules in [scripts.md](scripts.md)
 - `POST .../evaluate` - run JS expression or function source (body: `expression`, `isolated`, default main world)
 - `POST .../wait-text` - wait for text to appear, or to disappear with `gone: true`
 - `POST .../elements/upload` - attach local files (body: `locator`, `files`: server-side paths); works on `input[type=file]` or on an element that opens a file chooser
@@ -480,6 +481,7 @@ Authorization: Bearer <token>
 - `POST .../navigate` - переход по URL (тело: `url`, `waitUntil`, `timeout`)
 - `POST .../history` - `direction`: `back`, `forward` или `reload`
 - `POST .../download` - скачать файл (тело: `url` или `locator`, ровно одно; `dir`, по умолчанию `downloads`; `file`; `timeout`, по умолчанию 30000); результат `{file, bytes, url, mimeType}`, недопустимая комбинация -> 400 `INVALID_ARGUMENT`; правила в [scripts.md](scripts.md)
+- `POST .../media/save` - сохранить медиа страницы (тело: `locator` и/или `types`, типы ресурсов сетевого лога; `pattern`, regex для URL; `dir`, по умолчанию `media`; `limit`, по умолчанию 100; `maxBytes`; `timeout`, по умолчанию 30000, на каждый файл); результат `{saved: [{url, file, bytes, mimeType}], skipped: [{url, reason}]}`; правила в [scripts.md](scripts.md)
 - `POST .../evaluate` - выполнить JS-выражение или функцию (тело: `expression`, `isolated`, по умолчанию main world)
 - `POST .../wait-text` - ждать появления текста, или исчезновения при `gone: true`
 - `POST .../elements/upload` - прикрепить локальные файлы (тело: `locator`, `files`: пути на сервере); работает с `input[type=file]` и с элементом, который открывает выбор файла

@@ -247,6 +247,7 @@ or a `try` to continue. Details: [scripts.md](scripts.md).
 | `save` with `file` | page HTML (`format: html`, default) or page text (`format: text`) |
 | `save` with `file` and `value` | the given text (since 0.5.3): `value: "${results.text}"` |
 | `download: <url>` or `download` with `locator` | a downloaded file in `dir` (default `downloads`) or in `file` |
+| `action: save-media` | media files of the page in `dir` (default `media`) |
 | `output.file` at the top level / `-o` | the whole JSON result |
 
 - Paths are **relative to the working directory** and must stay inside it: absolute paths and `..`
@@ -258,6 +259,8 @@ or a `try` to continue. Details: [scripts.md](scripts.md).
 - Put screenshots into `finally`: they are taken even when a step failed.
 - `download` takes a `url` (plain HTTP GET with the session cookies) or a `locator` (clicks it and waits for the browser download). In `dir` mode an existing file is not overwritten (`name-1.ext`); with `file` it is. `as: r` stores `{file, bytes, url, mimeType}`:
   `- download: https://example.com/report.csv` with `dir: out`. Details: [scripts.md](scripts.md).
+- `save-media` (only the `action:` form) saves images, video and audio: `locator` (default `img, video, audio`) and/or network log `types`, filtered by a regex `pattern`; `as: r` stores `{saved, skipped}`:
+  `- {action: save-media, locator: "article img", dir: out/covers}`. Details: [scripts.md](scripts.md).
 
 ### 6. YAML details
 
@@ -560,6 +563,7 @@ steps:
 | `save` с `file` | HTML страницы (`format: html`, по умолчанию) или текст страницы (`format: text`) |
 | `save` с `file` и `value` | заданный текст (с 0.5.3): `value: "${results.text}"` |
 | `download: <url>` или `download` с `locator` | скачанный файл в `dir` (по умолчанию `downloads`) или в `file` |
+| `action: save-media` | медиафайлы страницы в `dir` (по умолчанию `media`) |
 | `output.file` на верхнем уровне / `-o` | весь JSON-результат |
 
 - Пути **относительно рабочего каталога** и должны оставаться внутри него: абсолютные пути и `..`
@@ -570,6 +574,8 @@ steps:
 - Для JSON верните из `evaluate` `JSON.stringify(data, null, 2)` и сохраните эту строку.
 - `download` принимает `url` (обычный HTTP GET с cookies сессии) или `locator` (клик и ожидание скачивания браузером). В режиме `dir` существующий файл не перезаписывается (`name-1.ext`), с `file` - перезаписывается. `as: r` сохраняет `{file, bytes, url, mimeType}`:
   `- download: https://example.com/report.csv` с `dir: out`. Подробнее: [scripts.md](scripts.md).
+- `save-media` (только форма `action:`) сохраняет изображения, видео и аудио: `locator` (по умолчанию `img, video, audio`) и/или `types` сетевого лога, с фильтром regex `pattern`; `as: r` сохраняет `{saved, skipped}`:
+  `- {action: save-media, locator: "article img", dir: out/covers}`. Подробнее: [scripts.md](scripts.md).
 - Скриншоты кладите в `finally`: они снимутся даже при упавшем шаге.
 
 ### 6. Тонкости YAML

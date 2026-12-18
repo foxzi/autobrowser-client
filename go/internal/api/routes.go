@@ -74,6 +74,10 @@ var (
 	downloadModel = []field{{name: "url", kind: kStr, nullable: true},
 		{name: "locator", kind: kModel, nullable: true, model: locatorModel},
 		{name: "dir", kind: kStr, def: "downloads"}, {name: "file", kind: kStr, nullable: true}, timeout30s}
+	saveMediaModel = []field{{name: "locator", kind: kModel, nullable: true, model: locatorModel},
+		{name: "types", kind: kStrList, nullable: true}, {name: "pattern", kind: kStr, nullable: true},
+		{name: "dir", kind: kStr, def: "media"}, {name: "limit", kind: kInt, def: 100},
+		{name: "maxBytes", kind: kInt, nullable: true}, timeout30s}
 	newTabModel  = []field{{name: "url", kind: kStr, nullable: true}}
 	profileModel = []field{{name: "name", kind: kStr, required: true}}
 
@@ -135,6 +139,7 @@ func (s *Server) table() []route {
 		el("/wait-text", waitTextModel, s.waitText),
 		el("/elements/upload", uploadModel, s.upload),
 		el("/download", downloadModel, s.stepRoute("download")),
+		el("/media/save", saveMediaModel, s.stepRoute("save-media")),
 		s.add("GET", pagePath+"/logs/{kind}", nil, []field{{name: "clear", kind: kBool, def: false}}, s.logs),
 		s.add("POST", sessionPath+"/dialog-policy", dialogModel, nil, s.dialogPolicy),
 	}
