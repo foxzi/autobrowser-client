@@ -65,6 +65,8 @@ $env:AUTOBROWSER_BROWSER_ENGINE="ENGINE"; & "BIN" install
 
 With clearcote it takes about a minute and prints the path of the downloaded Chromium (stored in `~/.autobrowser/browsers/`, sha256-verified); no root is needed. With `chrome` (macOS) nothing is downloaded: the command prints the path of the found Google Chrome. If Chrome is not found, ask the user to install Google Chrome (https://www.google.com/chrome/) or give its path through `AUTOBROWSER_BROWSER_EXECUTABLE_PATH`. If it fails, show the error to the user and stop.
 
+On Linux without Docker (Ubuntu 24.04) the browser needs system libraries; if it exits with `error while loading shared libraries`, run `sudo apt-get install -y libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libasound2t64 libgbm1 libcairo2 libpango-1.0-0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libatspi2.0-0t64 libnss3 libnspr4 libxkbcommon0` (on Debian 12 / Ubuntu 22.04 without the `t64` suffix). See [docs/troubleshooting.md](troubleshooting.md#17-linux-without-docker-error-while-loading-shared-libraries).
+
 ### Step 3. Register the MCP server
 
 Detect which client you run in and use the matching block. Always use the full path `BIN` (with `~` expanded) as the command: MCP clients may not have `~/.local/bin` on `PATH`. If the user named a proxy (`socks5://...` or `http://...`), append `--proxy <url>` after `mcp` in the arguments.
@@ -189,6 +191,8 @@ $env:AUTOBROWSER_BROWSER_ENGINE="ENGINE"; & "BIN" install
 ```
 
 С clearcote занимает около минуты и печатает путь к скачанному Chromium (хранится в `~/.autobrowser/browsers/`, sha256 проверяется); root не нужен. С `chrome` (macOS) ничего не скачивается: команда печатает путь к найденному Google Chrome. Если Chrome не найден — попросить пользователя установить Google Chrome (https://www.google.com/chrome/) или указать путь через `AUTOBROWSER_BROWSER_EXECUTABLE_PATH`. При ошибке — показать её пользователю и остановиться.
+
+На Linux без Docker (Ubuntu 24.04) браузеру нужны системные библиотеки; если он завершается с `error while loading shared libraries`, выполните `sudo apt-get install -y libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libasound2t64 libgbm1 libcairo2 libpango-1.0-0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libatspi2.0-0t64 libnss3 libnspr4 libxkbcommon0` (на Debian 12 / Ubuntu 22.04 без суффикса `t64`). См. [docs/troubleshooting.md](troubleshooting.md#17-linux-без-docker-error-while-loading-shared-libraries).
 
 ### Шаг 3. Подключить MCP-сервер
 

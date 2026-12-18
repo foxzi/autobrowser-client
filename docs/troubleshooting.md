@@ -165,6 +165,7 @@ The Go binary (`autobrowser-<os>-<arch>`, see [go/README.md](../go/README.md)) r
   network and run `autobrowser install` again. Never bypass the check; if it keeps failing, treat the build as untrusted.
 - The Docker image downloads clearcote at build time (`autobrowser install` as the `browser` user, into
   `/home/browser/.autobrowser/browsers/`; fingerprint-chromium is downloaded on first launch), so these errors show up in `docker build`; rerun the build.
+- Small metadata files (`SHA256SUMS.txt` of clearcote, `SHA256SUMS` and `.sig` of cloakbrowser) are fetched with a 60 s timeout. A network error or HTTP 5xx is retried twice with a 2 s then 4 s pause, and the log shows `Download of <url> failed (<error>), retrying in <delay>`. Before 1.1.0 the timeout was 10 s and slow links (e.g. an arm64 router) failed after the browser archive itself had downloaded. If it still fails, check the network or proxy and rerun `autobrowser install` / `docker build`.
 
 ### 11. No usable sandbox
 
@@ -203,6 +204,29 @@ Fix: set `AUTOBROWSER_BROWSER_ENGINE` (or `browser.engine`) to `chrome` (system 
 Symptom: a headless session shows `HeadlessChrome/<version>` in the user agent, or the site answers a plain 403.
 
 With engine `chrome` in headless mode the Go version replaces `HeadlessChrome` with `Chrome` automatically (in the page, in workers and in the HTTP header) and keeps the real client hints metadata (brands, `sec-ch-ua`). If `browser.userAgent` is set explicitly, that value is used as is, so make sure it does not contain `HeadlessChrome`. See also section 2.
+
+### 16. Extensions do not load (engine chrome)
+
+Symptom: the log says `Google Chrome ignores --load-extension: the profile extensions are not loaded`, and the content scripts of the profile extensions do not run.
+
+Google Chrome 137+ ignores `--load-extension` (checked on 159; `--disable-features=DisableLoadExtensionCommandLineSwitch` no longer helps), so autobrowser does not pass the extensions to it. Use `clearcote`, `fingerprint-chromium` or `cloakbrowser`. Details: [docs/extensions.md](extensions.md).
+
+### 17. Linux without Docker: error while loading shared libraries
+
+Symptom: the browser exits at start with `error while loading shared libraries: libXXX.so: cannot open shared object file`.
+
+The downloaded clearcote needs system libraries that a minimal Linux install does not have. On Ubuntu 24.04 (amd64 and arm64):
+
+```bash
+sudo apt-get install -y libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libasound2t64 libgbm1 libcairo2 libpango-1.0-0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libatspi2.0-0t64 libnss3 libnspr4 libxkbcommon0
+```
+
+Checked live on Ubuntu 24.04 arm64 in a clean `ubuntu:24.04` container as a non-root user with clearcote 151.0.7922.108. On Debian 12 and Ubuntu 22.04 the same packages have no `t64` suffix. To find any other missing libraries, run:
+
+```bash
+ls ~/.autobrowser/browsers/clearcote-*/
+ldd ~/.autobrowser/browsers/clearcote-*/chrome | grep "not found"
+```
 
 ## Русский
 
@@ -369,6 +393,7 @@ Go-бинарник (`autobrowser-<os>-<arch>`, см. [go/README.ru.md](../go/RE
   и снова выполните `autobrowser install`. Проверку не обходите; если ошибка повторяется, считайте сборку недоверенной.
 - Docker-образ скачивает clearcote при сборке (`autobrowser install` от пользователя `browser`, в
   `/home/browser/.autobrowser/browsers/`; fingerprint-chromium скачивается при первом запуске), поэтому эти ошибки появляются в `docker build`; повторите сборку.
+- Небольшие файлы метаданных (`SHA256SUMS.txt` у clearcote, `SHA256SUMS` и `.sig` у cloakbrowser) скачиваются с таймаутом 60 с. Сетевая ошибка или HTTP 5xx повторяется дважды с паузой 2 с, затем 4 с, в логе видно `Download of <url> failed (<error>), retrying in <delay>`. До 1.1.0 таймаут был 10 с, и на медленных каналах (например, на arm64-роутере) загрузка падала уже после того, как сам архив браузера скачался. Если всё равно не получается, проверьте сеть или прокси и повторите `autobrowser install` / `docker build`.
 
 ### 11. No usable sandbox (нет песочницы)
 
@@ -407,3 +432,26 @@ AppArmor в Ubuntu 23.10+ ограничивает непривилегиров�
 Симптом: сессия без окна показывает в user agent `HeadlessChrome/<версия>`, либо сайт отвечает обычным 403.
 
 С движком `chrome` в режиме без окна Go-версия сама заменяет `HeadlessChrome` на `Chrome` (на странице, в воркерах и в HTTP-заголовке) и сохраняет реальные метаданные client hints (brands, `sec-ch-ua`). Если явно задан `browser.userAgent`, используется он как есть, поэтому убедитесь, что в нём нет `HeadlessChrome`. См. также раздел 2.
+
+### 16. Расширения не загружаются (движок chrome)
+
+Симптом: в логе `Google Chrome ignores --load-extension: the profile extensions are not loaded`, content scripts расширений профиля не работают.
+
+Google Chrome 137+ игнорирует `--load-extension` (проверено на 159; `--disable-features=DisableLoadExtensionCommandLineSwitch` уже не помогает), поэтому autobrowser не передаёт ему расширения. Используйте `clearcote`, `fingerprint-chromium` или `cloakbrowser`. Подробнее: [docs/extensions.md](extensions.md).
+
+### 17. Linux без Docker: error while loading shared libraries
+
+Симптом: браузер завершается при запуске с `error while loading shared libraries: libXXX.so: cannot open shared object file`.
+
+Скачанному clearcote нужны системные библиотеки, которых нет в минимальной установке Linux. На Ubuntu 24.04 (amd64 и arm64):
+
+```bash
+sudo apt-get install -y libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libasound2t64 libgbm1 libcairo2 libpango-1.0-0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libatspi2.0-0t64 libnss3 libnspr4 libxkbcommon0
+```
+
+Проверено вживую на Ubuntu 24.04 arm64 в чистом контейнере `ubuntu:24.04` от обычного пользователя с clearcote 151.0.7922.108. На Debian 12 и Ubuntu 22.04 те же пакеты называются без суффикса `t64`. Чтобы найти другие недостающие библиотеки, выполните:
+
+```bash
+ls ~/.autobrowser/browsers/clearcote-*/
+ldd ~/.autobrowser/browsers/clearcote-*/chrome | grep "not found"
+```

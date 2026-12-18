@@ -35,6 +35,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 ### Install and run
 
 - Binary: download `autobrowser-<os>-<arch>[.exe]` (linux-amd64, linux-arm64, darwin-arm64, windows-amd64, each with `.sha256`) from [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), then `autobrowser install`.
+- On Ubuntu 24.04 the binary needs system libraries: `sudo apt-get install -y libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libasound2t64 libgbm1 libcairo2 libpango-1.0-0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libatspi2.0-0t64 libnss3 libnspr4 libxkbcommon0`; see [docs/troubleshooting.md](docs/troubleshooting.md#17-linux-without-docker-error-while-loading-shared-libraries).
 - Docker: `docker compose -f go/compose.yaml ...`, see [Quick start](#quick-start) below.
 - MCP: `autobrowser mcp`, see [docs/mcp.md](docs/mcp.md); agents install it by [docs/install-agent.md](docs/install-agent.md).
 
@@ -42,6 +43,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 
 - Downloaded engines: `~/.autobrowser/browsers`; cloakbrowser builds and the GeoIP database: `~/.cloakbrowser`.
 - Profiles: `profiles.dir` (default `.profiles`, `AUTOBROWSER_PROFILE_DIR`; `/data/profiles` in Docker).
+- Extensions of a profile: `<profiles.dir>/<profile>/extensions/<name>/`, managed by `autobrowser extension`; not supported by `chrome`, see [docs/extensions.md](docs/extensions.md).
 - Config: a YAML/JSON file via `-c` / `--config` plus `AUTOBROWSER_*` environment variables.
 - `chrome` finds the system browser itself (macOS `/Applications` or `~/Applications` Google Chrome.app / Chromium.app; Linux `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser` in `PATH`; Windows Program Files / LocalAppData); `browser.executablePath` overrides.
 
@@ -75,6 +77,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 ### Profiles and sessions
 - Named profiles keep cookies, localStorage and session data between runs.
 - `--preserve-session` saves open tabs to `tabs.json` and restores them on the next start.
+- Per-profile Chrome extensions (unpacked folder, `.crx` or Web Store ID): `autobrowser extension add|list|remove` ([details](docs/extensions.md)).
 - Sessions close themselves after `timeouts.idleSessionMs` of inactivity (5 minutes by default).
 
 ### Fingerprints
@@ -122,6 +125,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 - CLI scripts: [`docs/scripts.md`](docs/scripts.md)
 - Scenario guide: variables, templates, JS, files: [`docs/scenario-guide.md`](docs/scenario-guide.md)
 - Runtime (profiles, proxy, fingerprints, storage): [`docs/runtime.md`](docs/runtime.md)
+- Browser extensions of a profile: [`docs/extensions.md`](docs/extensions.md)
 - Troubleshooting (Cloudflare, proxy, engines): [`docs/troubleshooting.md`](docs/troubleshooting.md)
 - Releases and versions: [`docs/releases.md`](docs/releases.md)
 - Examples: [`examples/README.md`](examples/README.md)

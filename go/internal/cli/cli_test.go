@@ -52,3 +52,29 @@ func TestUsageErrors(t *testing.T) {
 		t.Errorf("extra arg: %d", code)
 	}
 }
+
+func TestExtensionCommand(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("AUTOBROWSER_PROFILE_DIR", dir)
+	src := filepath.Join(t.TempDir(), "ext")
+	os.MkdirAll(src, 0o755)
+	os.WriteFile(filepath.Join(src, "manifest.json"), []byte(`{"name": "Test Ext", "version": "1"}`), 0o644)
+	if code, out, errText := run("extension", "add", "work", src); code != 0 || !strings.Contains(out, "'test-ext'") {
+		t.Fatalf("add: %d %s %s", code, out, errText)
+	}
+	if code, out, _ := run("extension", "list", "work"); code != 0 || out != "test-ext\t1\tTest Ext\n" {
+		t.Fatalf("list: %d %q", code, out)
+	}
+	if code, _, _ := run("extension", "list", "missing"); code != 1 {
+		t.Errorf("missing profile: %d", code)
+	}
+	if code, _, _ := run("extension", "remove", "work"); code != 2 {
+		t.Errorf("missing NAME: %d", code)
+	}
+	if code, _, _ := run("extension", "bogus", "work"); code != 2 {
+		t.Errorf("bad subcommand: %d", code)
+	}
+	if code, _, _ := run("extension", "remove", "work", "test-ext"); code != 0 {
+		t.Errorf("remove: %d", code)
+	}
+}

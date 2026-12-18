@@ -130,7 +130,10 @@ func (t *tab) waitNetworkIdle(ms int) error {
 }
 
 // goto_ is Page.goto: navigate and wait for the load event.
-func (t *tab) goto_(url string, ms int) error {
+func (t *tab) goto_(url string, ms int) error { return t.gotoState(url, "load", ms) }
+
+// gotoState navigates and waits for the load state "load" or "domcontentloaded".
+func (t *tab) gotoState(url, state string, ms int) error {
 	start := time.Now()
 	nav := proto.PageNavigate{URL: url}
 	res, err := nav.Call(t.page)
@@ -141,7 +144,7 @@ func (t *tab) goto_(url string, ms int) error {
 		return fmt.Errorf("Page.goto: %s at %s", res.ErrorText, url)
 	}
 	left := ms - int(time.Since(start).Milliseconds())
-	if err := t.waitState("load", max(left, 1)); err != nil {
+	if err := t.waitState(state, max(left, 1)); err != nil {
 		return fmt.Errorf("Page.goto: Timeout %dms exceeded.", ms)
 	}
 	return nil
