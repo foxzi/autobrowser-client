@@ -344,7 +344,7 @@ The `<locator-str>` value uses the same string parsing rules described in "Short
 | `evaluate` | Run JS (expression or function source) | `script`; optional `args` | `{result}` |
 | `history` | Navigate history | `direction`: `back`, `forward`, `reload` | `{url}` |
 | `wait-text` | Wait for text in the page | `text`, `gone` (wait until it disappears, default false) | - |
-| `extract` | Read text or an attribute | `locator`, `attribute` (default: inner text), `all` (list of all matches) | `{value}` |
+| `extract` | Read text or an attribute | `locator`, `attribute` (default: inner text), `all` (list of all matches), `fields` (objects, see below) | `{value}` |
 | `download` | Download a file by URL or by clicking an element | `url` or `locator` (exactly one); optional `dir` (default `downloads`), `file`, `timeout` | `{file, bytes, url, mimeType}` |
 | `save-media` | Save page images, video and audio | `locator` and/or `types`; optional `pattern`, `dir` (default `media`), `limit` (default 100), `maxBytes`, `timeout` | `{saved, skipped}` |
 | `capture-start` | Start recording response bodies of the tab | optional `pattern`, `types`, `limit` (default 100), `maxBytes` (default 1048576) | - |
@@ -361,6 +361,35 @@ The `<locator-str>` value uses the same string parsing rules described in "Short
 `press` takes an optional `locator`: then the key is pressed on that element. `type` waits a random delay in `[delay*0.5, delay*1.5]` between characters. `wait` with `waitUntil: visible|hidden` requires a `locator`.
 
 Shorthand forms: `hover`/`dblclick`/`focus`/`clear`/`check`/`uncheck`/`submit`/`extract`/`find-all`/`read`/`mouse-scroll-to: <locator>`; `mouse-move: ~` and `mouse-random: ~` with their fields next to the key; `select: [<locator>, <option or list>]`; `upload: [<locator>, <file or list>]`; `evaluate: <script>`; `download: <url>`; `history: <direction>`; `wait-text: <text>`; `set: {name: value}`; `assert: <condition>`; `fail: <message>`.
+
+#### `extract` with `fields`
+
+`fields` (a map: field name -> field spec) makes `extract` return objects instead of text. `locator` is the container: without `all` the first container gives one object (no container is an error or timeout, as in a plain `extract`); with `all: true` a list of objects, one per container (`[]` if none). The result is stored in `value` / via `as`.
+
+A field spec is a CSS selector string (inner text of the first match inside the container) or an object:
+
+| Key | Meaning |
+|-----|---------|
+| `selector` | CSS selector inside the container; omitted = the container itself |
+| `attr` | attribute value |
+| `prop` | DOM property, e.g. `href`/`src` give absolute URLs |
+| `fields` | nested object built from the matched element |
+| `all` | `true`: list of values of all matches (`[]` if none) |
+
+At most one of `attr`/`prop`/`fields`. A missing element gives `null`. Field selectors are CSS only (the container `locator` may be any locator type). `fields` is allowed only in `extract` and not together with `attribute`. There is no separate MCP tool or API route: use it in scenarios (`browser_run_script`, the API run-script endpoint, `run-script`).
+
+```yaml
+- open: https://books.toscrape.com/
+- action: extract
+  locator: "article.product_pod"
+  all: true
+  fields:
+    title: {selector: "h3 a", attr: title}
+    price: .price_color
+    link: {selector: "h3 a", prop: href}
+    cover: {selector: img, prop: src}
+  as: books
+```
 
 #### `download`
 
@@ -831,7 +860,7 @@ locator:
 | `evaluate` | Выполнить JS (выражение или код функции) | `script`; необязательно `args` | `{result}` |
 | `history` | Навигация по истории | `direction`: `back`, `forward`, `reload` | `{url}` |
 | `wait-text` | Дождаться текста на странице | `text`, `gone` (ждать исчезновения, по умолчанию false) | - |
-| `extract` | Прочитать текст или атрибут | `locator`, `attribute` (по умолчанию: текст), `all` (список всех совпадений) | `{value}` |
+| `extract` | Прочитать текст или атрибут | `locator`, `attribute` (по умолчанию: текст), `all` (список всех совпадений), `fields` (объекты, см. ниже) | `{value}` |
 | `download` | Скачать файл по URL или кликом по элементу | `url` или `locator` (ровно одно); необязательно `dir` (по умолчанию `downloads`), `file`, `timeout` | `{file, bytes, url, mimeType}` |
 | `save-media` | Сохранить изображения, видео и аудио страницы | `locator` и/или `types`; необязательно `pattern`, `dir` (по умолчанию `media`), `limit` (по умолчанию 100), `maxBytes`, `timeout` | `{saved, skipped}` |
 | `capture-start` | Начать запись тел ответов вкладки | необязательно `pattern`, `types`, `limit` (по умолчанию 100), `maxBytes` (по умолчанию 1048576) | - |
@@ -848,6 +877,35 @@ locator:
 У `press` есть необязательный `locator`: тогда клавиша нажимается на этом элементе. `type` ждёт случайную паузу в диапазоне `[delay*0.5, delay*1.5]` между символами. `wait` с `waitUntil: visible|hidden` требует `locator`.
 
 Сокращённая запись: `hover`/`dblclick`/`focus`/`clear`/`check`/`uncheck`/`submit`/`extract`/`find-all`/`read`/`mouse-scroll-to: <локатор>`; `mouse-move: ~` и `mouse-random: ~` с полями рядом с ключом; `select: [<локатор>, <значение или список>]`; `upload: [<локатор>, <файл или список>]`; `evaluate: <скрипт>`; `download: <url>`; `history: <направление>`; `wait-text: <текст>`; `set: {имя: значение}`; `assert: <условие>`; `fail: <сообщение>`.
+
+#### `extract` с `fields`
+
+`fields` (словарь: имя поля -> описание поля) заставляет `extract` вернуть объекты вместо текста. `locator` - контейнер: без `all` первый контейнер даёт один объект (нет контейнера - ошибка или таймаут, как в обычном `extract`); с `all: true` - список объектов, по одному на контейнер (`[]`, если их нет). Результат сохраняется в `value` / через `as`.
+
+Описание поля - CSS-селектор строкой (текст первого совпадения внутри контейнера) или объект:
+
+| Ключ | Значение |
+|------|----------|
+| `selector` | CSS-селектор внутри контейнера; без него - сам контейнер |
+| `attr` | значение атрибута |
+| `prop` | свойство DOM, например `href`/`src` дают абсолютные URL |
+| `fields` | вложенный объект из найденного элемента |
+| `all` | `true`: список значений всех совпадений (`[]`, если нет) |
+
+Не более одного из `attr`/`prop`/`fields`. Нет элемента - `null`. Селекторы полей только CSS (`locator` контейнера может быть любого типа). `fields` допустим только в `extract` и не вместе с `attribute`. Отдельного MCP-инструмента и API-маршрута нет: используйте в сценариях (`browser_run_script`, API run-script, `run-script`).
+
+```yaml
+- open: https://books.toscrape.com/
+- action: extract
+  locator: "article.product_pod"
+  all: true
+  fields:
+    title: {selector: "h3 a", attr: title}
+    price: .price_color
+    link: {selector: "h3 a", prop: href}
+    cover: {selector: img, prop: src}
+  as: books
+```
 
 #### `download`
 

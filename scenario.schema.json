@@ -96,6 +96,43 @@
     }
   },
   "$defs": {
+    "extractField": {
+      "description": "extract field: CSS selector string (inner text of the first match in the container) or an object; at most one of attr, prop, fields",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "selector": {
+              "type": "string",
+              "description": "CSS selector inside the container; omitted = the container itself"
+            },
+            "attr": {
+              "type": "string",
+              "description": "Attribute value"
+            },
+            "prop": {
+              "type": "string",
+              "description": "DOM property, e.g. href/src (absolute URLs)"
+            },
+            "fields": {
+              "type": "object",
+              "description": "Nested object built from the matched element",
+              "additionalProperties": {
+                "$ref": "#/$defs/extractField"
+              }
+            },
+            "all": {
+              "type": "boolean",
+              "description": "List of values of all matches ([] when none)"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
     "text": {
       "description": "String (numbers are accepted and converted to strings)",
       "type": [
@@ -555,6 +592,13 @@
         "attribute": {
           "type": "string",
           "description": "Attribute to read/extract"
+        },
+        "fields": {
+          "type": "object",
+          "description": "extract: field name -> CSS selector (inner text) or field object; locator is the container, with all a list of objects",
+          "additionalProperties": {
+            "$ref": "#/$defs/extractField"
+          }
         },
         "all": {
           "type": "boolean",

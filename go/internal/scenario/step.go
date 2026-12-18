@@ -188,7 +188,7 @@ func parseStep(p *parser, loc []string, v any) *Step {
 		"deltaX", "deltaY", "delay", "index", "fullPage", "file", "stopOnError", "options", "files", "script", "args",
 		"direction", "text", "gone", "attribute", "all", "x", "y", "steps", "startX", "startY", "endX", "endY",
 		"durationMs", "jitter", "seed", "as", "vars", "condition", "any", "message", "name", "retry", "retryDelay",
-		"optional", "dir", "types", "pattern", "limit", "maxBytes", "clear")
+		"optional", "dir", "types", "pattern", "limit", "maxBytes", "clear", "fields")
 	zero := 0
 	s := &Step{}
 	o.required("action")
@@ -222,6 +222,7 @@ func parseStep(p *parser, loc []string, v any) *Step {
 	s.Limit = o.integer("limit", &zero)
 	s.MaxBytes = o.integer("maxBytes", &zero)
 	s.Clear = o.boolOr("clear", false)
+	s.Fields = o.dict("fields")
 	s.StopOnError = o.optBool("stopOnError")
 	s.Options = o.strList("options")
 	s.Files = o.strList("files")
@@ -293,6 +294,12 @@ func (s *Step) validatePayload() string {
 		return "'upload' step requires 'files'"
 	case a == "download" && (s.URL == "") == (s.Locator == nil):
 		return "'download' step requires exactly one of 'url' or 'locator'"
+	case s.Fields != nil && a != "extract":
+		return "'fields' is only allowed in 'extract'"
+	case s.Fields != nil && s.Attribute != "":
+		return "'extract' step allows only one of 'fields' or 'attribute'"
+	case s.Fields != nil && fieldsError(s.Fields) != "":
+		return fieldsError(s.Fields)
 	case s.Pattern != "" && !validRegexp(s.Pattern):
 		return "invalid 'pattern' regular expression: " + omap.Repr(s.Pattern)
 	case a == "evaluate" && s.Script == "":
@@ -338,6 +345,58 @@ func (s *Step) validatePayload() string {
 		}
 		if !nameRe.MatchString(*s.AsName) {
 			return "invalid variable name: " + omap.Repr(*s.AsName)
+		}
+	}
+	return ""
+}
+
+// fieldsError checks the extract fields: each a selector string or an
+// object of selector, attr or prop or nested fields, and all.
+func fieldsError(fields *omap.Map) string {
+	if fields.Len() == 0 {
+		return "'fields' must not be empty"
+	}
+	for _, k := range fields.Keys() {
+		v, _ := fields.Get(k)
+		bad := "invalid field " + omap.Repr(k) + ": "
+		switch f := v.(type) {
+		case string:
+			if f == "" {
+				return bad + "empty selector"
+			}
+		case *omap.Map:
+			n := 0
+			for _, key := range f.Keys() {
+				x, _ := f.Get(key)
+				switch key {
+				case "selector", "attr", "prop":
+					if _, ok := x.(string); !ok {
+						return bad + "'" + key + "' must be a string"
+					}
+				case "all":
+					if _, ok := x.(bool); !ok {
+						return bad + "'all' must be a boolean"
+					}
+				case "fields":
+					m, ok := x.(*omap.Map)
+					if !ok {
+						return bad + "'fields' must be an object"
+					}
+					if e := fieldsError(m); e != "" {
+						return e
+					}
+				default:
+					return bad + "unknown key " + omap.Repr(key)
+				}
+				if key == "attr" || key == "prop" || key == "fields" {
+					n++
+				}
+			}
+			if n > 1 {
+				return bad + "only one of 'attr', 'prop' or 'fields'"
+			}
+		default:
+			return bad + "must be a selector string or an object"
 		}
 	}
 	return ""

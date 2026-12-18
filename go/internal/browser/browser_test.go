@@ -288,3 +288,23 @@ func TestEvaluateArgs(t *testing.T) {
 		}
 	}
 }
+
+func TestExtractFields(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<div class="card" data-id="1"><a href="/a">A</a><i>x</i><i>y</i></div>
+<div class="card" data-id="2"><a href="/b">B</a></div>`)
+	}))
+	defer srv.Close()
+	s := startSession(t)
+	if r := s.ExecuteStep(step(t, "open", "url", srv.URL), ""); !r.Success {
+		t.Fatal(r.Error)
+	}
+	fields := omap.New("id", omap.New("attr", "data-id"), "title", "a", "link", omap.New("selector", "a", "prop", "href"),
+		"tags", omap.New("selector", "i", "all", true), "missing", "b")
+	r := s.ExecuteStep(step(t, "extract", "locator", omap.New("type", "css", "value", ".card"), "all", true, "fields", fields), "")
+	want := `{"value": [{"id": "1", "title": "A", "link": "` + srv.URL + `/a", "tags": ["x", "y"], "missing": null}, ` +
+		`{"id": "2", "title": "B", "link": "` + srv.URL + `/b", "tags": [], "missing": null}]}`
+	if got := omap.Marshal(r.Data, 0); got != want {
+		t.Errorf("got %s", got)
+	}
+}

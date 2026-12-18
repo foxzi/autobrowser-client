@@ -506,3 +506,26 @@ func TestCaptureSteps(t *testing.T) {
 		t.Error("invalid pattern accepted")
 	}
 }
+
+func TestExtractFieldsStep(t *testing.T) {
+	ok := omap.New("title", "h3", "link", omap.New("selector", "a", "prop", "href"),
+		"tags", omap.New("selector", ".tag", "all", true), "seller", omap.New("selector", ".s", "fields", omap.New("name", "b")))
+	if s, err := ParseStep(omap.New("action", "extract", "locator", ".card", "all", true, "fields", ok)); err != nil || s.Fields.Len() != 4 {
+		t.Fatalf("%v", err)
+	}
+	for _, f := range []*omap.Map{
+		omap.New(),
+		omap.New("a", 1),
+		omap.New("a", ""),
+		omap.New("a", omap.New("attr", "x", "prop", "y")),
+		omap.New("a", omap.New("selector", "b", "css", true)),
+		omap.New("a", omap.New("fields", omap.New("b", 2))),
+	} {
+		if _, err := ParseStep(omap.New("action", "extract", "locator", ".card", "fields", f)); err == nil {
+			t.Errorf("%s accepted", omap.Repr(f))
+		}
+	}
+	if _, err := ParseStep(omap.New("action", "click", "locator", "#a", "fields", ok)); err == nil {
+		t.Error("fields in click accepted")
+	}
+}

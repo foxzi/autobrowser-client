@@ -95,7 +95,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 ### YAML scenarios
 - Steps: `open`, `wait`, `click`, `fill`, `type`, `press`, `scroll`, `find`, `screenshot`, `download`, `save-media`, `capture-start`, `capture-get`, `capture-stop`, `get-content`, `get-cookies`, `get-headers`, `browse-tabs`, `solve-challenge`.
 - Short form: `- open: https://example.com`, `- click: "text=Sign in"`; locators by CSS, XPath, text, id, name, class or attribute.
-- More actions: `hover`, `select`, `upload`, `evaluate`, `extract`, `wait-text`, `history`, `set`, `assert`, `fail` and others.
+- More actions: `hover`, `select`, `upload`, `evaluate`, `extract` (text or structured `fields`), `wait-text`, `history`, `set`, `assert`, `fail` and others.
 - Variables `${name}` / `${env.NAME}` (`vars:` in the file, `--var NAME=VALUE`), conditions, and blocks `if`, `try`/`catch`/`finally`, `forEach`, `repeat`, `while`, `include`; step options `retry`, `optional`; `--artifacts DIR` saves a screenshot and HTML of failed steps.
 - `autobrowser validate-script` checks a scenario without a browser; the result is JSON with per-step status, exit code 1 on failure.
 - The same scenarios run over MCP (`browser_run_script`) and HTTP (`POST /api/v1/session/{id}/script`).

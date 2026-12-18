@@ -53,7 +53,7 @@ What `as:` stores:
 
 | Action | Stored value |
 |--------|--------------|
-| `extract` | `data.value` (string, or list with `all: true`) |
+| `extract` | `data.value` (string, or list with `all: true`; objects with `fields`) |
 | `evaluate` | `data.result` (what the JS returned) |
 | `read`, `find-all`, `get-content`, `get-cookies`, `get-headers` | the whole `data` |
 
@@ -370,7 +370,7 @@ AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser run-script -f s.yaml   # выб
 
 | Действие | Сохраняется |
 |----------|-------------|
-| `extract` | `data.value` (строка, или список при `all: true`) |
+| `extract` | `data.value` (строка, или список при `all: true`; объекты с `fields`) |
 | `evaluate` | `data.result` (то, что вернул JS) |
 | `read`, `find-all`, `get-content`, `get-cookies`, `get-headers` | весь `data` |
 
