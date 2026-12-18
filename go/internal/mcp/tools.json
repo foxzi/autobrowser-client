@@ -1156,6 +1156,116 @@
   }
  },
  {
+  "name": "browser_download",
+  "description": "Save a file to a directory: fetch url with the session cookies, user agent and proxy, or click target and wait for the download it starts. Paths are relative to the working directory. Returns {file, bytes, url, mimeType}.",
+  "inputSchema": {
+   "properties": {
+    "url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "File URL; fetched with the session cookies",
+     "title": "Url"
+    },
+    "target": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Element ref or locator to click instead of url",
+     "title": "Target"
+    },
+    "by": {
+     "default": "ref",
+     "description": "Locator type of target; ref by default",
+     "enum": [
+      "css",
+      "xpath",
+      "id",
+      "name",
+      "class",
+      "text",
+      "attribute",
+      "ref"
+     ],
+     "title": "By",
+     "type": "string"
+    },
+    "dir": {
+     "default": "downloads",
+     "description": "Output directory, relative to the working directory",
+     "title": "Dir",
+     "type": "string"
+    },
+    "file": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Exact output file instead of a name in dir",
+     "title": "File"
+    },
+    "timeout_ms": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Timeout; the action timeout by default",
+     "title": "Timeout Ms"
+    },
+    "page_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Tab id from browser_tabs; first tab by default",
+     "title": "Page Id"
+    }
+   },
+   "title": "browser_downloadArguments",
+   "type": "object"
+  },
+  "outputSchema": {
+   "properties": {
+    "result": {
+     "title": "Result",
+     "type": "string"
+    }
+   },
+   "required": [
+    "result"
+   ],
+   "title": "browser_downloadOutput",
+   "type": "object"
+  }
+ },
+ {
   "name": "browser_run_script",
   "description": "Run a multi-step scenario (YAML) in one call: variables, if/try/forEach/while, retries.\n\n        Pass exactly one of script or file. Runs on the current browser session: the\n        scenario `session` block is ignored. `include` paths are relative to the file's\n        directory, or to the working directory for inline script text.\n        Returns JSON {success, steps, vars}.\n        ",
   "inputSchema": {

@@ -93,7 +93,7 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 - Пароли прокси и чувствительные заголовки (`authorization`, `cookie`, `set-cookie`, `proxy-authorization`) скрываются в выводе и логах.
 
 ### YAML-сценарии
-- Шаги: `open`, `wait`, `click`, `fill`, `type`, `press`, `scroll`, `find`, `screenshot`, `get-content`, `get-cookies`, `get-headers`, `browse-tabs`, `solve-challenge`.
+- Шаги: `open`, `wait`, `click`, `fill`, `type`, `press`, `scroll`, `find`, `screenshot`, `download`, `get-content`, `get-cookies`, `get-headers`, `browse-tabs`, `solve-challenge`.
 - Короткая запись: `- open: https://example.com`, `- click: "text=Sign in"`; локаторы по CSS, XPath, тексту, id, name, class или атрибуту.
 - Другие действия: `hover`, `select`, `upload`, `evaluate`, `extract`, `wait-text`, `history`, `set`, `assert`, `fail` и др.
 - Переменные `${name}` / `${env.NAME}` (`vars:` в файле, `--var NAME=VALUE`), условия и блоки `if`, `try`/`catch`/`finally`, `forEach`, `repeat`, `while`, `include`; опции шага `retry`, `optional`; `--artifacts DIR` сохраняет скриншот и HTML упавших шагов.
@@ -101,11 +101,11 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 - `autobrowser validate-script` проверяет сценарий без браузера; результат в JSON со статусом каждого шага, при ошибке код выхода 1.
 
 ### HTTP API
-- `autobrowser serve`: сессии, вкладки, навигация, история, снапшоты, скриншоты, действия с элементами (find, read, click, hover, fill, select, check, upload, submit), мышь и клавиатура, выполнение JavaScript, логи консоли и сети, политика диалогов, профили.
+- `autobrowser serve`: сессии, вкладки, навигация, история, снапшоты, скриншоты, скачивание файлов, действия с элементами (find, read, click, hover, fill, select, check, upload, submit), мышь и клавиатура, выполнение JavaScript, логи консоли и сети, политика диалогов, профили.
 - Bearer-токен (`AUTOBROWSER_API_TOKEN`), лимит сессий, проверки health и ready.
 
 ### MCP-сервер для AI-агентов
-- `autobrowser mcp` (stdio) даёт агенту 21 инструмент: navigate, history, snapshot, screenshot, click, hover, type, press key, select, file upload, evaluate, wait for text, get text, scroll, cookies, tabs, logs, dialogs, solve challenge, run script, close.
+- `autobrowser mcp` (stdio) даёт агенту 22 инструмента: navigate, history, snapshot, screenshot, click, hover, type, press key, select, file upload, download, evaluate, wait for text, get text, scroll, cookies, tabs, logs, dialogs, solve challenge, run script, close.
 - Снапшот возвращает `ref` элементов, и агент кликает по ссылке, а не подбирает селекторы.
 - `autobrowser install-skill` ставит skill, который учит агента циклу snapshot/ref, ожиданиям, работе с Cloudflare и правилам безопасности.
 

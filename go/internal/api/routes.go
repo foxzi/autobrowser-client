@@ -71,6 +71,9 @@ var (
 	uploadModel = []field{locatorField, {name: "files", kind: kStrList, required: true}, timeout10s}
 	dialogModel = []field{{name: "accept", kind: kBool, required: true},
 		{name: "promptText", kind: kStr, nullable: true}}
+	downloadModel = []field{{name: "url", kind: kStr, nullable: true},
+		{name: "locator", kind: kModel, nullable: true, model: locatorModel},
+		{name: "dir", kind: kStr, def: "downloads"}, {name: "file", kind: kStr, nullable: true}, timeout30s}
 	newTabModel  = []field{{name: "url", kind: kStr, nullable: true}}
 	profileModel = []field{{name: "name", kind: kStr, required: true}}
 
@@ -131,6 +134,7 @@ func (s *Server) table() []route {
 		el("/evaluate", evaluateModel, s.evaluate),
 		el("/wait-text", waitTextModel, s.waitText),
 		el("/elements/upload", uploadModel, s.upload),
+		el("/download", downloadModel, s.stepRoute("download")),
 		s.add("GET", pagePath+"/logs/{kind}", nil, []field{{name: "clear", kind: kBool, def: false}}, s.logs),
 		s.add("POST", sessionPath+"/dialog-policy", dialogModel, nil, s.dialogPolicy),
 	}
@@ -353,6 +357,25 @@ func step(sess *browser.Session, pageID string, st *scenario.Step) (any, error) 
 		return nil, stepError(res.Error)
 	}
 	return res.Data, nil
+}
+
+// stepRoute runs the body (null fields left out) as one scenario step.
+func (s *Server) stepRoute(action string) handler {
+	return func(r *request) (any, error) {
+		raw := omap.New("action", action)
+		for _, k := range r.body.Keys() {
+			if v, _ := r.body.Get(k); v != nil {
+				raw.Set(k, v)
+			}
+		}
+		st, err := scenario.ParseStep(raw)
+		if err != nil {
+			return nil, apperr.Invalid(err.Error())
+		}
+		return s.pageOp(r, action, true, func(sess *browser.Session, pid string) (any, error) {
+			return step(sess, pid, st)
+		})
+	}
 }
 
 type stepError string

@@ -57,6 +57,7 @@ type Step struct {
 	Index       *int
 	FullPage    bool
 	File        string
+	Dir         string
 	StopOnError *bool
 	Options     []string
 	Files       []string

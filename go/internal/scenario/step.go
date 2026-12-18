@@ -11,13 +11,15 @@ var actionNames = []string{
 	"get-cookies", "get-headers", "save", "browse-tabs", "solve-challenge", "hover", "dblclick", "focus",
 	"clear", "check", "uncheck", "submit", "select", "upload", "evaluate", "history", "wait-text",
 	"extract", "find-all", "read", "mouse-move", "mouse-scroll-to", "mouse-random", "set", "assert", "fail",
+	"download",
 }
 
 var (
 	knownActions = setOf(actionNames...)
 	waitStates   = setOf("load", "domcontentloaded", "networkidle")
 	// value actions can store their result in a variable with "as"
-	valueActions = setOf("extract", "evaluate", "read", "find-all", "get-content", "get-cookies", "get-headers")
+	valueActions = setOf("extract", "evaluate", "read", "find-all", "get-content", "get-cookies", "get-headers",
+		"download")
 	// shorthand value must be null
 	shorthandNull = setOf("get-content", "get-cookies", "get-headers", "browse-tabs", "solve-challenge",
 		"mouse-move", "mouse-random")
@@ -81,7 +83,7 @@ func expandShorthand(d *omap.Map) (*omap.Map, error) {
 	}
 
 	switch {
-	case verb == "open":
+	case verb == "open" || verb == "download":
 		return result, set("url", value)
 	case verb == "wait":
 		if isInt(value) {
@@ -186,7 +188,7 @@ func parseStep(p *parser, loc []string, v any) *Step {
 		"deltaX", "deltaY", "delay", "index", "fullPage", "file", "stopOnError", "options", "files", "script", "args",
 		"direction", "text", "gone", "attribute", "all", "x", "y", "steps", "startX", "startY", "endX", "endY",
 		"durationMs", "jitter", "seed", "as", "vars", "condition", "any", "message", "name", "retry", "retryDelay",
-		"optional")
+		"optional", "dir")
 	zero := 0
 	s := &Step{}
 	o.required("action")
@@ -214,6 +216,7 @@ func parseStep(p *parser, loc []string, v any) *Step {
 	s.Index = o.integer("index", nil)
 	s.FullPage = o.boolOr("fullPage", false)
 	s.File = o.strOr("file")
+	s.Dir = o.strOr("dir")
 	s.StopOnError = o.optBool("stopOnError")
 	s.Options = o.strList("options")
 	s.Files = o.strList("files")
@@ -283,6 +286,8 @@ func (s *Step) validatePayload() string {
 		return "'select' step requires exactly one of 'value' or 'options'"
 	case a == "upload" && len(s.Files) == 0:
 		return "'upload' step requires 'files'"
+	case a == "download" && (s.URL == "") == (s.Locator == nil):
+		return "'download' step requires exactly one of 'url' or 'locator'"
 	case a == "evaluate" && s.Script == "":
 		return "'evaluate' step requires 'script'"
 	case a == "history" && s.Direction == "":

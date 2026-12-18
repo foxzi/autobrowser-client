@@ -316,6 +316,25 @@ func (s *Server) act(args *omap.Map, steps ...*scenario.Step) (result, error) {
 	})
 }
 
+// step runs one scenario step (timeout_ms becomes its timeout) on the tab
+// and returns the step data as JSON.
+func (s *Server) step(args *omap.Map, raw *omap.Map) (result, error) {
+	if ms := integer(args, "timeout_ms"); ms > 0 {
+		raw.Set("timeout", ms)
+	}
+	st, err := scenario.ParseStep(raw)
+	if err != nil {
+		return result{}, toolError(err.Error())
+	}
+	return s.run(func(sess *browser.Session) (string, error) {
+		data, err := sess.Do(st, pageIDOf(sess, str(args, "page_id")))
+		if err != nil {
+			return "", err
+		}
+		return dumpsASCII(data), nil
+	})
+}
+
 // first makes the engine act on the first match, as Python's .first does.
 var first = new(int)
 
@@ -508,6 +527,19 @@ func (s *Server) tools() map[string]toolFunc {
 				}
 				return dumpsASCII(m), nil
 			})
+		},
+		"browser_download": func(a *omap.Map) (result, error) {
+			step := omap.New("action", "download", "dir", str(a, "dir"))
+			if u := strPtr(a, "url"); u != nil {
+				step.Set("url", *u)
+			}
+			if str(a, "target") != "" {
+				step.Set("locator", target(a).Dump())
+			}
+			if f := strPtr(a, "file"); f != nil {
+				step.Set("file", *f)
+			}
+			return s.step(a, step)
 		},
 		"browser_run_script": s.runScript,
 		"browser_close": func(*omap.Map) (result, error) {

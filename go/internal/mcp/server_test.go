@@ -75,7 +75,7 @@ func TestListTools(t *testing.T) {
 	if err := json.Unmarshal(toolsJSON, &want); err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Tools) != len(want) || len(want) != 21 {
+	if len(res.Tools) != len(want) || len(want) != 22 {
 		t.Fatalf("%d tools, want %d", len(res.Tools), len(want))
 	}
 	byName := map[string]*sdk.Tool{}

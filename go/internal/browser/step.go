@@ -389,6 +389,20 @@ func (s *Session) run(step *scenario.Step, pageID string) (any, error) {
 		}
 		return omap.New("value", v), nil
 
+	case "download":
+		dir := step.Dir
+		if dir == "" {
+			dir = defaultDownloadDir
+		}
+		if step.URL != "" {
+			return t.downloadURL(step.URL, dir, step.File, 0, timeout)
+		}
+		l, err := t.firstLoc(step)
+		if err != nil {
+			return nil, err
+		}
+		return t.downloadClick(l, dir, step.File, timeout)
+
 	case "find-all":
 		l, err := locate()
 		if err != nil {

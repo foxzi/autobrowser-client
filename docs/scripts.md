@@ -265,6 +265,7 @@ Instead of the full `{action: …, field: value}` dict form you can write the ac
 | `- press: <key>` | `{action: press, key: <key>}` |
 | `- screenshot: <file>` | `{action: screenshot, file: <file>}` |
 | `- save: <file>` | `{action: save, file: <file>}` |
+| `- download: <url>` | `{action: download, url: <url>}` |
 | `- get-content: ~` | `{action: get-content}` |
 | `- get-cookies: ~` | `{action: get-cookies}` |
 | `- get-headers: ~` | `{action: get-headers}` |
@@ -324,6 +325,7 @@ The `<locator-str>` value uses the same string parsing rules described in "Short
 | `- press: <клавиша>` | `{action: press, key: <клавиша>}` |
 | `- screenshot: <файл>` | `{action: screenshot, file: <файл>}` |
 | `- save: <файл>` | `{action: save, file: <файл>}` |
+| `- download: <url>` | `{action: download, url: <url>}` |
 | `- get-content: ~` | `{action: get-content}` |
 | `- get-cookies: ~` | `{action: get-cookies}` |
 | `- get-headers: ~` | `{action: get-headers}` |
@@ -343,6 +345,7 @@ The `<locator-str>` value uses the same string parsing rules described in "Short
 | `history` | Navigate history | `direction`: `back`, `forward`, `reload` | `{url}` |
 | `wait-text` | Wait for text in the page | `text`, `gone` (wait until it disappears, default false) | - |
 | `extract` | Read text or an attribute | `locator`, `attribute` (default: inner text), `all` (list of all matches) | `{value}` |
+| `download` | Download a file by URL or by clicking an element | `url` or `locator` (exactly one); optional `dir` (default `downloads`), `file`, `timeout` | `{file, bytes, url, mimeType}` |
 | `find-all`, `read` | List matching elements / read an element | `locator` | as in the HTTP API |
 | `mouse-move` | Move the mouse | `x`, `y`, `steps` | as in the HTTP API |
 | `mouse-scroll-to` | Scroll an element into view | `locator` | as in the HTTP API |
@@ -353,7 +356,27 @@ The `<locator-str>` value uses the same string parsing rules described in "Short
 
 `press` takes an optional `locator`: then the key is pressed on that element. `type` waits a random delay in `[delay*0.5, delay*1.5]` between characters. `wait` with `waitUntil: visible|hidden` requires a `locator`.
 
-Shorthand forms: `hover`/`dblclick`/`focus`/`clear`/`check`/`uncheck`/`submit`/`extract`/`find-all`/`read`/`mouse-scroll-to: <locator>`; `mouse-move: ~` and `mouse-random: ~` with their fields next to the key; `select: [<locator>, <option or list>]`; `upload: [<locator>, <file or list>]`; `evaluate: <script>`; `history: <direction>`; `wait-text: <text>`; `set: {name: value}`; `assert: <condition>`; `fail: <message>`.
+Shorthand forms: `hover`/`dblclick`/`focus`/`clear`/`check`/`uncheck`/`submit`/`extract`/`find-all`/`read`/`mouse-scroll-to: <locator>`; `mouse-move: ~` and `mouse-random: ~` with their fields next to the key; `select: [<locator>, <option or list>]`; `upload: [<locator>, <file or list>]`; `evaluate: <script>`; `download: <url>`; `history: <direction>`; `wait-text: <text>`; `set: {name: value}`; `assert: <condition>`; `fail: <message>`.
+
+#### `download`
+
+Exactly one of `url` or `locator` is required:
+
+- `url` - Go-side HTTP GET with the session cookies for that URL, the browser user agent, the current page as `Referer`, through the session proxy relay when a proxy is configured; the body is streamed to disk. Only `http`/`https`; HTTP status >= 400 is a step error.
+- `locator` - clicks the first match and waits for the browser download it starts (CDP `Browser.setDownloadBehavior`); the file gets the browser's suggested name.
+
+`dir` is the output directory (default `downloads`), `file` an exact output file instead of a name in `dir` (overwritten if it exists), `timeout` in ms covers the whole download (default: the action timeout). Paths must be relative and inside the working directory, like `save`/`screenshot`. In `dir` mode the name comes from `Content-Disposition`, the last URL path segment or the suggested name; it is sanitized (letters, digits, `.`, `_`, `-`), the extension is added from the mime type when missing, and an existing file is not overwritten (`name-1.ext`, `name-2.ext`). The step stores `{file, bytes, url, mimeType}` (`url` is the final URL after redirects) and supports `as`.
+
+```yaml
+- open: https://example.com/login
+- download: https://example.com/reports/latest.csv
+  dir: out/reports
+  as: report
+- action: download
+  locator: "#export"
+  file: out/export.xlsx
+  timeout: 60000
+```
 
 #### `evaluate` with `args`
 
@@ -763,6 +786,7 @@ locator:
 | `history` | Навигация по истории | `direction`: `back`, `forward`, `reload` | `{url}` |
 | `wait-text` | Дождаться текста на странице | `text`, `gone` (ждать исчезновения, по умолчанию false) | - |
 | `extract` | Прочитать текст или атрибут | `locator`, `attribute` (по умолчанию: текст), `all` (список всех совпадений) | `{value}` |
+| `download` | Скачать файл по URL или кликом по элементу | `url` или `locator` (ровно одно); необязательно `dir` (по умолчанию `downloads`), `file`, `timeout` | `{file, bytes, url, mimeType}` |
 | `find-all`, `read` | Список подходящих элементов / чтение элемента | `locator` | как в HTTP API |
 | `mouse-move` | Переместить мышь | `x`, `y`, `steps` | как в HTTP API |
 | `mouse-scroll-to` | Прокрутить элемент в область видимости | `locator` | как в HTTP API |
@@ -773,7 +797,27 @@ locator:
 
 У `press` есть необязательный `locator`: тогда клавиша нажимается на этом элементе. `type` ждёт случайную паузу в диапазоне `[delay*0.5, delay*1.5]` между символами. `wait` с `waitUntil: visible|hidden` требует `locator`.
 
-Сокращённая запись: `hover`/`dblclick`/`focus`/`clear`/`check`/`uncheck`/`submit`/`extract`/`find-all`/`read`/`mouse-scroll-to: <локатор>`; `mouse-move: ~` и `mouse-random: ~` с полями рядом с ключом; `select: [<локатор>, <значение или список>]`; `upload: [<локатор>, <файл или список>]`; `evaluate: <скрипт>`; `history: <направление>`; `wait-text: <текст>`; `set: {имя: значение}`; `assert: <условие>`; `fail: <сообщение>`.
+Сокращённая запись: `hover`/`dblclick`/`focus`/`clear`/`check`/`uncheck`/`submit`/`extract`/`find-all`/`read`/`mouse-scroll-to: <локатор>`; `mouse-move: ~` и `mouse-random: ~` с полями рядом с ключом; `select: [<локатор>, <значение или список>]`; `upload: [<локатор>, <файл или список>]`; `evaluate: <скрипт>`; `download: <url>`; `history: <направление>`; `wait-text: <текст>`; `set: {имя: значение}`; `assert: <условие>`; `fail: <сообщение>`.
+
+#### `download`
+
+Нужно ровно одно из `url` или `locator`:
+
+- `url` - HTTP GET на стороне Go с cookies сессии для этого URL, user agent браузера и текущей страницей в `Referer`, через прокси-релей сессии, если прокси задан; тело пишется на диск потоком. Только `http`/`https`; HTTP-статус >= 400 - ошибка шага.
+- `locator` - кликает по первому совпадению и ждёт скачивание, которое запускает браузер (CDP `Browser.setDownloadBehavior`); файл получает имя, предложенное браузером.
+
+`dir` - каталог вывода (по умолчанию `downloads`), `file` - точный файл вывода вместо имени в `dir` (перезаписывается, если существует), `timeout` в мс покрывает всё скачивание (по умолчанию - таймаут действия). Пути должны быть относительными и внутри рабочего каталога, как у `save`/`screenshot`. В режиме `dir` имя берётся из `Content-Disposition`, последнего сегмента пути URL или предложенного имени; оно очищается (буквы, цифры, `.`, `_`, `-`), расширение добавляется по mime-типу, если его нет, существующий файл не перезаписывается (`name-1.ext`, `name-2.ext`). Шаг сохраняет `{file, bytes, url, mimeType}` (`url` - итоговый URL после редиректов) и поддерживает `as`.
+
+```yaml
+- open: https://example.com/login
+- download: https://example.com/reports/latest.csv
+  dir: out/reports
+  as: report
+- action: download
+  locator: "#export"
+  file: out/export.xlsx
+  timeout: 60000
+```
 
 #### `evaluate` с `args`
 

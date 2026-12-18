@@ -478,3 +478,18 @@ func TestWaitAnyValid(t *testing.T) {
 		t.Fatal("canonical form")
 	}
 }
+
+func TestDownloadStep(t *testing.T) {
+	s, err := ParseStep(omap.New("download", "https://example.com/a.pdf", "dir", "files"))
+	if err != nil || s.URL != "https://example.com/a.pdf" || s.Dir != "files" {
+		t.Fatalf("%+v %v", s, err)
+	}
+	for _, m := range []*omap.Map{
+		omap.New("action", "download"),
+		omap.New("action", "download", "url", "https://x", "locator", "#a"),
+	} {
+		if _, err := ParseStep(m); err == nil || !strings.Contains(err.Error(), "exactly one of 'url' or 'locator'") {
+			t.Errorf("%v: %v", omap.Repr(m), err)
+		}
+	}
+}

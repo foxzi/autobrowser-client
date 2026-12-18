@@ -399,6 +399,7 @@
             "get-cookies",
             "get-headers",
             "save",
+            "download",
             "browse-tabs",
             "solve-challenge",
             "hover",
@@ -478,7 +479,13 @@
           "default": false
         },
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "Output file (screenshot, save); with download the exact output file instead of a name in dir"
+        },
+        "dir": {
+          "type": "string",
+          "default": "downloads",
+          "description": "Output directory for download (default downloads)"
         },
         "stopOnError": {
           "type": "boolean"
@@ -563,7 +570,7 @@
         "as": {
           "type": "string",
           "pattern": "^[A-Za-z_]\\w*$",
-          "description": "Store the result in a variable (extract, evaluate, read, find-all, get-content, get-cookies, get-headers; wait with any stores the matched index)"
+          "description": "Store the result in a variable (extract, evaluate, read, find-all, get-content, get-cookies, get-headers, download; wait with any stores the matched index)"
         },
         "vars": {
           "type": "object",
@@ -749,6 +756,10 @@
           "description": "Shorthand: output file",
           "type": "string"
         },
+        "download": {
+          "description": "Shorthand: url",
+          "type": "string"
+        },
         "find": {
           "description": "Shorthand: locator",
           "$ref": "#/$defs/locator"
@@ -899,6 +910,11 @@
         {
           "required": [
             "save"
+          ]
+        },
+        {
+          "required": [
+            "download"
           ]
         },
         {
@@ -1308,6 +1324,34 @@
             "properties": {
               "action": {
                 "enum": [
+                  "download"
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "oneOf": [
+              {
+                "required": [
+                  "url"
+                ]
+              },
+              {
+                "required": [
+                  "locator"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "enum": [
                   "set"
                 ]
               }
@@ -1417,7 +1461,8 @@
                   "find-all",
                   "get-content",
                   "get-cookies",
-                  "get-headers"
+                  "get-headers",
+                  "download"
                 ]
               }
             }

@@ -2125,6 +2125,69 @@
         }
       }
     },
+    "/api/v1/session/{session_id}/pages/{page_id}/download": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "Api Download",
+        "operationId": "api_download_api_v1_session__session_id__pages__page_id__download_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Page Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DownloadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Api Download Api V1 Session  Session Id  Pages  Page Id  Download Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/session/{session_id}/pages/{page_id}/evaluate": {
       "post": {
         "tags": [
@@ -2545,6 +2608,54 @@
           "accept"
         ],
         "title": "DialogPolicyRequest"
+      },
+      "DownloadRequest": {
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "locator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocatorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dir": {
+            "type": "string",
+            "title": "Dir",
+            "default": "downloads"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "timeout": {
+            "type": "integer",
+            "title": "Timeout",
+            "default": 30000
+          }
+        },
+        "type": "object",
+        "title": "DownloadRequest"
       },
       "ElementRequest": {
         "properties": {
