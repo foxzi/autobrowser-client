@@ -254,7 +254,10 @@ or a `try` to continue. Details: [scripts.md](scripts.md).
 | `output.file` at the top level / `-o` | the whole JSON result |
 
 - Paths are **relative to the working directory** and must stay inside it: absolute paths and `..`
-  leading outside are rejected. Missing directories are created. Existing files are overwritten.
+  leading outside are rejected. Missing directories are created. Files written to an exact
+  `file` path (`screenshot`, `save`, `download` with `file`, `output.file`) are overwritten. Files written
+  into a `dir` (`download` without `file`, `save-media`, `capture-get` with `dir`) get a unique name:
+  an existing file is kept and the new one becomes `name-1.ext`, `name-2.ext`.
 - The file name can be a template: `file: "output/${query}.txt"` (keep the value file-name safe).
 - To save several lines, build the text in `evaluate`, e.g.
   `text: items.map((x, i) => (i + 1) + '. ' + x.title + '\n   ' + x.url).join('\n') + '\n'`.
@@ -574,7 +577,10 @@ steps:
 | `output.file` на верхнем уровне / `-o` | весь JSON-результат |
 
 - Пути **относительно рабочего каталога** и должны оставаться внутри него: абсолютные пути и `..`
-  за его пределы отклоняются. Недостающие каталоги создаются. Существующие файлы перезаписываются.
+  за его пределы отклоняются. Недостающие каталоги создаются. Файлы, записываемые по точному
+  пути `file` (`screenshot`, `save`, `download` с `file`, `output.file`), перезаписываются. Файлы, записываемые
+  в `dir` (`download` без `file`, `save-media`, `capture-get` с `dir`), получают уникальное имя:
+  существующий файл сохраняется, новый становится `name-1.ext`, `name-2.ext`.
 - Имя файла может быть шаблоном: `file: "output/${query}.txt"` (значение должно быть допустимым в имени файла).
 - Для нескольких строк соберите текст в `evaluate`, например
   `text: items.map((x, i) => (i + 1) + '. ' + x.title + '\n   ' + x.url).join('\n') + '\n'`.
