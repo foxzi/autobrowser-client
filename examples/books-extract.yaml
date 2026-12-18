@@ -1,0 +1,22 @@
+# extract with fields + save-media: book cards and covers (books.toscrape.com).
+# Run: autobrowser run-script --file examples/books-extract.yaml
+# Covers go to ./covers (relative to the working directory).
+
+session:
+  headless: true
+
+steps:
+  - open: https://books.toscrape.com/
+  - action: extract
+    locator: "article.product_pod"
+    all: true
+    fields:
+      title: {selector: "h3 a", attr: title}
+      price: .price_color
+      link: {selector: "h3 a", prop: href}
+    as: books
+  - assert: {var: books}
+  - action: save-media
+    locator: "article.product_pod img"
+    dir: covers
+    limit: 20
