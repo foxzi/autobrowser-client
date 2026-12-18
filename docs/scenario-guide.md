@@ -56,6 +56,8 @@ What `as:` stores:
 | `extract` | `data.value` (string, or list with `all: true`; objects with `fields`) |
 | `evaluate` | `data.result` (what the JS returned) |
 | `read`, `find-all`, `get-content`, `get-cookies`, `get-headers` | the whole `data` |
+| `download`, `save-media` | the whole `data` (`{file, bytes, url, mimeType}` / `{saved, skipped}`) |
+| `capture-get` | the list of responses (`data`) |
 
 If an `optional: true` step fails, its `as:` variable is **not** set. A later `${name}` then fails
 with `undefined variable: name`; guard with `if: {var: name}` (an undefined variable is false there).
@@ -260,9 +262,9 @@ or a `try` to continue. Details: [scripts.md](scripts.md).
 - Put screenshots into `finally`: they are taken even when a step failed.
 - `download` takes a `url` (plain HTTP GET with the session cookies) or a `locator` (clicks it and waits for the browser download). In `dir` mode an existing file is not overwritten (`name-1.ext`); with `file` it is. `as: r` stores `{file, bytes, url, mimeType}`:
   `- download: https://example.com/report.csv` with `dir: out`. Details: [scripts.md](scripts.md).
-- `save-media` (only the `action:` form) saves images, video and audio: `locator` (default `img, video, audio`) and/or network log `types`, filtered by a regex `pattern`; `as: r` stores `{saved, skipped}`:
+- `save-media` (or `save-media: ~` with keys) saves images, video and audio: `locator` (default `img, video, audio`) and/or network log `types`, filtered by a regex `pattern`; `as: r` stores `{saved, skipped}`:
   `- {action: save-media, locator: "article img", dir: out/covers}`. Details: [scripts.md](scripts.md).
-- `capture-start` / `capture-get` / `capture-stop` record response bodies of the tab (XHR, fetch, ...): start before the action that triggers the requests, `capture-get` with `as: r` stores a list `{url, method, status, resourceType, mimeType, body, base64, truncated}`; shorthand with null value (`- capture-start: ~`) works. Details: [scripts.md](scripts.md).
+- `capture-start` / `capture-get` / `capture-stop` record response bodies of the tab (XHR, fetch, ...): start before the action that triggers the requests, `capture-get` with `as: r` stores a list `{url, method, status, resourceType, mimeType, body, base64, truncated, file}`; shorthand with null value (`- capture-start: ~`) works. Details: [scripts.md](scripts.md).
 
 ### 6. YAML details
 
@@ -373,6 +375,8 @@ AUTOBROWSER_BROWSER_ENGINE=clearcote autobrowser run-script -f s.yaml   # выб
 | `extract` | `data.value` (строка, или список при `all: true`; объекты с `fields`) |
 | `evaluate` | `data.result` (то, что вернул JS) |
 | `read`, `find-all`, `get-content`, `get-cookies`, `get-headers` | весь `data` |
+| `download`, `save-media` | весь `data` (`{file, bytes, url, mimeType}` / `{saved, skipped}`) |
+| `capture-get` | список ответов (`data`) |
 
 Если шаг с `optional: true` упал, его переменная `as:` **не** задаётся. Тогда последующий `${name}`
 падает с `undefined variable: name`; проверяйте через `if: {var: name}` (там неопределённая переменная = false).
@@ -577,9 +581,9 @@ steps:
 - Для JSON верните из `evaluate` `JSON.stringify(data, null, 2)` и сохраните эту строку.
 - `download` принимает `url` (обычный HTTP GET с cookies сессии) или `locator` (клик и ожидание скачивания браузером). В режиме `dir` существующий файл не перезаписывается (`name-1.ext`), с `file` - перезаписывается. `as: r` сохраняет `{file, bytes, url, mimeType}`:
   `- download: https://example.com/report.csv` с `dir: out`. Подробнее: [scripts.md](scripts.md).
-- `save-media` (только форма `action:`) сохраняет изображения, видео и аудио: `locator` (по умолчанию `img, video, audio`) и/или `types` сетевого лога, с фильтром regex `pattern`; `as: r` сохраняет `{saved, skipped}`:
+- `save-media` (или `save-media: ~` с ключами) сохраняет изображения, видео и аудио: `locator` (по умолчанию `img, video, audio`) и/или `types` сетевого лога, с фильтром regex `pattern`; `as: r` сохраняет `{saved, skipped}`:
   `- {action: save-media, locator: "article img", dir: out/covers}`. Подробнее: [scripts.md](scripts.md).
-- `capture-start` / `capture-get` / `capture-stop` записывают тела ответов вкладки (XHR, fetch, ...): запускайте до действия, которое вызывает запросы, `capture-get` с `as: r` сохраняет список `{url, method, status, resourceType, mimeType, body, base64, truncated}`; работает краткая запись с null (`- capture-start: ~`). Подробнее: [scripts.md](scripts.md).
+- `capture-start` / `capture-get` / `capture-stop` записывают тела ответов вкладки (XHR, fetch, ...): запускайте до действия, которое вызывает запросы, `capture-get` с `as: r` сохраняет список `{url, method, status, resourceType, mimeType, body, base64, truncated, file}`; работает краткая запись с null (`- capture-start: ~`). Подробнее: [scripts.md](scripts.md).
 - Скриншоты кладите в `finally`: они снимутся даже при упавшем шаге.
 
 ### 6. Тонкости YAML
