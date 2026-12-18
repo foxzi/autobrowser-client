@@ -539,6 +539,9 @@ func (s *Server) tools() map[string]toolFunc {
 			if f := strPtr(a, "file"); f != nil {
 				step.Set("file", *f)
 			}
+			if n, _ := a.Get("max_bytes"); n != nil {
+				step.Set("maxBytes", n)
+			}
 			return s.step(a, step)
 		},
 		"browser_capture_start": func(a *omap.Map) (result, error) {

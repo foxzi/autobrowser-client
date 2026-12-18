@@ -2893,6 +2893,17 @@
             ],
             "title": "File"
           },
+          "maxBytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxbytes"
+          },
           "timeout": {
             "type": "integer",
             "title": "Timeout",

@@ -1234,6 +1234,19 @@
      "description": "Timeout; the action timeout by default",
      "title": "Timeout Ms"
     },
+    "max_bytes": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Fail and remove the file when it is larger than this",
+     "title": "Max Bytes"
+    },
     "page_id": {
      "anyOf": [
       {

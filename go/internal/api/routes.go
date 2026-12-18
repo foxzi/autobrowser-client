@@ -73,7 +73,8 @@ var (
 		{name: "promptText", kind: kStr, nullable: true}}
 	downloadModel = []field{{name: "url", kind: kStr, nullable: true},
 		{name: "locator", kind: kModel, nullable: true, model: locatorModel},
-		{name: "dir", kind: kStr, def: "downloads"}, {name: "file", kind: kStr, nullable: true}, timeout30s}
+		{name: "dir", kind: kStr, def: "downloads"}, {name: "file", kind: kStr, nullable: true},
+		{name: "maxBytes", kind: kInt, nullable: true}, timeout30s}
 	saveMediaModel = []field{{name: "locator", kind: kModel, nullable: true, model: locatorModel},
 		{name: "types", kind: kStrList, nullable: true}, {name: "pattern", kind: kStr, nullable: true},
 		{name: "dir", kind: kStr, def: "media"}, {name: "limit", kind: kInt, def: 100},

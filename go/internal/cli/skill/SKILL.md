@@ -26,7 +26,7 @@ Action tools return `{"pageId", "url", "title"}` - check them to see whether the
 - `browser_get_text` - to read article or result text; cheaper than a snapshot for pure reading. With `target` it returns the text of one element.
 - `browser_evaluate` - to extract structured data in one call, e.g. `() => [...document.querySelectorAll('a')].map(a => a.href)`. Return JSON-serializable values.
 - `browser_screenshot` - only when layout or visuals matter (captchas, charts, "what does it look like"). Pass `target` for one element, `full_page=true` for the whole page.
-- `browser_download` - save a file: pass `url` (GET with the session cookies) or `target` (click an element that starts a download). Optional `dir` (default `downloads`), `file`, `timeout_ms`; paths are relative to the server working directory. Returns `{file, bytes, url, mimeType}`.
+- `browser_download` - save a file: pass `url` (GET with the session cookies) or `target` (click an element that starts a download). Optional `dir` (default `downloads`), `file`, `max_bytes` (a larger file is removed and the call fails), `timeout_ms`; paths are relative to the server working directory. Returns `{file, bytes, url, mimeType}`.
 - `browser_save_media` - save page images, video and audio: `selector` (CSS) and/or `types` (network log types, e.g. `image`, `media`), `pattern` (regex for URLs), `dir` (default `media`), `limit`, `max_bytes`. Returns `{saved, skipped}`.
 - `browser_capture_start` / `browser_capture_get` / `browser_capture_stop` - record response bodies (XHR, fetch, ...) of the tab: start (`pattern` regex, `types`, `limit`, `max_bytes`) before the action that triggers the requests, then get (`dir`, `clear`) returns `[{url, method, status, resourceType, mimeType, body, base64, truncated, file}]`, then stop.
 
@@ -107,7 +107,7 @@ JavaScript in `evaluate`:
 
 Files and results:
 
-- `download` takes `url` or `locator`, plus `dir` (default `downloads`) and `file`; `as` stores `{file, bytes, url, mimeType}`.
+- `download` takes `url` or `locator`, plus `dir` (default `downloads`), `file` and `maxBytes` (a larger file is removed and the step fails); `as` stores `{file, bytes, url, mimeType}`.
 - `save-media` (`action:` form or `save-media: ~`) takes `locator` and/or `types`, `pattern`, `dir` (default `media`), `limit`, `maxBytes`; `as` stores `{saved: [{url, file, bytes, mimeType}], skipped: [{url, reason}]}`.
 - `capture-start` (`pattern`, `types`, `limit`, `maxBytes`; before the action that triggers requests), `capture-get` (`dir`, `clear`; `as` stores the list of responses with parsed JSON `body`), `capture-stop`; shorthand `- capture-start: ~` works.
 - `screenshot`, `save`, `get-content` take a `file` path relative to the server working directory; absolute paths and `..` are rejected.

@@ -399,14 +399,18 @@ func (s *Session) run(step *scenario.Step, pageID string) (any, error) {
 		if dir == "" {
 			dir = defaultDownloadDir
 		}
+		var maxBytes int64
+		if step.MaxBytes != nil {
+			maxBytes = int64(*step.MaxBytes)
+		}
 		if step.URL != "" {
-			return t.downloadURL(step.URL, dir, step.File, 0, timeout)
+			return t.downloadURL(step.URL, dir, step.File, maxBytes, timeout)
 		}
 		l, err := t.firstLoc(step)
 		if err != nil {
 			return nil, err
 		}
-		return t.downloadClick(l, dir, step.File, timeout)
+		return t.downloadClick(l, dir, step.File, maxBytes, timeout)
 
 	case "save-media":
 		return t.saveMedia(step, timeout)

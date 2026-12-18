@@ -345,7 +345,7 @@ The `<locator-str>` value uses the same string parsing rules described in "Short
 | `history` | Navigate history | `direction`: `back`, `forward`, `reload` | `{url}` |
 | `wait-text` | Wait for text in the page | `text`, `gone` (wait until it disappears, default false) | - |
 | `extract` | Read text or an attribute | `locator`, `attribute` (default: inner text), `all` (list of all matches), `fields` (objects, see below) | `{value}` |
-| `download` | Download a file by URL or by clicking an element | `url` or `locator` (exactly one); optional `dir` (default `downloads`), `file`, `timeout` | `{file, bytes, url, mimeType}` |
+| `download` | Download a file by URL or by clicking an element | `url` or `locator` (exactly one); optional `dir` (default `downloads`), `file`, `maxBytes`, `timeout` | `{file, bytes, url, mimeType}` |
 | `save-media` | Save page images, video and audio | `locator` and/or `types`; optional `pattern`, `dir` (default `media`), `limit` (default 100), `maxBytes`, `timeout` | `{saved, skipped}` |
 | `capture-start` | Start recording response bodies of the tab | optional `pattern`, `types`, `limit` (default 100), `maxBytes` (default 1048576) | - |
 | `capture-get` | Return recorded responses | optional `dir`, `clear`, `timeout` | list of `{url, method, status, resourceType, mimeType, body, base64, truncated, file}` |
@@ -398,7 +398,7 @@ Exactly one of `url` or `locator` is required:
 - `url` - Go-side HTTP GET with the session cookies for that URL, the browser user agent, the current page as `Referer`, through the session proxy relay when a proxy is configured; the body is streamed to disk. Only `http`/`https`; HTTP status >= 400 is a step error.
 - `locator` - clicks the first match and waits for the browser download it starts (CDP `Browser.setDownloadBehavior`); the file gets the browser's suggested name.
 
-`dir` is the output directory (default `downloads`), `file` an exact output file instead of a name in `dir` (overwritten if it exists), `timeout` in ms covers the whole download (default: the action timeout). Paths must be relative and inside the working directory, like `save`/`screenshot`. In `dir` mode the name comes from `Content-Disposition`, the last URL path segment or the suggested name; it is sanitized (letters, digits, `.`, `_`, `-`), the extension is added from the mime type when missing, and an existing file is not overwritten (`name-1.ext`, `name-2.ext`). The step stores `{file, bytes, url, mimeType}` (`url` is the final URL after redirects) and supports `as`.
+`dir` is the output directory (default `downloads`), `file` an exact output file instead of a name in `dir` (overwritten if it exists), `maxBytes` limits the file size (default unlimited): in `url` mode streaming stops when the limit is exceeded, in `locator` mode the finished file is checked; in both cases the file is removed and the step fails with `larger than maxBytes N`. `timeout` in ms covers the whole download (default: the action timeout). Paths must be relative and inside the working directory, like `save`/`screenshot`. In `dir` mode the name comes from `Content-Disposition`, the last URL path segment or the suggested name; it is sanitized (letters, digits, `.`, `_`, `-`), the extension is added from the mime type when missing, and an existing file is not overwritten (`name-1.ext`, `name-2.ext`). The step stores `{file, bytes, url, mimeType}` (`url` is the final URL after redirects) and supports `as`.
 
 ```yaml
 - open: https://example.com/login
@@ -861,7 +861,7 @@ locator:
 | `history` | Навигация по истории | `direction`: `back`, `forward`, `reload` | `{url}` |
 | `wait-text` | Дождаться текста на странице | `text`, `gone` (ждать исчезновения, по умолчанию false) | - |
 | `extract` | Прочитать текст или атрибут | `locator`, `attribute` (по умолчанию: текст), `all` (список всех совпадений), `fields` (объекты, см. ниже) | `{value}` |
-| `download` | Скачать файл по URL или кликом по элементу | `url` или `locator` (ровно одно); необязательно `dir` (по умолчанию `downloads`), `file`, `timeout` | `{file, bytes, url, mimeType}` |
+| `download` | Скачать файл по URL или кликом по элементу | `url` или `locator` (ровно одно); необязательно `dir` (по умолчанию `downloads`), `file`, `maxBytes`, `timeout` | `{file, bytes, url, mimeType}` |
 | `save-media` | Сохранить изображения, видео и аудио страницы | `locator` и/или `types`; необязательно `pattern`, `dir` (по умолчанию `media`), `limit` (по умолчанию 100), `maxBytes`, `timeout` | `{saved, skipped}` |
 | `capture-start` | Начать запись тел ответов вкладки | необязательно `pattern`, `types`, `limit` (по умолчанию 100), `maxBytes` (по умолчанию 1048576) | - |
 | `capture-get` | Вернуть записанные ответы | необязательно `dir`, `clear`, `timeout` | список `{url, method, status, resourceType, mimeType, body, base64, truncated, file}` |
@@ -914,7 +914,7 @@ locator:
 - `url` - HTTP GET на стороне Go с cookies сессии для этого URL, user agent браузера и текущей страницей в `Referer`, через прокси-релей сессии, если прокси задан; тело пишется на диск потоком. Только `http`/`https`; HTTP-статус >= 400 - ошибка шага.
 - `locator` - кликает по первому совпадению и ждёт скачивание, которое запускает браузер (CDP `Browser.setDownloadBehavior`); файл получает имя, предложенное браузером.
 
-`dir` - каталог вывода (по умолчанию `downloads`), `file` - точный файл вывода вместо имени в `dir` (перезаписывается, если существует), `timeout` в мс покрывает всё скачивание (по умолчанию - таймаут действия). Пути должны быть относительными и внутри рабочего каталога, как у `save`/`screenshot`. В режиме `dir` имя берётся из `Content-Disposition`, последнего сегмента пути URL или предложенного имени; оно очищается (буквы, цифры, `.`, `_`, `-`), расширение добавляется по mime-типу, если его нет, существующий файл не перезаписывается (`name-1.ext`, `name-2.ext`). Шаг сохраняет `{file, bytes, url, mimeType}` (`url` - итоговый URL после редиректов) и поддерживает `as`.
+`dir` - каталог вывода (по умолчанию `downloads`), `file` - точный файл вывода вместо имени в `dir` (перезаписывается, если существует), `maxBytes` ограничивает размер файла (по умолчанию без ограничения): в режиме `url` скачивание прерывается при превышении, в режиме `locator` проверяется готовый файл; в обоих случаях файл удаляется, а шаг падает с `larger than maxBytes N`. `timeout` в мс покрывает всё скачивание (по умолчанию - таймаут действия). Пути должны быть относительными и внутри рабочего каталога, как у `save`/`screenshot`. В режиме `dir` имя берётся из `Content-Disposition`, последнего сегмента пути URL или предложенного имени; оно очищается (буквы, цифры, `.`, `_`, `-`), расширение добавляется по mime-типу, если его нет, существующий файл не перезаписывается (`name-1.ext`, `name-2.ext`). Шаг сохраняет `{file, bytes, url, mimeType}` (`url` - итоговый URL после редиректов) и поддерживает `as`.
 
 ```yaml
 - open: https://example.com/login

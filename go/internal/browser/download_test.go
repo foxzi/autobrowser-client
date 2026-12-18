@@ -134,3 +134,17 @@ func TestOutputTarget(t *testing.T) {
 		t.Errorf("unique: %q", p)
 	}
 }
+
+func TestCheckMaxBytes(t *testing.T) {
+	chdirTemp(t)
+	os.WriteFile("f", []byte("12345"), 0o644)
+	if err := checkMaxBytes("f", 5); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkMaxBytes("f", 4); err == nil || err.Error() != "larger than maxBytes 4" {
+		t.Fatalf("got %v", err)
+	}
+	if _, err := os.Stat("f"); !os.IsNotExist(err) {
+		t.Error("file kept")
+	}
+}

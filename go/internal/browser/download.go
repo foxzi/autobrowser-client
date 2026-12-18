@@ -230,7 +230,7 @@ func saveResponse(resp *http.Response, rawURL, dir, file string, maxBytes int64)
 
 // downloadClick clicks the element and waits until the browser has saved
 // the download it starts; the file gets the suggested name.
-func (t *tab) downloadClick(l *loc, dir, file string, ms int) (*omap.Map, error) {
+func (t *tab) downloadClick(l *loc, dir, file string, maxBytes int64, ms int) (*omap.Map, error) {
 	tmp, err := outputDir(dir)
 	if err != nil {
 		return nil, err
@@ -275,6 +275,9 @@ func (t *tab) downloadClick(l *loc, dir, file string, ms int) (*omap.Map, error)
 		return nil, fmt.Errorf("Download %s: %s", begin.URL, state)
 	}
 	saved := filepath.Join(tmp, begin.GUID)
+	if err := checkMaxBytes(saved, maxBytes); err != nil {
+		return nil, err
+	}
 	mt := mime.TypeByExtension(filepath.Ext(begin.SuggestedFilename))
 	out, err := target(dir, file, safeName(begin.SuggestedFilename, mediaType(mt)))
 	if err != nil {
@@ -289,4 +292,15 @@ func (t *tab) downloadClick(l *loc, dir, file string, ms int) (*omap.Map, error)
 		return nil, err
 	}
 	return omap.New("file", out, "bytes", int(st.Size()), "url", begin.URL, "mimeType", mediaType(mt)), nil
+}
+
+// checkMaxBytes removes a file larger than maxBytes (when positive) and
+// reports it.
+func checkMaxBytes(file string, maxBytes int64) error {
+	st, err := os.Stat(file)
+	if err != nil || maxBytes <= 0 || st.Size() <= maxBytes {
+		return err
+	}
+	os.Remove(file)
+	return fmt.Errorf("larger than maxBytes %d", maxBytes)
 }

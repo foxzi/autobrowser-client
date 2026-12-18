@@ -548,7 +548,7 @@
         "maxBytes": {
           "type": "integer",
           "minimum": 0,
-          "description": "save-media: skip files larger than this many bytes (default unlimited); capture-start: cut each body at this size and mark it truncated (default 1048576)"
+          "description": "download: fail and remove the file when it is larger than this (default unlimited); save-media: skip files larger than this many bytes (default unlimited); capture-start: cut each body at this size and mark it truncated (default 1048576)"
         },
         "stopOnError": {
           "type": "boolean"
