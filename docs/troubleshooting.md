@@ -211,6 +211,23 @@ Symptom: the log says `Google Chrome ignores --load-extension: the profile exten
 
 Google Chrome 137+ ignores `--load-extension` (checked on 159; `--disable-features=DisableLoadExtensionCommandLineSwitch` no longer helps), so autobrowser does not pass the extensions to it. Use `clearcote`, `fingerprint-chromium` or `cloakbrowser`. Details: [docs/extensions.md](extensions.md).
 
+### 17. Linux without Docker: error while loading shared libraries
+
+Symptom: the browser exits at start with `error while loading shared libraries: libXXX.so: cannot open shared object file`.
+
+The downloaded clearcote needs system libraries that a minimal Linux install does not have. On Ubuntu 24.04 (amd64 and arm64):
+
+```bash
+sudo apt-get install -y libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libasound2t64 libgbm1 libcairo2 libpango-1.0-0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libatspi2.0-0t64 libnss3 libnspr4 libxkbcommon0
+```
+
+Checked live on Ubuntu 24.04 arm64 in a clean `ubuntu:24.04` container as a non-root user with clearcote 151.0.7922.108. On Debian 12 and Ubuntu 22.04 the same packages have no `t64` suffix. To find any other missing libraries, run:
+
+```bash
+ls ~/.autobrowser/browsers/clearcote-*/
+ldd ~/.autobrowser/browsers/clearcote-*/chrome | grep "not found"
+```
+
 ## Русский
 
 Здесь собраны сложные случаи, которые встречались на практике (Cloudflare, прокси, движки), и способы с ними справиться. Все рекомендации проверены на реальных сайтах, но в другой день и в другой сети результат может отличаться.
@@ -421,3 +438,20 @@ AppArmor в Ubuntu 23.10+ ограничивает непривилегиров�
 Симптом: в логе `Google Chrome ignores --load-extension: the profile extensions are not loaded`, content scripts расширений профиля не работают.
 
 Google Chrome 137+ игнорирует `--load-extension` (проверено на 159; `--disable-features=DisableLoadExtensionCommandLineSwitch` уже не помогает), поэтому autobrowser не передаёт ему расширения. Используйте `clearcote`, `fingerprint-chromium` или `cloakbrowser`. Подробнее: [docs/extensions.md](extensions.md).
+
+### 17. Linux без Docker: error while loading shared libraries
+
+Симптом: браузер завершается при запуске с `error while loading shared libraries: libXXX.so: cannot open shared object file`.
+
+Скачанному clearcote нужны системные библиотеки, которых нет в минимальной установке Linux. На Ubuntu 24.04 (amd64 и arm64):
+
+```bash
+sudo apt-get install -y libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libasound2t64 libgbm1 libcairo2 libpango-1.0-0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libatspi2.0-0t64 libnss3 libnspr4 libxkbcommon0
+```
+
+Проверено вживую на Ubuntu 24.04 arm64 в чистом контейнере `ubuntu:24.04` от обычного пользователя с clearcote 151.0.7922.108. На Debian 12 и Ubuntu 22.04 те же пакеты называются без суффикса `t64`. Чтобы найти другие недостающие библиотеки, выполните:
+
+```bash
+ls ~/.autobrowser/browsers/clearcote-*/
+ldd ~/.autobrowser/browsers/clearcote-*/chrome | grep "not found"
+```

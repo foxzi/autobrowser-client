@@ -35,6 +35,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 ### Install and run
 
 - Binary: download `autobrowser-<os>-<arch>[.exe]` (linux-amd64, linux-arm64, darwin-arm64, windows-amd64, each with `.sha256`) from [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), then `autobrowser install`.
+- On Ubuntu 24.04 the binary needs system libraries: `sudo apt-get install -y libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libasound2t64 libgbm1 libcairo2 libpango-1.0-0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libatspi2.0-0t64 libnss3 libnspr4 libxkbcommon0`; see [docs/troubleshooting.md](docs/troubleshooting.md#17-linux-without-docker-error-while-loading-shared-libraries).
 - Docker: `docker compose -f go/compose.yaml ...`, see [Quick start](#quick-start) below.
 - MCP: `autobrowser mcp`, see [docs/mcp.md](docs/mcp.md); agents install it by [docs/install-agent.md](docs/install-agent.md).
 

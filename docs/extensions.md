@@ -45,7 +45,7 @@ Checked live on 2026-12-17 in Docker (Linux amd64): a local manifest v3 extensio
 | `cloakbrowser` | 146.0.7680.177.5 | yes | yes | yes |
 | `chrome` | Google Chrome 159.0.8154.112 | no | no | no |
 
-Google Chrome 137+ ignores `--load-extension`, and `--disable-features=DisableLoadExtensionCommandLineSwitch` no longer helps on 159. With engine `chrome` the session therefore does not pass the extensions and logs a warning once; use `clearcote`, `fingerprint-chromium` or `cloakbrowser`. Not checked: Windows and macOS builds.
+Google Chrome 137+ ignores `--load-extension`, and `--disable-features=DisableLoadExtensionCommandLineSwitch` no longer helps on 159. With engine `chrome` the session therefore does not pass the extensions and logs a warning once; use `clearcote`, `fingerprint-chromium` or `cloakbrowser`. Linux arm64 clearcote 151.0.7922.108 was live-tested to start and load pages (the extensions themselves were tested only on Linux amd64). Not checked: Windows and macOS builds.
 
 ## Русский
 
@@ -92,4 +92,4 @@ docker compose -f go/compose.yaml run --rm cli extension add work ddkjiahejlhfca
 | `cloakbrowser` | 146.0.7680.177.5 | да | да | да |
 | `chrome` | Google Chrome 159.0.8154.112 | нет | нет | нет |
 
-Google Chrome 137+ игнорирует `--load-extension`, а `--disable-features=DisableLoadExtensionCommandLineSwitch` на версии 159 уже не помогает. Поэтому с движком `chrome` сессия не передаёт расширения и один раз пишет предупреждение в лог; используйте `clearcote`, `fingerprint-chromium` или `cloakbrowser`. Не проверено: сборки для Windows и macOS.
+Google Chrome 137+ игнорирует `--load-extension`, а `--disable-features=DisableLoadExtensionCommandLineSwitch` на версии 159 уже не помогает. Поэтому с движком `chrome` сессия не передаёт расширения и один раз пишет предупреждение в лог; используйте `clearcote`, `fingerprint-chromium` или `cloakbrowser`. Linux arm64 clearcote 151.0.7922.108 проверен вживую: запускается и загружает страницы (сами расширения проверялись только на Linux amd64). Не проверено: сборки для Windows и macOS.

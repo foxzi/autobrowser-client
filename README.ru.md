@@ -35,6 +35,7 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 ### Установка и запуск
 
 - Бинарь: скачайте `autobrowser-<os>-<arch>[.exe]` (linux-amd64, linux-arm64, darwin-arm64, windows-amd64, у каждого есть `.sha256`) из [Releases](https://github.com/foxzi/autobrowser-client/releases/latest), затем `autobrowser install`.
+- На Ubuntu 24.04 бинарю нужны системные библиотеки: `sudo apt-get install -y libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libasound2t64 libgbm1 libcairo2 libpango-1.0-0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libatspi2.0-0t64 libnss3 libnspr4 libxkbcommon0`; см. [docs/troubleshooting.md](docs/troubleshooting.md#17-linux-без-docker-error-while-loading-shared-libraries).
 - Docker: `docker compose -f go/compose.yaml ...`, см. [Быстрый старт](#быстрый-старт) ниже.
 - MCP: `autobrowser mcp`, см. [docs/mcp.md](docs/mcp.md); агенты ставят его по [docs/install-agent.md](docs/install-agent.md).
 
