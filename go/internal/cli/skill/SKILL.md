@@ -108,7 +108,7 @@ JavaScript in `evaluate`:
 Files and results:
 
 - `download` takes `url` or `locator`, plus `dir` (default `downloads`) and `file`; `as` stores `{file, bytes, url, mimeType}`.
-- `save-media` (`action:` form) takes `locator` and/or `types`, `pattern`, `dir` (default `media`), `limit`, `maxBytes`; `as` stores `{saved: [{url, file, bytes, mimeType}], skipped: [{url, reason}]}`.
+- `save-media` (`action:` form or `save-media: ~`) takes `locator` and/or `types`, `pattern`, `dir` (default `media`), `limit`, `maxBytes`; `as` stores `{saved: [{url, file, bytes, mimeType}], skipped: [{url, reason}]}`.
 - `capture-start` (`pattern`, `types`, `limit`, `maxBytes`; before the action that triggers requests), `capture-get` (`dir`, `clear`; `as` stores the list of responses with parsed JSON `body`), `capture-stop`; shorthand `- capture-start: ~` works.
 - `screenshot`, `save`, `get-content` take a `file` path relative to the server working directory; absolute paths and `..` are rejected.
 - `save` with `value` writes that text (`value: "${results.text}"`, autobrowser 0.5.3+; older versions ignore `value` and save the page); without `value` it saves the page.

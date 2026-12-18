@@ -529,3 +529,12 @@ func TestExtractFieldsStep(t *testing.T) {
 		t.Error("fields in click accepted")
 	}
 }
+
+func TestSaveMediaShorthand(t *testing.T) {
+	if s, err := ParseStep(omap.New("save-media", nil, "dir", "m")); err != nil || s.Action != "save-media" || s.Dir != "m" {
+		t.Fatalf("%+v %v", s, err)
+	}
+	if _, err := ParseStep(omap.New("save-media", "img")); err == nil {
+		t.Error("shorthand value accepted")
+	}
+}

@@ -925,6 +925,10 @@
           "description": "Shorthand: use null (or empty value)",
           "type": "null"
         },
+        "save-media": {
+          "description": "Shorthand: use null (or empty value)",
+          "type": "null"
+        },
         "capture-stop": {
           "description": "Shorthand: use null (or empty value)",
           "type": "null"
@@ -1009,6 +1013,11 @@
         {
           "required": [
             "capture-start"
+          ]
+        },
+        {
+          "required": [
+            "save-media"
           ]
         },
         {

@@ -22,7 +22,7 @@ var (
 		"download", "save-media", "capture-get")
 	// shorthand value must be null
 	shorthandNull = setOf("get-content", "get-cookies", "get-headers", "browse-tabs", "solve-challenge",
-		"mouse-move", "mouse-random", "capture-start", "capture-get", "capture-stop")
+		"mouse-move", "mouse-random", "save-media", "capture-start", "capture-get", "capture-stop")
 	// shorthand value is the locator
 	locatorActions = setOf("find", "click", "hover", "dblclick", "focus", "clear", "check", "uncheck",
 		"submit", "extract", "find-all", "read", "mouse-scroll-to")

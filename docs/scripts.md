@@ -413,7 +413,7 @@ Exactly one of `url` or `locator` is required:
 
 #### `save-media`
 
-Saves media resources of the page into `dir` (default `media`). Only the `action: save-media` form exists, there is no shorthand. Sources:
+Saves media resources of the page into `dir` (default `media`). Shorthand: `save-media: ~` (null value) with the other keys after it. Sources:
 
 - `locator` (any locator type; default CSS `img, video, audio` when `types` is not set): `img`/`source` give the largest `srcset` candidate (by `w`/`x` descriptor), else `currentSrc`/`src`; `video`/`audio` give `currentSrc`/`src` and the `src` of child `<source>` elements; `a` gives `href`; other elements `src` or `href`. URLs are made absolute.
 - `types` - resource types as in the network log `resourceType` (`image`, `media`, `font`, ...): URLs of successful responses (status < 400) among the last 500 network log entries of the tab. With `types` and no `locator` only the network log is used; with both, both.
@@ -929,7 +929,7 @@ locator:
 
 #### `save-media`
 
-Сохраняет медиаресурсы страницы в `dir` (по умолчанию `media`). Есть только форма `action: save-media`, сокращённой записи нет. Источники:
+Сохраняет медиаресурсы страницы в `dir` (по умолчанию `media`). Сокращённая запись: `save-media: ~` (значение null), остальные ключи после неё. Источники:
 
 - `locator` (любой тип локатора; по умолчанию CSS `img, video, audio`, если `types` не задан): `img`/`source` дают самого большого кандидата `srcset` (по дескриптору `w`/`x`), иначе `currentSrc`/`src`; `video`/`audio` дают `currentSrc`/`src` и `src` дочерних `<source>`; `a` даёт `href`; прочие элементы - `src` или `href`. URL приводятся к абсолютным.
 - `types` - типы ресурсов как в `resourceType` сетевого лога (`image`, `media`, `font`, ...): URL успешных ответов (статус < 400) среди последних 500 записей сетевого лога вкладки. С `types` без `locator` используется только сетевой лог; с обоими - оба источника.
