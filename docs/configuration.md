@@ -161,6 +161,12 @@ autobrowser run --url https://example.com --headless --timeout 10000
 autobrowser run-script --file scenario.yaml --profile test1
 ```
 
+### Profiles and the proxy
+
+`profiles.dir` (`AUTOBROWSER_PROFILE_DIR`, default `.profiles`, relative to the working directory) holds one directory per profile. Besides the Chromium data a profile has `profile.json` (mode `0600`) with its own proxy: `{"proxy": "socks5://user:pass@host:1080"}`, set with `autobrowser profile proxy set`. The password is stored in plain text. This is not a config key.
+
+The proxy of a session is chosen in this order: `--proxy` (`run`, `run-script`, `mcp`) or `session.proxy` of a scenario; the proxy of the profile; the global `proxy.*` (`AUTOBROWSER_PROXY_*`). `--proxy none` turns every proxy off. `proxy.socks2httpBin` and `proxy.localPort` always come from the config. `browser.geoip` and the WebRTC policy follow the proxy that is in effect, not only `proxy.enabled`. Profile names, `autobrowser profile` and cookie import: [profiles.md](profiles.md).
+
 ### Browser engines
 
 `browser.engine` (env `AUTOBROWSER_BROWSER_ENGINE`) selects the stealth engine: `clearcote` | `chrome` | `fingerprint-chromium` | `cloakbrowser`; the default is `clearcote` on Linux and Windows and `chrome` on macOS.
@@ -296,6 +302,7 @@ session:
 ### Rules for secrets
 
 - API tokens, proxy passwords, and sensitive headers must not be printed in full in logs.
+- The proxy password of a profile is stored in plain text in `profile.json` (mode `0600`); `profile export` removes it unless `--with-secrets`.
 - Secret values may be passed through environment variables.
 - Example files should use empty placeholders instead of real secrets.
 
@@ -514,6 +521,12 @@ autobrowser run --url https://example.com --headless --timeout 10000
 autobrowser run-script --file scenario.yaml --profile test1
 ```
 
+### Профили и прокси
+
+`profiles.dir` (`AUTOBROWSER_PROFILE_DIR`, по умолчанию `.profiles`, путь от рабочей директории) содержит по каталогу на профиль. Кроме данных Chromium в профиле есть `profile.json` (права `0600`) с его собственным прокси: `{"proxy": "socks5://user:pass@host:1080"}`, задаётся через `autobrowser profile proxy set`. Пароль хранится открытым текстом. Это не ключ конфигурации.
+
+Прокси сессии выбирается в таком порядке: `--proxy` (`run`, `run-script`, `mcp`) или `session.proxy` сценария; прокси профиля; глобальный `proxy.*` (`AUTOBROWSER_PROXY_*`). `--proxy none` отключает все прокси. `proxy.socks2httpBin` и `proxy.localPort` всегда берутся из конфига. `browser.geoip` и политика WebRTC следуют действующему прокси, а не только `proxy.enabled`. Имена профилей, `autobrowser profile` и импорт cookies: [profiles.md](profiles.md).
+
 ### Движки браузера
 
 `browser.engine` (env `AUTOBROWSER_BROWSER_ENGINE`) выбирает движок: `clearcote` | `chrome` | `fingerprint-chromium` | `cloakbrowser`; по умолчанию `clearcote` на Linux и Windows и `chrome` на macOS.
@@ -649,6 +662,7 @@ session:
 ### Правила для секретов
 
 - Токены API, пароли прокси и чувствительные заголовки не должны выводиться в логах полностью.
+- Пароль прокси профиля хранится открытым текстом в `profile.json` (права `0600`); `profile export` удаляет его, если нет `--with-secrets`.
 - Секретные значения могут передаваться через переменные окружения.
 - В примерах и шаблонах должны использоваться пустые значения или заглушки вместо реальных секретов.
 

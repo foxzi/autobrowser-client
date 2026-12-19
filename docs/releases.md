@@ -4,6 +4,17 @@
 
 Versions follow [SemVer](https://semver.org/): `MAJOR.MINOR.PATCH`. The single source of the version is `Version` in `go/internal/cli/cli.go`; release builds set it from the tag with `-ldflags -X`, `autobrowser version` and the HTTP API report it. A release is a git tag `vX.Y.Z` on `main`.
 
+### Unreleased
+
+Profile management. The version number is not changed here; the release notes of a tag list the commit subjects.
+
+- `autobrowser profile create|list|info|rename|copy|delete|clear|export|import`: manage profiles; `delete` asks on a terminal and needs `--yes` without one; `clear` removes cookies, cache, storage or history; `export` and `import` move a profile as a zip (zip slip, absolute paths, symlinks and oversized archives are rejected). See [profiles.md](profiles.md).
+- Profile names are validated everywhere (letters, digits, space, `.`, `_`, `-`, up to 64 characters, not starting with `.`): `-p ../x` is rejected with `INVALID_ARGUMENT`. Before, only `POST /api/v1/profile/create` checked the name (no `/`, `\`, leading `.`); the error text now says why (`Invalid profile name 'a/b': ...`).
+- `autobrowser profile cookies import|export|list`: Netscape `cookies.txt` (with `#HttpOnly_`), Cookie-Editor / EditThisCookie JSON and Playwright `storageState` (with `localStorage`); session cookies are imported as persistent for 30 days.
+- Per-profile proxy in `profile.json` (`autobrowser profile proxy set|show|clear|test`). Priority: `--proxy` / `session.proxy`, profile proxy, config proxy; `--proxy none` turns every proxy off. GeoIP and the WebRTC policy follow the effective proxy. `socks5h` is accepted as an alias of `socks5`. Behaviour change: a profile that has a proxy now uses it; `autobrowser mcp --proxy` and `run --proxy` no longer rewrite the config, they are passed to the session.
+- HTTP API: `GET /api/v1/profile/{name}`, `rename`, `copy`, `DELETE`, `clear`, `export`, `POST /api/v1/profile/import`, `GET /api/v1/profiles?details=true`, `proxy` (GET, PUT, DELETE, `test`) and `cookies` (POST, GET, `summary`) endpoints; new errors `PROFILE_EXISTS` and `PROFILE_LOCKED` (HTTP 409), `PROFILE_NOT_FOUND` (404). `POST /api/v1/profile/create` answers an existing name with 409 `PROFILE_EXISTS` (was a plain `detail`). See [api.md](api.md#profile-management).
+- MCP: new tools `browser_profile_list`, `browser_profile_switch` and `browser_profile_proxy`; the server has 29 tools (was 26). See [mcp.md](mcp.md#profiles).
+
 ### Making a release
 
 1. Bump `Version` in `go/internal/cli/cli.go` (and `ARG VERSION` in `go/Dockerfile`) and commit: `git commit -am "Bump version to 1.0.1"`.
@@ -45,6 +56,17 @@ Download the asset from the release page of the tag, e.g. `https://github.com/fo
 ## Русский
 
 Версии по [SemVer](https://semver.org/lang/ru/): `MAJOR.MINOR.PATCH`. Единственный источник версии — `Version` в `go/internal/cli/cli.go`; релизная сборка берёт её из тега через `-ldflags -X`, её показывают `autobrowser version` и HTTP API. Релиз — это git-тег `vX.Y.Z` на `main`.
+
+### Не выпущено
+
+Управление профилями. Номер версии здесь не меняется; в заметках релиза тега перечислены заголовки коммитов.
+
+- `autobrowser profile create|list|info|rename|copy|delete|clear|export|import`: управление профилями; `delete` спрашивает подтверждение на терминале, а без него требует `--yes`; `clear` удаляет cookies, кэш, storage или историю; `export` и `import` переносят профиль zip-архивом (zip slip, абсолютные пути, симлинки и слишком большие архивы отклоняются). См. [profiles.md](profiles.md).
+- Имена профилей проверяются везде (буквы, цифры, пробел, `.`, `_`, `-`, до 64 символов, без точки в начале): `-p ../x` отклоняется с `INVALID_ARGUMENT`. Раньше имя проверял только `POST /api/v1/profile/create` (без `/`, `\`, точки в начале); текст ошибки теперь объясняет причину (`Invalid profile name 'a/b': ...`).
+- `autobrowser profile cookies import|export|list`: Netscape `cookies.txt` (с `#HttpOnly_`), JSON Cookie-Editor / EditThisCookie и Playwright `storageState` (с `localStorage`); сессионные cookies импортируются постоянными на 30 дней.
+- Прокси профиля в `profile.json` (`autobrowser profile proxy set|show|clear|test`). Приоритет: `--proxy` / `session.proxy`, прокси профиля, прокси конфига; `--proxy none` отключает все прокси. GeoIP и политика WebRTC следуют действующему прокси. `socks5h` принимается как синоним `socks5`. Изменение поведения: профиль с прокси теперь использует его; `autobrowser mcp --proxy` и `run --proxy` больше не переписывают конфиг, а передаются в сессию.
+- HTTP API: `GET /api/v1/profile/{name}`, `rename`, `copy`, `DELETE`, `clear`, `export`, `POST /api/v1/profile/import`, `GET /api/v1/profiles?details=true`, эндпоинты `proxy` (GET, PUT, DELETE, `test`) и `cookies` (POST, GET, `summary`); новые ошибки `PROFILE_EXISTS` и `PROFILE_LOCKED` (HTTP 409), `PROFILE_NOT_FOUND` (404). `POST /api/v1/profile/create` на существующее имя отвечает 409 `PROFILE_EXISTS` (раньше простой `detail`). См. [api.md](api.md#управление-профилями).
+- MCP: новые инструменты `browser_profile_list`, `browser_profile_switch` и `browser_profile_proxy`; в сервере 29 инструментов (было 26). См. [mcp.md](mcp.md#профили).
 
 ### Как выпустить релиз
 

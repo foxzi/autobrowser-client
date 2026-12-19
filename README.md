@@ -78,6 +78,8 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 ### Profiles and sessions
 - Named profiles keep cookies, localStorage and session data between runs.
 - `--preserve-session` saves open tabs to `tabs.json` and restores them on the next start.
+- `autobrowser profile create|list|info|rename|copy|delete|clear|export|import`: manage profiles, clear cookies, cache, storage or history, move a profile as a zip ([details](docs/profiles.md)).
+- `autobrowser profile cookies import|export|list`: load cookies of a normal browser (Netscape `cookies.txt`, Cookie-Editor JSON, Playwright `storageState`) into a profile and back ([details](docs/profiles.md#cookies)).
 - Per-profile Chrome extensions (unpacked folder, `.crx` or Web Store ID): `autobrowser extension add|list|remove` ([details](docs/extensions.md)).
 - Sessions close themselves after `timeouts.idleSessionMs` of inactivity (5 minutes by default).
 
@@ -88,7 +90,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 - `autobrowser generate-fingerprint` creates a fingerprint ahead of time; scenarios can override single fields.
 
 ### Proxy
-- `socks5://user:pass@host:port` or HTTP proxies, per run (`--proxy`), per scenario or in the config.
+- `socks5://user:pass@host:port` or HTTP proxies, per run (`--proxy`), per scenario, per profile (`autobrowser profile proxy set`) or in the config; priority in that order, `--proxy none` turns every proxy off ([details](docs/profiles.md#profile-proxy)).
 - A local relay is started for the session and stopped with it, which makes authenticated SOCKS5 work in Chromium: `socks2http` if it is installed, otherwise a built-in relay (nothing to install).
 - `geoip` / `AUTOBROWSER_GEOIP` sets the browser timezone and language from the exit IP, so they match the proxy country.
 - Proxy passwords and sensitive headers (`authorization`, `cookie`, `set-cookie`, `proxy-authorization`) are masked in output and logs.
@@ -102,7 +104,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 - The same scenarios run over MCP (`browser_run_script`) and HTTP (`POST /api/v1/session/{id}/script`).
 
 ### HTTP API
-- `autobrowser serve`: sessions, tabs, navigation, history, snapshots, screenshots, downloads, saving page media, response body capture, element actions (find, read, click, hover, fill, select, check, upload, submit), mouse and keyboard, JavaScript evaluation, console/network logs, dialog policy, profiles.
+- `autobrowser serve`: sessions, tabs, navigation, history, snapshots, screenshots, downloads, saving page media, response body capture, element actions (find, read, click, hover, fill, select, check, upload, submit), mouse and keyboard, JavaScript evaluation, console/network logs, dialog policy, profiles (create, rename, copy, delete, clear, export, import, cookies, proxy).
 - Bearer token (`AUTOBROWSER_API_TOKEN`), session limit, health and readiness checks.
 
 ### MCP server for AI agents
@@ -125,6 +127,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 - Configuration: [`docs/configuration.md`](docs/configuration.md)
 - CLI scripts: [`docs/scripts.md`](docs/scripts.md)
 - Scenario guide: variables, templates, JS, files: [`docs/scenario-guide.md`](docs/scenario-guide.md)
+- Profiles: management, cookies import, profile proxy: [`docs/profiles.md`](docs/profiles.md)
 - Runtime (profiles, proxy, fingerprints, storage): [`docs/runtime.md`](docs/runtime.md)
 - Browser extensions of a profile: [`docs/extensions.md`](docs/extensions.md)
 - Troubleshooting (Cloudflare, proxy, engines): [`docs/troubleshooting.md`](docs/troubleshooting.md)
@@ -146,6 +149,10 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 | `autobrowser install-skill [--dir DIR]` | Install the agent skill |
 | `autobrowser update [--check]` | Update the binary to the latest release |
 | `autobrowser generate-fingerprint --profile DIR` | Generate fingerprint.json for a profile |
+| `autobrowser profile create\|list\|info\|rename\|copy\|delete\|clear\|export\|import` | Manage profiles |
+| `autobrowser profile cookies import\|export\|list NAME` | Import or export the cookies of a profile |
+| `autobrowser profile proxy set\|show\|clear\|test NAME` | Proxy of a profile |
+| `autobrowser extension add\|list\|remove` | Extensions of a profile |
 
 Main flags: `run` and `run-script` take `--config`, `--profile`, `--proxy`, `--viewport`, `--output`; `run` also `--url`, `--headless/--headful`, `--timeout`, `--format`; `run-script` also `--var`, `--artifacts`, `--preserve-session`; `mcp` takes `--config`, `--profile`, `--proxy`, `--headless/--headed`; `serve` takes `--config`, `--host`, `--port`.
 

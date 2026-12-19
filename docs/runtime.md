@@ -6,7 +6,7 @@ The binary (see [go/README.md](../go/README.md)) implements profiles, proxy rela
 
 ### Profiles
 
-Browser profiles store user data (cookies, localStorage, session storage) between runs.
+Browser profiles store user data (cookies, localStorage, session storage) between runs. Creating, copying, clearing, exporting and importing profiles, cookie import and the proxy of a profile: [profiles.md](profiles.md).
 
 #### Configuration
 
@@ -119,7 +119,7 @@ autobrowser run-script --file warmup.yaml --preserve-session
 
 - `POST /api/v1/profile/create` - create a new profile directory
 - `GET /api/v1/profiles` - list profiles (`?details=true` for objects)
-- `GET /api/v1/profile/{name}`, `POST /api/v1/profile/{name}/rename|copy|clear`, `DELETE /api/v1/profile/{name}`, `GET /api/v1/profile/{name}/export`, `POST /api/v1/profile/import` - see [api.md](api.md)
+- `GET /api/v1/profile/{name}`, `POST /api/v1/profile/{name}/rename|copy|clear`, `DELETE /api/v1/profile/{name}`, `GET /api/v1/profile/{name}/export`, `POST /api/v1/profile/import`, `GET|PUT|DELETE /api/v1/profile/{name}/proxy`, `POST /api/v1/profile/{name}/proxy/test`, `GET|POST /api/v1/profile/{name}/cookies`, `GET /api/v1/profile/{name}/cookies/summary` - see [api.md](api.md#profile-management)
 
 ### Proxy
 
@@ -192,6 +192,10 @@ session:
 ```
 
 > The CLI `--proxy` flag takes priority over the scenario value.
+
+#### Proxy of a profile
+
+A profile can store its own proxy (`autobrowser profile proxy set NAME URL`, in `profile.json`). Priority: `--proxy` / `session.proxy` of a scenario, then the proxy of the profile, then the proxy of the config. `--proxy none` turns every proxy off. GeoIP and the WebRTC policy follow the effective proxy. Details: [profiles.md](profiles.md#profile-proxy).
 
 #### Proxy readiness check
 
@@ -329,7 +333,7 @@ Environment variable: `AUTOBROWSER_SESSION_IDLE_MS`
 
 ### Профили
 
-Браузерные профили сохраняют пользовательские данные (cookies, localStorage, session storage) между запусками.
+Браузерные профили сохраняют пользовательские данные (cookies, localStorage, session storage) между запусками. Создание, копирование, очистка, экспорт и импорт профилей, импорт cookies и прокси профиля: [profiles.md](profiles.md).
 
 #### Конфигурация
 
@@ -442,7 +446,7 @@ autobrowser run-script --file warmup.yaml --preserve-session
 
 - `POST /api/v1/profile/create` - создание директории профиля
 - `GET /api/v1/profiles` - список профилей (`?details=true` - объекты)
-- `GET /api/v1/profile/{name}`, `POST /api/v1/profile/{name}/rename|copy|clear`, `DELETE /api/v1/profile/{name}`, `GET /api/v1/profile/{name}/export`, `POST /api/v1/profile/import` - см. [api.md](api.md)
+- `GET /api/v1/profile/{name}`, `POST /api/v1/profile/{name}/rename|copy|clear`, `DELETE /api/v1/profile/{name}`, `GET /api/v1/profile/{name}/export`, `POST /api/v1/profile/import`, `GET|PUT|DELETE /api/v1/profile/{name}/proxy`, `POST /api/v1/profile/{name}/proxy/test`, `GET|POST /api/v1/profile/{name}/cookies`, `GET /api/v1/profile/{name}/cookies/summary` - см. [api.md](api.md#управление-профилями)
 
 ### Прокси
 
@@ -515,6 +519,10 @@ session:
 ```
 
 > CLI-флаг `--proxy` имеет приоритет над значением из сценария.
+
+#### Прокси профиля
+
+Профиль может хранить собственный прокси (`autobrowser profile proxy set NAME URL`, в `profile.json`). Приоритет: `--proxy` / `session.proxy` сценария, затем прокси профиля, затем прокси из конфига. `--proxy none` отключает все прокси. GeoIP и политика WebRTC следуют действующему прокси. Подробности: [profiles.md](profiles.md#прокси-профиля).
 
 #### Проверка готовности прокси
 

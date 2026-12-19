@@ -218,7 +218,8 @@ Check `status` and `title` after `browser_navigate`:
 - `browser_profile_list` shows the profiles and the current one (`current` is null without a profile).
 - `browser_profile_switch(profile, create=false)` closes the browser (tabs are lost) and starts a new one on that profile, so logins of another account or site are used. A missing profile gives `PROFILE_NOT_FOUND` unless `create=true`; a profile used by another process gives `BROWSER_START_FAILED` (locked by PID) and the previous profile stays current.
 - `browser_profile_proxy(action, profile=current, proxy)` with `action` get, set, clear or test manages the proxy of a profile (password hidden in results). It is applied when a session starts, and the running session locks its profile: to change the proxy of the current profile call `browser_close` first, the next tool call starts with the new proxy.
-- Profiles are created, renamed, copied, deleted, cleared, exported and imported by the user with the CLI `autobrowser profile create|list|info|rename|copy|delete|clear|export|import`; ask the user rather than deleting or clearing a profile yourself.
+- A profile proxy beats the proxy of the config; the `--proxy` of the MCP server beats the profile proxy (`--proxy none` turns every proxy off).
+- Profiles are managed by the user with the CLI `autobrowser profile create|list|info|rename|copy|delete|clear|export|import` (names: letters, digits, space, `.`, `_`, `-`, up to 64 characters). `autobrowser profile cookies import|export|list NAME` loads cookies of a normal browser (cookies.txt, Cookie-Editor JSON, storageState) into a profile and needs the profile unused (`PROFILE_LOCKED` otherwise); `autobrowser profile proxy set|show|clear|test NAME` sets the proxy of a profile. Ask the user rather than deleting or clearing a profile yourself.
 
 ## Etiquette
 

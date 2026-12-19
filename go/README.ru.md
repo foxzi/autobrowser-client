@@ -27,7 +27,8 @@ autobrowser serve                                # HTTP API
 ```
 
 Команды: `version`, `show-config`, `validate-script`, `run-script`, `run`, `serve`, `mcp`,
-`install`, `install-skill`, `update [--check]`, `generate-fingerprint`, `extension add|list|remove`, `help`.
+`install`, `install-skill`, `update [--check]`, `generate-fingerprint`, `extension add|list|remove`,
+`profile create|list|info|rename|copy|delete|clear|export|import|cookies|proxy` (см. [docs/profiles.md](../docs/profiles.md)), `help`.
 `--var` можно повторять. JSON-результат выводится в stdout или в файл `-o`.
 
 ## Поиск бинарника браузера
@@ -48,6 +49,9 @@ autobrowser serve                                # HTTP API
 - Перед click, fill и подобными действиями проверяется только, что элемент в DOM и виден (не stable, не enabled, не receives events).
 - `fingerprint.json` разбирается со строгой типизацией и без лишних ключей; неверный файл логируется и создаётся заново.
 - Прокси-релей маскирует пароль в логах (`***`).
+- Имя профиля - буквы, цифры, пробел, `.`, `_`, `-`, до 64 символов, без точки в начале; проверяется везде, где принимается профиль.
+- Прокси профиля хранится открытым текстом в `<profiles.dir>/<name>/profile.json` (права 0600); `--proxy` и `session.proxy` важнее него, `--proxy none` отключает все прокси.
+- `profile cookies` запускает профиль в headless-браузере, поэтому профиль должен быть свободен; сессионные cookies импортируются постоянными на 30 дней. Cookies профиля, перенесённого между операционными системами, могут не расшифроваться (не проверялось).
 - GeoIP-запрос идёт через заданный URL прокси; переменные окружения прокси (включая `ALL_PROXY`) тогда игнорируются.
 - Скачивание браузера падает после 60 с без поступающих данных (таймаут простоя).
 

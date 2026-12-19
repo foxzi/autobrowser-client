@@ -75,16 +75,23 @@ Authorization: Bearer <token>
 #### Profile management
 
 - `POST /api/v1/profile/create` - create profile
-- `GET /api/v1/profiles` - list profile names; with `?details=true` objects with `name`, `path`, `sizeBytes`, `lockedBy`, `extensions`, `modified`
+- `GET /api/v1/profiles` - list profile names; with `?details=true` objects with `name`, `path`, `sizeBytes`, `lockedBy`, `extensions`, `proxy` (password hidden, `null` without one), `modified`
 - `GET /api/v1/profile/{name}` - details: the list entry plus `fingerprint` and `extensions`
 - `POST /api/v1/profile/{name}/rename` - body `{"newName": "..."}`; answer `{"success": true, "profile": new, "from": old, "path": dir}`
 - `POST /api/v1/profile/{name}/copy` - body `{"newName": "..."}`; like rename plus `note`; caches and `fingerprint.json` are not copied, the copy gets a new fingerprint at its first start
 - `DELETE /api/v1/profile/{name}` - delete; answer `{"success": true, "profile": name, "deleted": dir}`
 - `POST /api/v1/profile/{name}/clear` - body `{"cookies": bool, "cache": bool, "storage": bool, "history": bool, "all": bool}`; at least one must be true, otherwise 400 `INVALID_ARGUMENT`; answer `{"success": true, "profile": name, "cleared": [...], "removed": [...]}`
-- `GET /api/v1/profile/{name}/export` - the profile as `application/zip` (`<name>.zip`) without caches and runtime files
+- `GET /api/v1/profile/{name}/export` - the profile as `application/zip` (`<name>.zip`) without caches and runtime files; the proxy user and password are removed from `profile.json` unless `?withSecrets=true`
 - `POST /api/v1/profile/import?name=<name>&force=true` - the raw zip as the request body (`Content-Type: application/zip`, up to 2 GiB); `name` defaults to the top directory of the archive (400 if it has none), `force` replaces an existing profile; answer `{"success": true, "profile": name, "path": dir}`
+- `GET /api/v1/profile/{name}/proxy` - the profile proxy with the password hidden: `{"success": true, "profile": name, "proxy": "socks5://user:***@host:1080" | null}`
+- `PUT /api/v1/profile/{name}/proxy` - body `{"proxy": "socks5://user:pass@host:1080"}` (socks5, socks5h or http; anything else 400 `INVALID_ARGUMENT`); answer like GET; needs an unused profile
+- `DELETE /api/v1/profile/{name}/proxy` - remove the proxy; answer `{"success": true, "profile": name, "cleared": true|false}`
+- `POST /api/v1/profile/{name}/proxy/test` - exit IP through the proxy: `{"success": true, "profile", "proxy", "ip", "country", "timezone", "latencyMs"}`; 400 `INVALID_ARGUMENT` when the profile has no proxy, 422 `ACTION_FAILED` when the proxy does not answer; works while the profile is in use
+- `POST /api/v1/profile/{name}/cookies?domain=<domain>&replace=true` - the cookie file as the raw request body (up to 10 MiB): Netscape `cookies.txt`, Cookie-Editor JSON or Playwright `storageState` (format detected; `storageState` also sets `localStorage`, loading each origin); answer `{"success": true, "profile", "format", "imported", "sessionConverted", "skipped": [...]}` plus `localStorage` for `storageState`; a file without a cookie is 400 `INVALID_ARGUMENT`
+- `GET /api/v1/profile/{name}/cookies?format=json|netscape&domain=<domain>` - the cookies of the profile as a file (`application/json` by default, `text/plain` for `netscape`)
+- `GET /api/v1/profile/{name}/cookies/summary?domain=<domain>` - the count per domain without values: `{"success": true, "profile", "total", "domains": [{"domain", "count"}]}`
 
-Rename, copy, delete, clear, export and import with `force` answer 409 `PROFILE_LOCKED` while a session uses the profile. Names follow the same rules as in `profile create`; an invalid name is 400 `INVALID_ARGUMENT`, a missing profile 404 `PROFILE_NOT_FOUND`.
+Rename, copy, delete, clear, export, import with `force`, proxy `PUT`/`DELETE` and the cookie endpoints answer 409 `PROFILE_LOCKED` while a session uses the profile (the cookie endpoints start the profile in a headless browser, so it must be unused). Names follow the same rules as in `profile create`; an invalid name is 400 `INVALID_ARGUMENT`, a missing profile 404 `PROFILE_NOT_FOUND`. Details of profiles, the proxy and cookies: [profiles.md](profiles.md); `POST /api/v1/browser/start` with `profile` uses the profile proxy.
 
 #### Page data
 
@@ -349,7 +356,7 @@ Response: `{"success", "sessionId", "steps", "vars", "durationMs"}`. A failing s
 
 | Code | HTTP Status | Description |
 |------|-------------|-------------|
-| `INVALID_ARGUMENT` | 400 | Bad request or invalid parameter |
+| `INVALID_ARGUMENT` | 400 | Bad request or invalid parameter (also: profile name, proxy URL, cookie file, profile archive) |
 | `CONFIG_ERROR` | 400 | Configuration error |
 | `SCRIPT_VALIDATION_ERROR` | 400 | Invalid scenario |
 | `UNAUTHORIZED` | 401 | Missing or invalid token |
@@ -443,16 +450,23 @@ Authorization: Bearer <token>
 #### Управление профилями
 
 - `POST /api/v1/profile/create` - создание профиля
-- `GET /api/v1/profiles` - список имен профилей; с `?details=true` объекты с `name`, `path`, `sizeBytes`, `lockedBy`, `extensions`, `modified`
+- `GET /api/v1/profiles` - список имен профилей; с `?details=true` объекты с `name`, `path`, `sizeBytes`, `lockedBy`, `extensions`, `proxy` (пароль скрыт, `null` без прокси), `modified`
 - `GET /api/v1/profile/{name}` - подробности: запись списка плюс `fingerprint` и `extensions`
 - `POST /api/v1/profile/{name}/rename` - тело `{"newName": "..."}`; ответ `{"success": true, "profile": new, "from": old, "path": dir}`
 - `POST /api/v1/profile/{name}/copy` - тело `{"newName": "..."}`; ответ как у rename плюс `note`; кэши и `fingerprint.json` не копируются, копия получает новый отпечаток при первом запуске
 - `DELETE /api/v1/profile/{name}` - удаление; ответ `{"success": true, "profile": name, "deleted": dir}`
 - `POST /api/v1/profile/{name}/clear` - тело `{"cookies": bool, "cache": bool, "storage": bool, "history": bool, "all": bool}`; хотя бы одно должно быть true, иначе 400 `INVALID_ARGUMENT`; ответ `{"success": true, "profile": name, "cleared": [...], "removed": [...]}`
-- `GET /api/v1/profile/{name}/export` - профиль как `application/zip` (`<name>.zip`) без кэшей и служебных файлов
+- `GET /api/v1/profile/{name}/export` - профиль как `application/zip` (`<name>.zip`) без кэшей и служебных файлов; имя пользователя и пароль прокси удаляются из `profile.json`, если нет `?withSecrets=true`
 - `POST /api/v1/profile/import?name=<name>&force=true` - zip как сырое тело запроса (`Content-Type: application/zip`, до 2 ГиБ); `name` по умолчанию - верхний каталог архива (400, если его нет), `force` заменяет существующий профиль; ответ `{"success": true, "profile": name, "path": dir}`
+- `GET /api/v1/profile/{name}/proxy` - прокси профиля со скрытым паролем: `{"success": true, "profile": name, "proxy": "socks5://user:***@host:1080" | null}`
+- `PUT /api/v1/profile/{name}/proxy` - тело `{"proxy": "socks5://user:pass@host:1080"}` (socks5, socks5h или http; иначе 400 `INVALID_ARGUMENT`); ответ как у GET; нужен неиспользуемый профиль
+- `DELETE /api/v1/profile/{name}/proxy` - удалить прокси; ответ `{"success": true, "profile": name, "cleared": true|false}`
+- `POST /api/v1/profile/{name}/proxy/test` - выходной IP через прокси: `{"success": true, "profile", "proxy", "ip", "country", "timezone", "latencyMs"}`; 400 `INVALID_ARGUMENT`, если у профиля нет прокси, 422 `ACTION_FAILED`, если прокси не отвечает; работает и при занятом профиле
+- `POST /api/v1/profile/{name}/cookies?domain=<domain>&replace=true` - файл cookies как сырое тело запроса (до 10 МиБ): Netscape `cookies.txt`, JSON Cookie-Editor или Playwright `storageState` (формат определяется сам; `storageState` ещё задаёт `localStorage`, загружая каждый origin); ответ `{"success": true, "profile", "format", "imported", "sessionConverted", "skipped": [...]}` и `localStorage` для `storageState`; файл без cookies - 400 `INVALID_ARGUMENT`
+- `GET /api/v1/profile/{name}/cookies?format=json|netscape&domain=<domain>` - cookies профиля как файл (по умолчанию `application/json`, для `netscape` - `text/plain`)
+- `GET /api/v1/profile/{name}/cookies/summary?domain=<domain>` - число cookies по доменам без значений: `{"success": true, "profile", "total", "domains": [{"domain", "count"}]}`
 
-rename, copy, delete, clear, export и import с `force` отвечают 409 `PROFILE_LOCKED`, пока профиль используется сессией. Правила имен те же, что у `profile create`; некорректное имя - 400 `INVALID_ARGUMENT`, отсутствующий профиль - 404 `PROFILE_NOT_FOUND`.
+rename, copy, delete, clear, export, import с `force`, `PUT`/`DELETE` прокси и эндпоинты cookies отвечают 409 `PROFILE_LOCKED`, пока профиль используется сессией (эндпоинты cookies запускают профиль в headless-браузере, поэтому он должен быть свободен). Правила имен те же, что у `profile create`; некорректное имя - 400 `INVALID_ARGUMENT`, отсутствующий профиль - 404 `PROFILE_NOT_FOUND`. Подробности о профилях, прокси и cookies: [profiles.md](profiles.md); `POST /api/v1/browser/start` с `profile` использует прокси профиля.
 
 #### Данные страницы
 
@@ -717,7 +731,7 @@ rename, copy, delete, clear, export и import с `force` отвечают 409 `P
 
 | Код | HTTP-статус | Описание |
 |-----|-------------|----------|
-| `INVALID_ARGUMENT` | 400 | Некорректный запрос или параметр |
+| `INVALID_ARGUMENT` | 400 | Некорректный запрос или параметр (в том числе имя профиля, URL прокси, файл cookies, архив профиля) |
 | `CONFIG_ERROR` | 400 | Ошибка конфигурации |
 | `SCRIPT_VALIDATION_ERROR` | 400 | Некорректный сценарий |
 | `UNAUTHORIZED` | 401 | Отсутствующий или недействительный токен |

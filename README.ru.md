@@ -78,6 +78,8 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 ### Профили и сессии
 - Именованные профили хранят cookies, localStorage и данные сессии между запусками.
 - `--preserve-session` сохраняет открытые вкладки в `tabs.json` и восстанавливает их при следующем запуске.
+- `autobrowser profile create|list|info|rename|copy|delete|clear|export|import`: управление профилями, очистка cookies, кэша, storage или истории, перенос профиля zip-архивом ([подробнее](docs/profiles.md)).
+- `autobrowser profile cookies import|export|list`: загрузка cookies обычного браузера (Netscape `cookies.txt`, JSON Cookie-Editor, Playwright `storageState`) в профиль и обратно ([подробнее](docs/profiles.md#cookies)).
 - Свои расширения Chrome у каждого профиля (распакованная папка, `.crx` или ID из Web Store): `autobrowser extension add|list|remove` ([подробнее](docs/extensions.md)).
 - Сессия закрывается сама после `timeouts.idleSessionMs` простоя (по умолчанию 5 минут).
 
@@ -88,7 +90,7 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 - `autobrowser generate-fingerprint` создаёт отпечаток заранее; в сценарии можно переопределить отдельные поля.
 
 ### Прокси
-- `socks5://user:pass@host:port` или HTTP-прокси: на запуск (`--proxy`), в сценарии или в конфиге.
+- `socks5://user:pass@host:port` или HTTP-прокси: на запуск (`--proxy`), в сценарии, в профиле (`autobrowser profile proxy set`) или в конфиге; приоритет именно в таком порядке, `--proxy none` отключает все прокси ([подробнее](docs/profiles.md#прокси-профиля)).
 - На время сессии запускается локальный relay, благодаря ему SOCKS5 с авторизацией работает в Chromium: `socks2http`, если он установлен, иначе встроенный relay (ничего ставить не нужно).
 - `geoip` / `AUTOBROWSER_GEOIP` задаёт часовой пояс и язык браузера по выходному IP, чтобы они совпадали со страной прокси.
 - Пароли прокси и чувствительные заголовки (`authorization`, `cookie`, `set-cookie`, `proxy-authorization`) скрываются в выводе и логах.
@@ -102,7 +104,7 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 - `autobrowser validate-script` проверяет сценарий без браузера; результат в JSON со статусом каждого шага, при ошибке код выхода 1.
 
 ### HTTP API
-- `autobrowser serve`: сессии, вкладки, навигация, история, снапшоты, скриншоты, скачивание файлов, сохранение медиа страницы, перехват тел ответов, действия с элементами (find, read, click, hover, fill, select, check, upload, submit), мышь и клавиатура, выполнение JavaScript, логи консоли и сети, политика диалогов, профили.
+- `autobrowser serve`: сессии, вкладки, навигация, история, снапшоты, скриншоты, скачивание файлов, сохранение медиа страницы, перехват тел ответов, действия с элементами (find, read, click, hover, fill, select, check, upload, submit), мышь и клавиатура, выполнение JavaScript, логи консоли и сети, политика диалогов, профили (создание, переименование, копирование, удаление, очистка, экспорт, импорт, cookies, прокси).
 - Bearer-токен (`AUTOBROWSER_API_TOKEN`), лимит сессий, проверки health и ready.
 
 ### MCP-сервер для AI-агентов
@@ -125,6 +127,7 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 - Конфигурация: [`docs/configuration.md`](docs/configuration.md)
 - CLI-сценарии: [`docs/scripts.md`](docs/scripts.md)
 - Руководство по сценариям: переменные, шаблоны, JS, файлы: [`docs/scenario-guide.md`](docs/scenario-guide.md)
+- Профили: управление, импорт cookies, прокси профиля: [`docs/profiles.md`](docs/profiles.md)
 - Рантайм (профили, прокси, отпечатки, хранилище): [`docs/runtime.md`](docs/runtime.md)
 - Расширения браузера в профиле: [`docs/extensions.md`](docs/extensions.md)
 - Решение проблем (Cloudflare, прокси, движки): [`docs/troubleshooting.md`](docs/troubleshooting.md)
@@ -146,6 +149,10 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 | `autobrowser install-skill [--dir DIR]` | Установить skill для агента |
 | `autobrowser update [--check]` | Обновить бинарь до последнего релиза |
 | `autobrowser generate-fingerprint --profile DIR` | Создать fingerprint.json для профиля |
+| `autobrowser profile create\|list\|info\|rename\|copy\|delete\|clear\|export\|import` | Управление профилями |
+| `autobrowser profile cookies import\|export\|list NAME` | Импорт и экспорт cookies профиля |
+| `autobrowser profile proxy set\|show\|clear\|test NAME` | Прокси профиля |
+| `autobrowser extension add\|list\|remove` | Расширения профиля |
 
 Основные флаги: `run` и `run-script` принимают `--config`, `--profile`, `--proxy`, `--viewport`, `--output`; `run` ещё `--url`, `--headless/--headful`, `--timeout`, `--format`; `run-script` ещё `--var`, `--artifacts`, `--preserve-session`; `mcp` принимает `--config`, `--profile`, `--proxy`, `--headless/--headed`; `serve` - `--config`, `--host`, `--port`.
 
