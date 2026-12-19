@@ -106,7 +106,7 @@ Details: [docs/configuration.md](docs/configuration.md#browser-engines).
 - Bearer token (`AUTOBROWSER_API_TOKEN`), session limit, health and readiness checks.
 
 ### MCP server for AI agents
-- `autobrowser mcp` (stdio) gives the agent 26 tools: navigate, history, snapshot, screenshot, click, hover, type, press key, select, file upload, download, save media, capture responses, evaluate, wait for text, get text, scroll, cookies, tabs, logs, dialogs, solve challenge, run script, close.
+- `autobrowser mcp` (stdio) gives the agent 28 tools: navigate, history, snapshot, screenshot, click, hover, type, press key, select, file upload, download, save media, capture responses, evaluate, wait for text, get text, scroll, cookies, tabs, logs, dialogs, solve challenge, run script, list and switch profiles, close.
 - The snapshot returns `ref` ids for elements, so the agent clicks by reference instead of guessing selectors.
 - `autobrowser install-skill` installs a skill that teaches the agent the snapshot/ref loop, waits, Cloudflare handling and safety rules.
 

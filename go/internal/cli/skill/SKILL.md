@@ -213,6 +213,12 @@ Check `status` and `title` after `browser_navigate`:
 - Tool errors carry the browser message (e.g. timeout waiting for element): take a fresh snapshot and retry with a correct ref or a `by` locator rather than repeating the same call.
 - `browser_close` then any call gives a fresh browser if the state is broken.
 
+## Profiles
+
+- `browser_profile_list` shows the profiles and the current one (`current` is null without a profile).
+- `browser_profile_switch(profile, create=false)` closes the browser (tabs are lost) and starts a new one on that profile, so logins of another account or site are used. A missing profile gives `PROFILE_NOT_FOUND` unless `create=true`; a profile used by another process gives `BROWSER_START_FAILED` (locked by PID) and the previous profile stays current.
+- Profiles are created, renamed, copied, deleted, cleared, exported and imported by the user with the CLI `autobrowser profile create|list|info|rename|copy|delete|clear|export|import`; ask the user rather than deleting or clearing a profile yourself.
+
 ## Etiquette
 
 - The browser is real and stateful: logins persist in the profile. Do not submit purchases, payments, messages or deletions without explicit user confirmation.

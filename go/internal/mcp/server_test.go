@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -75,7 +76,7 @@ func TestListTools(t *testing.T) {
 	if err := json.Unmarshal(toolsJSON, &want); err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Tools) != len(want) || len(want) != 26 {
+	if len(res.Tools) != len(want) || len(want) != 28 {
 		t.Fatalf("%d tools, want %d", len(res.Tools), len(want))
 	}
 	byName := map[string]*sdk.Tool{}
@@ -127,6 +128,70 @@ func TestErrors(t *testing.T) {
 	}
 	if got, isErr := call(t, c, "browser_close", nil); isErr || got != "closed" {
 		t.Fatal(got)
+	}
+}
+
+func TestProfileTools(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "profiles")
+	c := connect(t, defaultSettings(t, map[string]string{"AUTOBROWSER_PROFILE_DIR": root}))
+	list := func() (current any, names []string) {
+		t.Helper()
+		got, isErr := call(t, c, "browser_profile_list", nil)
+		if isErr {
+			t.Fatal(got)
+		}
+		var out struct {
+			Current  any `json:"current"`
+			Profiles []struct {
+				Name string `json:"name"`
+			} `json:"profiles"`
+		}
+		if err := json.Unmarshal([]byte(got), &out); err != nil {
+			t.Fatal(err, got)
+		}
+		for _, p := range out.Profiles {
+			names = append(names, p.Name)
+		}
+		return out.Current, names
+	}
+	if cur, names := list(); cur != nil || len(names) != 0 {
+		t.Fatal(cur, names)
+	}
+	for _, name := range []string{"b", "a"} {
+		if err := os.MkdirAll(filepath.Join(root, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if cur, names := list(); cur != nil || strings.Join(names, ",") != "a,b" {
+		t.Fatal(cur, names)
+	}
+
+	got, isErr := call(t, c, "browser_profile_switch", map[string]any{"profile": "missing"})
+	if !isErr || !strings.Contains(got, "PROFILE_NOT_FOUND") || !strings.Contains(got, "create=true") {
+		t.Errorf("missing: %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(root, "missing")); err == nil {
+		t.Error("profile created without create")
+	}
+	got, isErr = call(t, c, "browser_profile_switch", map[string]any{"profile": "../x", "create": true})
+	if !isErr || !strings.Contains(got, "INVALID_ARGUMENT") {
+		t.Errorf("invalid: %q", got)
+	}
+	if _, isErr = call(t, c, "browser_profile_switch", nil); !isErr {
+		t.Error("profile is required")
+	}
+
+	// A failed start (profile locked by a live process, or no browser in CI)
+	// leaves the previous profile current.
+	lock := filepath.Join(root, "a", "profile.lock")
+	if err := os.WriteFile(lock, []byte(strconv.Itoa(os.Getppid())), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, isErr = call(t, c, "browser_profile_switch", map[string]any{"profile": "a"}); !isErr {
+		t.Errorf("locked: %q", got)
+	}
+	if cur, _ := list(); cur != nil {
+		t.Errorf("current %v after a failed switch", cur)
 	}
 }
 

@@ -106,7 +106,7 @@ Install autobrowser by following https://github.com/foxzi/autobrowser-client/blo
 - Bearer-токен (`AUTOBROWSER_API_TOKEN`), лимит сессий, проверки health и ready.
 
 ### MCP-сервер для AI-агентов
-- `autobrowser mcp` (stdio) даёт агенту 26 инструментов: navigate, history, snapshot, screenshot, click, hover, type, press key, select, file upload, download, save media, capture responses, evaluate, wait for text, get text, scroll, cookies, tabs, logs, dialogs, solve challenge, run script, close.
+- `autobrowser mcp` (stdio) даёт агенту 28 инструментов: navigate, history, snapshot, screenshot, click, hover, type, press key, select, file upload, download, save media, capture responses, evaluate, wait for text, get text, scroll, cookies, tabs, logs, dialogs, solve challenge, run script, list and switch profiles, close.
 - Снапшот возвращает `ref` элементов, и агент кликает по ссылке, а не подбирает селекторы.
 - `autobrowser install-skill` ставит skill, который учит агента циклу snapshot/ref, ожиданиям, работе с Cloudflare и правилам безопасности.
 

@@ -1628,6 +1628,65 @@
   }
  },
  {
+  "name": "browser_profile_list",
+  "description": "List browser profiles and the current one (null when no profile is used). Profiles are managed with the `autobrowser profile` CLI.",
+  "inputSchema": {
+   "properties": {},
+   "title": "browser_profile_listArguments",
+   "type": "object"
+  },
+  "outputSchema": {
+   "properties": {
+    "result": {
+     "title": "Result",
+     "type": "string"
+    }
+   },
+   "required": [
+    "result"
+   ],
+   "title": "browser_profile_listOutput",
+   "type": "object"
+  }
+ },
+ {
+  "name": "browser_profile_switch",
+  "description": "Close the browser and start a new one on another profile (cookies and storage of that profile). Fails with PROFILE_NOT_FOUND if the profile is missing and create is false, and with BROWSER_START_FAILED if another process uses it.",
+  "inputSchema": {
+   "properties": {
+    "profile": {
+     "description": "Profile name",
+     "title": "Profile",
+     "type": "string"
+    },
+    "create": {
+     "default": false,
+     "description": "Create the profile if it does not exist",
+     "title": "Create",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "profile"
+   ],
+   "title": "browser_profile_switchArguments",
+   "type": "object"
+  },
+  "outputSchema": {
+   "properties": {
+    "result": {
+     "title": "Result",
+     "type": "string"
+    }
+   },
+   "required": [
+    "result"
+   ],
+   "title": "browser_profile_switchOutput",
+   "type": "object"
+  }
+ },
+ {
   "name": "browser_close",
   "description": "Close the browser; the next tool call starts a fresh one.",
   "inputSchema": {
