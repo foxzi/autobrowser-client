@@ -502,3 +502,51 @@ func TestElementRoutes(t *testing.T) {
 		}
 	}
 }
+
+func TestProfileCookies(t *testing.T) {
+	s, st := newServer(t, nil)
+	dir := func(n string) string { return filepath.Join(st.Profiles.Dir, n) }
+	if err := os.MkdirAll(dir("work"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const file = "# Netscape HTTP Cookie File\n.example.com\tTRUE\t/\tFALSE\t0\tsid\tabc\n"
+	errBody := func(code, msg string) string {
+		return `{"success":false,"error":{"code":"` + code + `","message":"` + msg + `"}}`
+	}
+	const base = "/api/v1/profile/work/cookies"
+
+	// bad arguments are answered before the profile is touched
+	for _, c := range [][3]string{
+		{"GET", "/api/v1/profile/nope/cookies?format=xml", ""},
+		{"POST", "/api/v1/profile/nope/cookies?replace=maybe", file},
+	} {
+		if code, got := do(t, s, c[0], c[1], c[2]); code != 400 || !strings.Contains(got, `"INVALID_ARGUMENT"`) {
+			t.Errorf("%s %s: %d %s", c[0], c[1], code, got)
+		}
+	}
+	// missing profile and invalid name
+	for _, c := range [][2]string{{"POST", file}, {"GET", ""}} {
+		expect(t, s, c[0], "/api/v1/profile/nope/cookies", c[1], 404,
+			errBody("PROFILE_NOT_FOUND", "Profile 'nope' not found at "+dir("nope")))
+	}
+	expect(t, s, "GET", "/api/v1/profile/nope/cookies/summary", "", 404,
+		errBody("PROFILE_NOT_FOUND", "Profile 'nope' not found at "+dir("nope")))
+	if code, got := do(t, s, "GET", "/api/v1/profile/.bad/cookies", ""); code != 400 || !strings.Contains(got, `"INVALID_ARGUMENT"`) {
+		t.Errorf("invalid name: %d %s", code, got)
+	}
+	// the body is parsed before the browser starts
+	if code, got := do(t, s, "POST", base, `[{"name":`); code != 400 || !strings.Contains(got, `"INVALID_ARGUMENT"`) {
+		t.Errorf("unparsable body: %d %s", code, got)
+	}
+	// a profile used by a live process is locked
+	if err := os.WriteFile(filepath.Join(dir("work"), "profile.lock"), []byte(strconv.Itoa(os.Getpid())), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range [][3]string{
+		{"POST", base, file}, {"GET", base, ""}, {"GET", base + "?format=netscape", ""}, {"GET", base + "/summary", ""},
+	} {
+		if code, got := do(t, s, c[0], c[1], c[2]); code != 409 || !strings.Contains(got, `"PROFILE_LOCKED"`) {
+			t.Errorf("%s %s: %d %s", c[0], c[1], code, got)
+		}
+	}
+}

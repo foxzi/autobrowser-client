@@ -16,8 +16,10 @@ import (
 	"github.com/foxzi/autobrowser-client/go/internal/apperr"
 	"github.com/foxzi/autobrowser-client/go/internal/browser"
 	"github.com/foxzi/autobrowser-client/go/internal/config"
+	"github.com/foxzi/autobrowser-client/go/internal/cookies"
 	"github.com/foxzi/autobrowser-client/go/internal/engine"
 	"github.com/foxzi/autobrowser-client/go/internal/omap"
+	"github.com/foxzi/autobrowser-client/go/internal/profilecookies"
 	"github.com/foxzi/autobrowser-client/go/internal/profiles"
 	"github.com/foxzi/autobrowser-client/go/internal/scenario"
 )
@@ -94,6 +96,7 @@ var (
 		{name: "all", kind: kBool, def: false}}
 
 	pageIDQuery = field{name: "page_id", kind: kStr, nullable: true}
+	domainQuery = field{name: "domain", kind: kStr, nullable: true}
 )
 
 const profilePath = "/api/v1/profile/{name}"
@@ -119,6 +122,9 @@ func (s *Server) table() []route {
 		s.add("POST", profilePath+"/clear", clearModel, nil, s.clearProfile),
 		{method: "GET", parts: strings.Split(profilePath+"/export", "/"), raw: s.exportProfile},
 		{method: "POST", parts: strings.Split("/api/v1/profile/import", "/"), raw: s.importProfile},
+		{method: "POST", parts: strings.Split(profilePath+"/cookies", "/"), raw: s.importCookies},
+		{method: "GET", parts: strings.Split(profilePath+"/cookies", "/"), raw: s.exportCookies},
+		s.add("GET", profilePath+"/cookies/summary", nil, []field{domainQuery}, s.cookiesSummary),
 		s.add("POST", "/api/v1/browser/start", startModel, nil, s.browserStart),
 		s.add("GET", "/api/v1/sessions", nil, nil, func(*request) (any, error) {
 			return omap.New("success", true, "sessions", s.manager.List()), nil
@@ -373,6 +379,60 @@ func (s *Server) importProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, omap.New("success", true, "profile", filepath.Base(path), "path", path))
+}
+
+// maxCookieBytes caps the uploaded cookie file.
+const maxCookieBytes = 10 << 20
+
+// importCookies takes a cookie file (Netscape, Cookie-Editor JSON or
+// Playwright storageState) as the raw body; ?domain= limits the import and
+// ?replace=true drops the existing cookies (of the domain) first.
+func (s *Server) importCookies(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	replace := false
+	if v := q.Get("replace"); v != "" {
+		var err error
+		if replace, err = strconv.ParseBool(v); err != nil {
+			writeError(w, apperr.Invalid("replace must be true or false"))
+			return
+		}
+	}
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxCookieBytes))
+	if err != nil {
+		writeError(w, apperr.Invalid("Cannot read the cookie file: "+err.Error()))
+		return
+	}
+	res, err := profilecookies.Import(s.settings, r.PathValue("name"), data, "cookie file", q.Get("domain"), replace)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, 200, res)
+}
+
+// exportCookies answers the cookie file: ?format=json (default) or netscape.
+func (s *Server) exportCookies(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	format, ctype := q.Get("format"), "text/plain; charset=utf-8"
+	switch format {
+	case "", cookies.FormatJSON:
+		format, ctype = cookies.FormatJSON, "application/json"
+	case cookies.FormatNetscape:
+	default:
+		writeError(w, apperr.Invalid("format must be json or netscape"))
+		return
+	}
+	data, _, err := profilecookies.Export(s.settings, r.PathValue("name"), format, q.Get("domain"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", ctype)
+	_, _ = w.Write(data)
+}
+
+func (s *Server) cookiesSummary(r *request) (any, error) {
+	return profilecookies.List(s.settings, r.params["name"], r.queryStr("domain"))
 }
 
 func saveUpload(path string, body io.Reader) error {
