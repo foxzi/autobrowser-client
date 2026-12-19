@@ -15,7 +15,7 @@ import (
 var profileCommand = command{name: "profile", group: groupSetup, run: profileCmd,
 	usage: "[OPTIONS] SUBCOMMAND [ARGS]...",
 	help:  "Create, list, copy, clear, export and import persistent profiles.",
-	long: "A profile is <profiles.dir>/<name>/: the Chromium user-data dir plus fingerprint.json,\n" +
+	long: "A profile is <profiles.dir>/<name>/: the Chromium user-data dir plus fingerprint.json, profile.json,\n" +
 		"extensions/ and tabs.json. Names: letters, digits, space, '.', '_', '-', up to 64\n" +
 		"characters, not starting with '.'. rename, copy, delete, clear, export and\n" +
 		"import --force refuse while a session uses the profile. Results are JSON.\n" +
