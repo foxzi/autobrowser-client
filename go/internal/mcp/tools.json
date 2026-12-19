@@ -1628,6 +1628,128 @@
   }
  },
  {
+  "name": "browser_profile_list",
+  "description": "List browser profiles (with the proxy of each, password hidden) and the current one (null when no profile is used). Profiles are managed with the `autobrowser profile` CLI.",
+  "inputSchema": {
+   "properties": {},
+   "title": "browser_profile_listArguments",
+   "type": "object"
+  },
+  "outputSchema": {
+   "properties": {
+    "result": {
+     "title": "Result",
+     "type": "string"
+    }
+   },
+   "required": [
+    "result"
+   ],
+   "title": "browser_profile_listOutput",
+   "type": "object"
+  }
+ },
+ {
+  "name": "browser_profile_switch",
+  "description": "Close the browser and start a new one on another profile (cookies and storage of that profile). Fails with PROFILE_NOT_FOUND if the profile is missing and create is false, and with BROWSER_START_FAILED if another process uses it.",
+  "inputSchema": {
+   "properties": {
+    "profile": {
+     "description": "Profile name",
+     "title": "Profile",
+     "type": "string"
+    },
+    "create": {
+     "default": false,
+     "description": "Create the profile if it does not exist",
+     "title": "Create",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "profile"
+   ],
+   "title": "browser_profile_switchArguments",
+   "type": "object"
+  },
+  "outputSchema": {
+   "properties": {
+    "result": {
+     "title": "Result",
+     "type": "string"
+    }
+   },
+   "required": [
+    "result"
+   ],
+   "title": "browser_profile_switchOutput",
+   "type": "object"
+  }
+ },
+ {
+  "name": "browser_profile_proxy",
+  "description": "Get, set, clear or test the proxy stored in a profile (socks5, socks5h or http URL; results show it with the password hidden). The proxy is applied when a session starts, and the running session locks its profile: to change the proxy of the current profile call browser_close first (or browser_profile_switch to another profile); the next tool call starts the browser with the new proxy. set and clear fail with PROFILE_LOCKED while a process uses the profile. test looks up the exit IP, country and timezone through the proxy.",
+  "inputSchema": {
+   "properties": {
+    "action": {
+     "description": "get shows the proxy, set stores proxy, clear removes it, test checks it",
+     "enum": [
+      "get",
+      "set",
+      "clear",
+      "test"
+     ],
+     "title": "Action",
+     "type": "string"
+    },
+    "profile": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Profile name; the current profile by default",
+     "title": "Profile"
+    },
+    "proxy": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Proxy URL, e.g. socks5://user:pass@host:1080 (required for set)",
+     "title": "Proxy"
+    }
+   },
+   "required": [
+    "action"
+   ],
+   "title": "browser_profile_proxyArguments",
+   "type": "object"
+  },
+  "outputSchema": {
+   "properties": {
+    "result": {
+     "title": "Result",
+     "type": "string"
+    }
+   },
+   "required": [
+    "result"
+   ],
+   "title": "browser_profile_proxyOutput",
+   "type": "object"
+  }
+ },
+ {
   "name": "browser_close",
   "description": "Close the browser; the next tool call starts a fresh one.",
   "inputSchema": {

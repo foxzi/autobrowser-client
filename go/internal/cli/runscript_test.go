@@ -99,7 +99,7 @@ func TestRunScriptPrecedence(t *testing.T) {
 	if vp["width"] != 100 || vp["height"] != 200 {
 		t.Errorf("viewport %v", vp)
 	}
-	if p.overrides["proxy"].(map[string]any)["host"] != "sh" || p.profile != "sp" || !p.preserve {
+	if p.browserOpts.Proxy != "socks5://sh:1" || p.profile != "sp" || !p.preserve {
 		t.Errorf("scenario values lost: %+v", p)
 	}
 	if *p.browserOpts.Headless || p.browserOpts.UserAgent != "UA" || p.browserOpts.Profile != "sp" {
@@ -111,9 +111,13 @@ func TestRunScriptPrecedence(t *testing.T) {
 		t.Fatal(err)
 	}
 	vp = p.overrides["browser"].(map[string]any)["viewport"].(map[string]any)
-	px := p.overrides["proxy"].(map[string]any)
-	if vp["width"] != 3 || px["host"] != "fh" || px["scheme"] != "http" || px["port"] != 2 || p.profile != "fp" {
-		t.Errorf("flags lost: %v %v %s", vp, px, p.profile)
+	if vp["width"] != 3 || p.browserOpts.Proxy != "http://fh:2" || p.profile != "fp" {
+		t.Errorf("flags lost: %v %s %s", vp, p.browserOpts.Proxy, p.profile)
+	}
+	// "none" from the scenario reaches browser.Start unchanged
+	p, err = loadPlan(t, "session:\n  proxy: None\n"+base)
+	if err != nil || p.browserOpts.Proxy != "None" {
+		t.Errorf("none: %v %+v", err, p.browserOpts)
 	}
 	// defaults: nothing overridden, headless true
 	p, err = loadPlan(t, base)

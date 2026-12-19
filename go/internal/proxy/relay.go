@@ -59,8 +59,12 @@ type Relay struct {
 	builtin   *builtinRelay
 }
 
-// NewRelay is ProxyRelay(settings).
+// NewRelay is ProxyRelay(settings). socks5h is socks5: the relay always sends
+// the host name to the SOCKS server, so DNS is resolved remotely either way.
 func NewRelay(settings config.ProxySettings) *Relay {
+	if settings.Scheme == "socks5h" {
+		settings.Scheme = "socks5"
+	}
 	return &Relay{settings: settings, localHost: "127.0.0.1", localPort: settings.LocalPort}
 }
 

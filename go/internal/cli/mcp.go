@@ -4,11 +4,13 @@ import (
 	"context"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/foxzi/autobrowser-client/go/internal/mcp"
+	pxy "github.com/foxzi/autobrowser-client/go/internal/proxy"
 	"github.com/foxzi/autobrowser-client/go/internal/updater"
 )
 
@@ -41,8 +43,8 @@ func mcpCmd(e *env) error {
 	if headless != nil {
 		overrides["browser"] = map[string]any{"headless": *headless}
 	}
-	if proxy != "" {
-		if err := applyProxyURL(proxy, overrides); err != nil {
+	if proxy != "" && !strings.EqualFold(proxy, "none") {
+		if _, err := pxy.ParseChecked(proxy); err != nil {
 			return err
 		}
 	}
@@ -53,7 +55,7 @@ func mcpCmd(e *env) error {
 	updater.StartAutoUpdate(Version)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	err = mcp.New(settings, profile).Run(ctx, &sdk.StdioTransport{})
+	err = mcp.New(settings, profile, proxy).Run(ctx, &sdk.StdioTransport{})
 	if ctx.Err() != nil {
 		return nil
 	}

@@ -98,11 +98,6 @@ func (o *runOpts) overrides() (map[string]any, error) {
 	if o.timeout != nil {
 		ov["timeouts"] = map[string]any{"actionMs": *o.timeout, "navigationMs": *o.timeout}
 	}
-	if o.proxy != "" {
-		if err := applyProxyURL(o.proxy, ov); err != nil {
-			return nil, err
-		}
-	}
 	if o.viewport != "" {
 		vp, err := parseViewport(o.viewport)
 		if err != nil {
@@ -130,7 +125,7 @@ func runCmd(e *env) error {
 		return err
 	}
 	session, err := browser.Start(settings, browser.Options{URLs: o.urls, Profile: o.profile,
-		UserAgent: o.userAgent, Headless: o.headless})
+		UserAgent: o.userAgent, Headless: o.headless, Proxy: o.proxy})
 	if err != nil {
 		return err
 	}

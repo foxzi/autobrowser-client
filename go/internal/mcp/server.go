@@ -19,6 +19,8 @@ import (
 	"github.com/foxzi/autobrowser-client/go/internal/config"
 	"github.com/foxzi/autobrowser-client/go/internal/engine"
 	"github.com/foxzi/autobrowser-client/go/internal/omap"
+	"github.com/foxzi/autobrowser-client/go/internal/profiles"
+	"github.com/foxzi/autobrowser-client/go/internal/proxy"
 	"github.com/foxzi/autobrowser-client/go/internal/scenario"
 )
 
@@ -29,6 +31,8 @@ Refs come from the latest snapshot and go stale after the page changes.
 Use other locators with by="css" | "xpath" | "text" | ... when needed.
 On a Cloudflare "Just a moment" page call browser_solve_challenge.
 page_id is optional everywhere: the first tab is used by default.
+browser_profile_list shows the profiles, browser_profile_switch restarts the browser on another one,
+browser_profile_proxy gets, sets, clears or tests the proxy of a profile.
 `
 
 // toolsJSON is the tool list exactly as the Python server lists it
@@ -54,14 +58,15 @@ type toolFunc func(args *omap.Map) (result, error)
 type Server struct {
 	settings *config.Settings
 	profile  string
+	proxy    string // mcp --proxy: beats the profile proxy, "none" disables any
 	mu       sync.Mutex
 	sess     *browser.Session
 	sdk      *sdk.Server
 }
 
 // New builds the server (create_server); the browser starts on the first tool call.
-func New(settings *config.Settings, profile string) *Server {
-	s := &Server{settings: settings, profile: profile}
+func New(settings *config.Settings, profile, proxy string) *Server {
+	s := &Server{settings: settings, profile: profile, proxy: proxy}
 	s.sdk = sdk.NewServer(&sdk.Implementation{Name: "autobrowser"}, &sdk.ServerOptions{
 		Instructions: instructions,
 		Capabilities: &sdk.ServerCapabilities{
@@ -157,12 +162,112 @@ func (s *Server) session() (*browser.Session, error) {
 		s.sess.Close(false)
 		s.sess = nil
 	}
-	sess, err := browser.Start(s.settings, browser.Options{Profile: s.profile})
+	sess, err := browser.Start(s.settings, browser.Options{Profile: s.profile, Proxy: s.proxy})
 	if err != nil {
 		return nil, toolError("Browser start failed: " + err.Error())
 	}
 	s.sess = sess
 	return sess, nil
+}
+
+// nullable is v, or nil (JSON null) for an empty profile name.
+func nullable(v string) any {
+	if v == "" {
+		return nil
+	}
+	return v
+}
+
+func (s *Server) profileList() (result, error) {
+	s.mu.Lock()
+	current := s.profile
+	s.mu.Unlock()
+	return result{text: dumpsASCII(omap.New("current", nullable(current),
+		"profiles", profiles.List(s.settings.Profiles.Dir)))}, nil
+}
+
+// switchProfile closes the browser and starts a new one on the profile, so
+// a lock held by another process fails the call and not the next tool. On a
+// failed start the previous profile is back and the browser stays closed.
+func (s *Server) switchProfile(name string, create bool) (result, error) {
+	root := s.settings.Profiles.Dir
+	if err := profiles.ValidateName(name); err != nil {
+		return result{}, toolErr(err)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	created := false
+	if _, err := profiles.CheckExists(root, name); err != nil {
+		if !create {
+			return result{}, toolErr(apperr.New(apperr.ProfileNotFound,
+				err.Error()+"; pass create=true to create it"))
+		}
+		if _, err := profiles.Create(root, name); err != nil {
+			return result{}, toolErr(err)
+		}
+		created = true
+	}
+	previous := s.profile
+	info := omap.New("profile", name, "previous", nullable(previous), "created", created)
+	if s.sess != nil && s.sess.State() == browser.StateRunning && s.sess.ListPages().Len() > 0 && previous == name {
+		info.Set("note", "already the current profile; the browser was not restarted")
+		return result{text: dumpsASCII(info)}, nil
+	}
+	if s.sess != nil {
+		s.sess.Close(false)
+		s.sess = nil
+	}
+	s.profile = name
+	sess, err := browser.Start(s.settings, browser.Options{Profile: name, Proxy: s.proxy})
+	if err != nil {
+		s.profile = previous
+		return result{}, toolErr(err)
+	}
+	s.sess = sess
+	var pages *omap.Map
+	_ = sess.Call(func() error { pages = sess.ListPages(); return nil })
+	info.Set("pages", pages)
+	return result{text: dumpsASCII(info)}, nil
+}
+
+// profileProxy manages the proxy of a profile (the current one by default); a
+// running session locks its profile, so set and clear need browser_close first.
+func (s *Server) profileProxy(a *omap.Map) (result, error) {
+	name := str(a, "profile")
+	if name == "" {
+		s.mu.Lock()
+		name = s.profile
+		s.mu.Unlock()
+	}
+	if name == "" {
+		return result{}, toolError("profile is required: no profile is current")
+	}
+	root := s.settings.Profiles.Dir
+	var res *omap.Map
+	var err error
+	switch str(a, "action") {
+	case "get":
+		var masked any
+		if masked, err = profiles.MaskedProxy(root, name); err == nil {
+			res = omap.New("success", true, "profile", name, "proxy", masked)
+		}
+	case "set":
+		u := str(a, "proxy")
+		if err = profiles.SetProxy(root, name, u); err == nil {
+			res = omap.New("success", true, "profile", name, "proxy", proxy.Mask(u))
+		}
+	case "clear":
+		var cleared bool
+		if cleared, err = profiles.ClearProxy(root, name); err == nil {
+			res = omap.New("success", true, "profile", name, "cleared", cleared)
+		}
+	case "test":
+		res, err = profiles.TestProxy(root, s.settings.Proxy.Socks2httpBin, name)
+	}
+	if err != nil {
+		return result{}, toolErr(err)
+	}
+	return result{text: dumpsASCII(res)}, nil
 }
 
 func (s *Server) closeBrowser() {
@@ -580,7 +685,12 @@ func (s *Server) tools() map[string]toolFunc {
 			}
 			return s.step(a, step)
 		},
-		"browser_run_script": s.runScript,
+		"browser_run_script":   s.runScript,
+		"browser_profile_list": func(*omap.Map) (result, error) { return s.profileList() },
+		"browser_profile_switch": func(a *omap.Map) (result, error) {
+			return s.switchProfile(str(a, "profile"), boolean(a, "create"))
+		},
+		"browser_profile_proxy": s.profileProxy,
 		"browser_close": func(*omap.Map) (result, error) {
 			s.closeBrowser()
 			return result{text: "closed"}, nil

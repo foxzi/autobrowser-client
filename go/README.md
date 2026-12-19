@@ -27,7 +27,8 @@ autobrowser serve                                # HTTP API
 ```
 
 Commands: `version`, `show-config`, `validate-script`, `run-script`, `run`, `serve`, `mcp`,
-`install`, `install-skill`, `update [--check]`, `generate-fingerprint`, `extension add|list|remove`, `help`.
+`install`, `install-skill`, `update [--check]`, `generate-fingerprint`, `extension add|list|remove`,
+`profile create|list|info|rename|copy|delete|clear|export|import|cookies|proxy` (see [docs/profiles.md](../docs/profiles.md)), `help`.
 `--var` is repeatable. The result JSON goes to stdout or to the `-o` file.
 
 ## Browser binary lookup
@@ -48,6 +49,9 @@ The free build 146 is downloaded; clearcote is recommended instead.
 - Before click, fill and similar actions only "attached" and "visible" are checked (not stable, enabled or receives events).
 - `fingerprint.json` is parsed with strict types and no extra keys; an invalid file is logged and regenerated.
 - The proxy relay masks the password in logs (`***`).
+- A profile name is letters, digits, space, `.`, `_`, `-`, up to 64 characters, not starting with `.`; it is checked everywhere a profile is accepted.
+- The proxy of a profile is stored in plain text in `<profiles.dir>/<name>/profile.json` (mode 0600); `--proxy` and `session.proxy` win over it, `--proxy none` turns every proxy off.
+- `profile cookies` starts the profile in a headless browser, so the profile must be unused; session cookies are imported as persistent for 30 days. Cookies of a profile moved between operating systems may not decrypt (not tested).
 - The geoip lookup goes through the configured proxy URL; the proxy environment variables (including `ALL_PROXY`) are ignored then.
 - A browser download fails after 60 s without incoming data (stall timeout).
 

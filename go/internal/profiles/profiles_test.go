@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/foxzi/autobrowser-client/go/internal/apperr"
@@ -98,5 +99,25 @@ func TestCheckExists(t *testing.T) {
 		if want := "Profile '" + name + "' not found at " + filepath.Join(root, name); ae.Message != want {
 			t.Fatalf("message %q", ae.Message)
 		}
+	}
+}
+
+func TestValidateName(t *testing.T) {
+	for _, name := range []string{"work", "a", "my profile", "v1.2_x-y", "профиль", "1"} {
+		if err := ValidateName(name); err != nil {
+			t.Errorf("%q: %v", name, err)
+		}
+	}
+	long := strings.Repeat("a", MaxNameLen+1)
+	for _, name := range []string{"", ".", "..", ".hidden", "../x", "a/b", `a\b`, "/abs", " x", "x ", "a:b",
+		"a*b", "a\x00b", "a\nb", long} {
+		err := ValidateName(name)
+		var ae *apperr.Error
+		if !errors.As(err, &ae) || ae.Code != apperr.InvalidArgument {
+			t.Errorf("%q: expected INVALID_ARGUMENT, got %v", name, err)
+		}
+	}
+	if _, err := CheckExists(t.TempDir(), "../x"); err == nil {
+		t.Error("CheckExists accepted ../x")
 	}
 }

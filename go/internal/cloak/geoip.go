@@ -86,10 +86,27 @@ var countryLocale = map[string]string{
 	"SC": "en-SC",
 }
 
+// Geo is the exit IP seen through a proxy and what the GeoIP database knows
+// about it; Latency is the time of the exit IP discovery.
+type Geo struct {
+	IP, Country, Timezone, Locale string
+	Latency                       time.Duration
+}
+
 // ResolveProxyGeo is cloakbrowser.geoip.resolve_proxy_geo: the timezone and
 // locale of the exit IP seen through proxyURL, or of the machine's own public IP
 // when proxyURL is empty. The timezone is "" when the database has none.
 func ResolveProxyGeo(proxyURL string) (timezone, locale string, err error) {
+	g, err := LookupProxyGeo(proxyURL)
+	if err != nil {
+		return "", "", err
+	}
+	return g.Timezone, g.Locale, nil
+}
+
+// LookupProxyGeo is ResolveProxyGeo with the exit IP, the country and the
+// latency of the discovery.
+func LookupProxyGeo(proxyURL string) (*Geo, error) {
 	// Ensure the DB first: the download must not be bounded by the resolution
 	// timeout (a first-use ~70 MB fetch legitimately outlasts it).
 	dbPath := ensureGeoipDB()
@@ -101,7 +118,9 @@ func ResolveProxyGeo(proxyURL string) (timezone, locale string, err error) {
 	}
 	expired := func() bool { return !deadline.IsZero() && !time.Now().Before(deadline) }
 
+	started := time.Now()
 	ip := resolveExitIP(proxyURL, deadline)
+	latency := time.Since(started)
 	// Hostname fallback only applies to a proxy. A private address (a local
 	// forwarding proxy, a LAN gateway) is never the exit.
 	if ip == "" && proxyURL != "" && !expired() {
@@ -113,27 +132,27 @@ func ResolveProxyGeo(proxyURL string) (timezone, locale string, err error) {
 	}
 	if ip == "" || expired() {
 		if !deadline.IsZero() && expired() {
-			return "", "", fmt.Errorf("GeoIP resolution timed out after %.1fs", timeout)
+			return nil, fmt.Errorf("GeoIP resolution timed out after %.1fs", timeout)
 		}
-		return "", "", errors.New("GeoIP resolution failed: could not discover the egress IP")
+		return nil, errors.New("GeoIP resolution failed: could not discover the egress IP")
 	}
 
 	if dbPath == "" {
-		return "", "", errors.New("GeoIP resolution failed: GeoIP database is unavailable")
+		return nil, errors.New("GeoIP resolution failed: GeoIP database is unavailable")
 	}
 
 	timezone, country, err := lookupCity(dbPath, ip)
 	if err != nil {
-		return "", "", fmt.Errorf("GeoIP lookup failed for %s: %s", ip, err)
+		return nil, fmt.Errorf("GeoIP lookup failed for %s: %s", ip, err)
 	}
-	locale = countryLocale[country]
+	locale := countryLocale[country]
 	if locale == "" {
 		// Map gap, not a lookup failure: do not abort the launch over it.
 		slog.Warn(fmt.Sprintf("GeoIP: no locale for country %s (IP %s), using en-US", pyStr(country), ip))
 		locale = "en-US"
 	}
 	slog.Debug(fmt.Sprintf("GeoIP: %s -> tz=%s, country=%s, locale=%s", ip, pyStr(timezone), pyStr(country), locale))
-	return timezone, locale, nil
+	return &Geo{IP: ip, Country: country, Timezone: timezone, Locale: locale, Latency: latency}, nil
 }
 
 // pyStr formats an empty value like Python's None in log lines.

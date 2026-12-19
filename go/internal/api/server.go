@@ -74,6 +74,9 @@ func (e *internalError) Error() string { return e.msg }
 var statusOf = map[apperr.Code]int{
 	apperr.SessionNotFound:     404,
 	apperr.PageNotFound:        404,
+	apperr.ProfileNotFound:     404,
+	apperr.ProfileExists:       409,
+	apperr.ProfileLocked:       409,
 	apperr.BrowserStartFailed:  502,
 	apperr.Timeout:             504,
 	apperr.ConfigErr:           400,
@@ -254,6 +257,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handle(w http.ResponseWriter, r *http.Request, rt *route, params map[string]string) {
 	if rt.raw != nil {
+		for k, v := range params {
+			r.SetPathValue(k, v)
+		}
 		rt.raw(w, r)
 		return
 	}

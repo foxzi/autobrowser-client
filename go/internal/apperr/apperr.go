@@ -11,6 +11,8 @@ const (
 	SessionNotFound     Code = "SESSION_NOT_FOUND"
 	BrowserStartFailed  Code = "BROWSER_START_FAILED"
 	ProfileNotFound     Code = "PROFILE_NOT_FOUND"
+	ProfileExists       Code = "PROFILE_EXISTS"
+	ProfileLocked       Code = "PROFILE_LOCKED"
 	PageNotFound        Code = "PAGE_NOT_FOUND"
 	ActionFailed        Code = "ACTION_FAILED"
 	Timeout             Code = "TIMEOUT"

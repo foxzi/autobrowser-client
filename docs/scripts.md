@@ -124,6 +124,8 @@ session:
 
 > The CLI flags `--proxy`, `--viewport`, and `--preserve-session` override the values set in the scenario file.
 
+`session.profile` must be a valid profile name (letters, digits, space, `.`, `_`, `-`, up to 64 characters, not starting with `.`), otherwise the scenario fails validation. Without `session.proxy` and `--proxy` the proxy of the profile is used, then the proxy of the config; `proxy: none` turns every proxy off. See [profiles.md](profiles.md#profile-proxy).
+
 > When an Android User-Agent is specified, the browser context is automatically configured with `is_mobile: true` and `has_touch: true`, enabling mobile viewport behavior and touch event emulation.
 
 #### Fingerprint overrides
@@ -773,6 +775,8 @@ session:
 ```
 
 > CLI-флаги `--proxy`, `--viewport` и `--preserve-session` имеют приоритет над значениями из файла сценария.
+
+`session.profile` должен быть допустимым именем профиля (буквы, цифры, пробел, `.`, `_`, `-`, до 64 символов, без точки в начале), иначе сценарий не пройдёт валидацию. Без `session.proxy` и `--proxy` используется прокси профиля, затем прокси из конфига; `proxy: none` отключает все прокси. См. [profiles.md](profiles.md#прокси-профиля).
 
 > При указании Android User-Agent контекст браузера автоматически настраивается с `is_mobile: true` и `has_touch: true`, включая мобильное поведение viewport и эмуляцию тач-событий.
 

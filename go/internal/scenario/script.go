@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/foxzi/autobrowser-client/go/internal/omap"
+	"github.com/foxzi/autobrowser-client/go/internal/profiles"
 )
 
 // blockKeys are checked in this order to tell a control block from a step.
@@ -165,6 +166,11 @@ func parseSession(p *parser, loc []string, v any) SessionConfig {
 		"preserveSession", "fingerprint")
 	s.Headless = o.boolOr("headless", true)
 	s.Profile = o.strOr("profile")
+	if s.Profile != "" {
+		if err := profiles.ValidateName(s.Profile); err != nil {
+			p.valueError(join(loc, "profile"), err.Error())
+		}
+	}
 	s.ProfileDir = o.strOr("profileDir")
 	s.UserAgent = o.strOr("userAgent")
 	s.Proxy = o.strOr("proxy")

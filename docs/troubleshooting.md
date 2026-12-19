@@ -228,6 +228,28 @@ ls ~/.autobrowser/browsers/clearcote-*/
 ldd ~/.autobrowser/browsers/clearcote-*/chrome | grep "not found"
 ```
 
+### 18. PROFILE_LOCKED: the profile is in use
+
+Symptom: `rename`, `copy`, `delete`, `clear`, `export`, `import --force`, `profile proxy set|clear` or `profile cookies` fail with `PROFILE_LOCKED` (HTTP 409 in the API) and `locked by PID <pid>`; `mcp` fails with `BROWSER_START_FAILED` on a locked profile.
+
+Cause: a session (CLI run, `serve` session, `mcp` browser) holds the profile lock `profile.lock`. Stop it (`browser_close` in MCP, `POST /api/v1/session/{id}/stop` in the API), then repeat the command. `autobrowser profile list` shows the holder in `lockedBy`. A lock of a dead process is taken over automatically.
+
+### 19. Imported cookies do not work or do not decrypt
+
+- `profile cookies import` reports `sessionConverted`: cookies without an expiry were made persistent for 30 days, because Chromium deletes session cookies of a persistent profile at the next start. Chromium also caps the expiry of any cookie to about 400 days.
+- Check what was skipped: `skipped` in the result lists expired cookies, bad Netscape lines and cookies Chromium rejected. Check what is stored with `autobrowser profile cookies list NAME`.
+- `Unknown cookie file format` means the file has no cookie at all (empty, HTML, a different JSON). Supported: Netscape `cookies.txt`, Cookie-Editor / EditThisCookie JSON, Playwright `storageState`.
+- A site may bind the session to the IP, the user agent or the fingerprint of the browser that created it: use the same proxy and expect a logout if they differ.
+- A profile moved from Linux to macOS or Windows (or back) may not decrypt its cookies: Chromium encrypts them with an OS-dependent key. Moving between Linux containers works (`--password-store=basic`); between operating systems it was not tested. Re-import the cookies from a file instead.
+
+### 20. The profile proxy is ignored or used when it should not be
+
+The proxy of a session is, in order: `--proxy` / `session.proxy`, the proxy of the profile (`profile.json`), the proxy of the config. `--proxy none` (or `session.proxy: none`) turns all of them off for the run. Check with `autobrowser profile proxy show NAME` and `proxy test NAME` (exit IP, country, timezone). `set` and `clear` need an unused profile; in MCP call `browser_close` first, the next tool call starts the browser with the new proxy. The log line `Using proxy from profile 'NAME'` shows when the profile proxy is used. The password of the profile proxy is stored in plain text in `profile.json` (mode 0600).
+
+### 21. Invalid profile name
+
+`Invalid profile name '...'` (`INVALID_ARGUMENT`): letters, digits, space, `.`, `_`, `-`, up to 64 characters, not starting with `.` and without leading or trailing space. Names like `../x` or `a/b` are rejected everywhere, see [profiles.md](profiles.md#profile-names).
+
 ## Русский
 
 Здесь собраны сложные случаи, которые встречались на практике (Cloudflare, прокси, движки), и способы с ними справиться. Все рекомендации проверены на реальных сайтах, но в другой день и в другой сети результат может отличаться.
@@ -455,3 +477,25 @@ sudo apt-get install -y libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libasou
 ls ~/.autobrowser/browsers/clearcote-*/
 ldd ~/.autobrowser/browsers/clearcote-*/chrome | grep "not found"
 ```
+
+### 18. PROFILE_LOCKED: профиль используется
+
+Симптом: `rename`, `copy`, `delete`, `clear`, `export`, `import --force`, `profile proxy set|clear` или `profile cookies` завершаются ошибкой `PROFILE_LOCKED` (HTTP 409 в API) и `locked by PID <pid>`; `mcp` на занятом профиле даёт `BROWSER_START_FAILED`.
+
+Причина: сессия (запуск CLI, сессия `serve`, браузер `mcp`) держит блокировку профиля `profile.lock`. Остановите её (`browser_close` в MCP, `POST /api/v1/session/{id}/stop` в API) и повторите команду. `autobrowser profile list` показывает владельца в `lockedBy`. Блокировка умершего процесса перехватывается автоматически.
+
+### 19. Импортированные cookies не работают или не расшифровываются
+
+- `profile cookies import` сообщает `sessionConverted`: cookies без срока сделаны постоянными на 30 дней, потому что Chromium удаляет сессионные cookies постоянного профиля при следующем запуске. Кроме того, Chromium ограничивает срок любой cookie примерно 400 днями.
+- Посмотрите, что пропущено: `skipped` в результате перечисляет истёкшие cookies, неверные строки Netscape и cookies, отклонённые Chromium. Что сохранено, показывает `autobrowser profile cookies list NAME`.
+- `Unknown cookie file format` значит, что в файле нет ни одной cookie (пустой файл, HTML, другой JSON). Поддерживаются Netscape `cookies.txt`, JSON Cookie-Editor / EditThisCookie, Playwright `storageState`.
+- Сайт может привязывать сессию к IP, user agent или отпечатку браузера, в котором она создана: используйте тот же прокси и учтите возможный выход из аккаунта, если они различаются.
+- Профиль, перенесённый с Linux на macOS или Windows (или обратно), может не расшифровать свои cookies: Chromium шифрует их ключом, зависящим от ОС. Перенос между Linux-контейнерами работает (`--password-store=basic`); между операционными системами не тестировался. Импортируйте cookies заново из файла.
+
+### 20. Прокси профиля игнорируется или применяется не вовремя
+
+Прокси сессии - по порядку: `--proxy` / `session.proxy`, прокси профиля (`profile.json`), прокси из конфига. `--proxy none` (или `session.proxy: none`) отключает все на время запуска. Проверьте через `autobrowser profile proxy show NAME` и `proxy test NAME` (выходной IP, страна, часовой пояс). `set` и `clear` требуют неиспользуемый профиль; в MCP сначала вызовите `browser_close`, следующий вызов инструмента запустит браузер с новым прокси. Строка лога `Using proxy from profile 'NAME'` показывает, что используется прокси профиля. Пароль прокси профиля хранится открытым текстом в `profile.json` (права 0600).
+
+### 21. Недопустимое имя профиля
+
+`Invalid profile name '...'` (`INVALID_ARGUMENT`): буквы, цифры, пробел, `.`, `_`, `-`, до 64 символов, без точки в начале и без пробелов по краям. Имена вроде `../x` или `a/b` отклоняются везде, см. [profiles.md](profiles.md#имена-профилей).

@@ -84,16 +84,15 @@ func TestFingerprintPlatform(t *testing.T) {
 
 func TestWebrtcPolicy(t *testing.T) {
 	s := &config.Settings{}
-	if got := webrtcPolicy(s); got != "" {
+	if got := webrtcPolicy(s, false); got != "" {
 		t.Errorf("none: %q", got)
 	}
-	s.Proxy.Enabled = true
-	if got := webrtcPolicy(s); got != "disable_non_proxied_udp" {
+	if got := webrtcPolicy(s, true); got != "disable_non_proxied_udp" {
 		t.Errorf("proxy: %q", got)
 	}
 	p := "default"
 	s.Browser.WebrtcPolicy = &p
-	if got := webrtcPolicy(s); got != "default" {
+	if got := webrtcPolicy(s, true); got != "default" {
 		t.Errorf("explicit: %q", got)
 	}
 }
@@ -332,5 +331,44 @@ func TestApplyGPUOptions(t *testing.T) {
 	applyGPUOptions(fp, "clearcote", config.FingerprintOptions{GpuRenderer: &r})
 	if fp.WebglVendor != "V" || fp.WebglRenderer != r {
 		t.Errorf("partial: %q %q", fp.WebglVendor, fp.WebglRenderer)
+	}
+}
+
+func TestEffectiveProxy(t *testing.T) {
+	host := "g.example"
+	global := config.ProxySettings{Enabled: true, Scheme: "http", Host: &host, LocalPort: 7}
+	off := config.ProxySettings{Scheme: "http", Host: &host}
+	cases := []struct {
+		name, opt, profile string
+		global             config.ProxySettings
+		wantHost           string // "" = no proxy
+		wantSource         string
+	}{
+		{"global", "", "", global, "g.example", sourceSettings},
+		{"no proxy", "", "", off, "", sourceSettings},
+		{"profile over global", "", "socks5://p.example:1080", global, "p.example", sourceProfile},
+		{"profile over disabled global", "", "socks5h://p.example:1080", off, "p.example", sourceProfile},
+		{"option over profile", "http://o.example:3128", "socks5://p.example:1080", global, "o.example", sourceOption},
+		{"none over profile", "none", "socks5://p.example:1080", global, "", ""},
+		{"NONE over global", "NoNe", "", global, "", ""},
+	}
+	for _, c := range cases {
+		p, source, err := effectiveProxy(c.opt, c.profile, c.global)
+		if err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+		if c.wantHost == "" && p.Enabled || c.wantHost != "" && (!p.Enabled || *p.Host != c.wantHost) || source != c.wantSource {
+			t.Errorf("%s: %+v %q", c.name, p, source)
+		}
+	}
+	p, _, _ := effectiveProxy("", "socks5://u:p@p.example:1080", global)
+	if p.LocalPort != 7 || *p.Username != "u" || *p.Password != "p" || *p.Port != 1080 {
+		t.Errorf("profile proxy settings: %+v", p)
+	}
+	for _, bad := range []string{"http://", "ftp://h:1", "socks5://h:abc"} {
+		if _, _, err := effectiveProxy(bad, "", global); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
 	}
 }
