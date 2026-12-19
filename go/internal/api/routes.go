@@ -21,6 +21,7 @@ import (
 	"github.com/foxzi/autobrowser-client/go/internal/omap"
 	"github.com/foxzi/autobrowser-client/go/internal/profilecookies"
 	"github.com/foxzi/autobrowser-client/go/internal/profiles"
+	"github.com/foxzi/autobrowser-client/go/internal/proxy"
 	"github.com/foxzi/autobrowser-client/go/internal/scenario"
 )
 
@@ -91,6 +92,7 @@ var (
 	newTabModel     = []field{{name: "url", kind: kStr, nullable: true}}
 	profileModel    = []field{{name: "name", kind: kStr, required: true}}
 	newNameModel    = []field{{name: "newName", kind: kStr, required: true}}
+	proxyModel      = []field{{name: "proxy", kind: kStr, required: true}}
 	clearModel      = []field{{name: "cookies", kind: kBool, def: false}, {name: "cache", kind: kBool, def: false},
 		{name: "storage", kind: kBool, def: false}, {name: "history", kind: kBool, def: false},
 		{name: "all", kind: kBool, def: false}}
@@ -120,6 +122,10 @@ func (s *Server) table() []route {
 		s.add("POST", profilePath+"/copy", newNameModel, nil, s.copyProfile),
 		s.add("DELETE", profilePath, nil, nil, s.deleteProfile),
 		s.add("POST", profilePath+"/clear", clearModel, nil, s.clearProfile),
+		s.add("GET", profilePath+"/proxy", nil, nil, s.getProfileProxy),
+		s.add("PUT", profilePath+"/proxy", proxyModel, nil, s.setProfileProxy),
+		s.add("DELETE", profilePath+"/proxy", nil, nil, s.clearProfileProxy),
+		s.add("POST", profilePath+"/proxy/test", nil, nil, s.testProfileProxy),
 		{method: "GET", parts: strings.Split(profilePath+"/export", "/"), raw: s.exportProfile},
 		{method: "POST", parts: strings.Split("/api/v1/profile/import", "/"), raw: s.importProfile},
 		{method: "POST", parts: strings.Split(profilePath+"/cookies", "/"), raw: s.importCookies},
@@ -315,6 +321,36 @@ func (s *Server) clearProfile(r *request) (any, error) {
 		return nil, err
 	}
 	return omap.New("success", true, "profile", name, "cleared", kinds, "removed", removed), nil
+}
+
+func (s *Server) getProfileProxy(r *request) (any, error) {
+	name := r.params["name"]
+	masked, err := profiles.MaskedProxy(s.settings.Profiles.Dir, name)
+	if err != nil {
+		return nil, err
+	}
+	return omap.New("success", true, "profile", name, "proxy", masked), nil
+}
+
+func (s *Server) setProfileProxy(r *request) (any, error) {
+	name, u := r.params["name"], r.str("proxy")
+	if err := profiles.SetProxy(s.settings.Profiles.Dir, name, u); err != nil {
+		return nil, err
+	}
+	return omap.New("success", true, "profile", name, "proxy", proxy.Mask(u)), nil
+}
+
+func (s *Server) clearProfileProxy(r *request) (any, error) {
+	name := r.params["name"]
+	cleared, err := profiles.ClearProxy(s.settings.Profiles.Dir, name)
+	if err != nil {
+		return nil, err
+	}
+	return omap.New("success", true, "profile", name, "cleared", cleared), nil
+}
+
+func (s *Server) testProfileProxy(r *request) (any, error) {
+	return profiles.TestProxy(s.settings.Profiles.Dir, s.settings.Proxy.Socks2httpBin, r.params["name"])
 }
 
 // exportProfile streams the zip; it is built in a temp file first so that a

@@ -76,7 +76,7 @@ func TestListTools(t *testing.T) {
 	if err := json.Unmarshal(toolsJSON, &want); err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Tools) != len(want) || len(want) != 28 {
+	if len(res.Tools) != len(want) || len(want) != 29 {
 		t.Fatalf("%d tools, want %d", len(res.Tools), len(want))
 	}
 	byName := map[string]*sdk.Tool{}
@@ -192,6 +192,48 @@ func TestProfileTools(t *testing.T) {
 	}
 	if cur, _ := list(); cur != nil {
 		t.Errorf("current %v after a failed switch", cur)
+	}
+}
+
+func TestProfileProxyTool(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "profiles")
+	c := connect(t, defaultSettings(t, map[string]string{"AUTOBROWSER_PROFILE_DIR": root}))
+	if err := os.MkdirAll(filepath.Join(root, "a"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	proxyCall := func(args map[string]any) (string, bool) {
+		t.Helper()
+		args["profile"] = "a"
+		return call(t, c, "browser_profile_proxy", args)
+	}
+	if got, isErr := proxyCall(map[string]any{"action": "get"}); isErr || got != "{\"success\": true, \"profile\": \"a\", \"proxy\": null}" {
+		t.Errorf("get: %v %q", isErr, got)
+	}
+	got, isErr := proxyCall(map[string]any{"action": "set", "proxy": "socks5://user:secret@h:1080"})
+	if isErr || strings.Contains(got, "secret") || !strings.Contains(got, "socks5://user:***@h:1080") {
+		t.Errorf("set: %v %q", isErr, got)
+	}
+	if data, err := os.ReadFile(filepath.Join(root, "a", "profile.json")); err != nil || !strings.Contains(string(data), "secret") {
+		t.Errorf("profile.json: %v %s", err, data)
+	}
+	got, isErr = call(t, c, "browser_profile_list", nil)
+	if isErr || strings.Contains(got, "secret") || !strings.Contains(got, "socks5://user:***@h:1080") {
+		t.Errorf("list: %v %q", isErr, got)
+	}
+	if got, isErr = proxyCall(map[string]any{"action": "set", "proxy": "ftp://h:1"}); !isErr || !strings.Contains(got, "INVALID_ARGUMENT") {
+		t.Errorf("invalid url: %v %q", isErr, got)
+	}
+	if got, isErr = proxyCall(map[string]any{"action": "clear"}); isErr || !strings.Contains(got, `"cleared": true`) {
+		t.Errorf("clear: %v %q", isErr, got)
+	}
+	if got, isErr = proxyCall(map[string]any{"action": "get"}); isErr || !strings.Contains(got, `"proxy": null`) {
+		t.Errorf("get after clear: %v %q", isErr, got)
+	}
+	if got, isErr = proxyCall(map[string]any{"action": "test"}); !isErr || !strings.Contains(got, "has no proxy") {
+		t.Errorf("test without proxy: %v %q", isErr, got)
+	}
+	if got, isErr = call(t, c, "browser_profile_proxy", map[string]any{"action": "get"}); !isErr || !strings.Contains(got, "profile is required") {
+		t.Errorf("no profile: %v %q", isErr, got)
 	}
 }
 

@@ -59,6 +59,7 @@ There is one browser per server process. It starts on the first call and closes 
 | `browser_run_script` | run a multi-step YAML scenario in one call |
 | `browser_profile_list` | list profiles and the current one |
 | `browser_profile_switch` | restart the browser on another profile (`profile`, `create`) |
+| `browser_profile_proxy` | get, set, clear or test the proxy of a profile (`action`, `profile`, `proxy`) |
 | `browser_close` | close the browser |
 
 Element tools take `target` and `by`. By default `target` is a ref from the latest snapshot (`e12`). With `by` set to `css`, `xpath`, `text`, `id`, `name`, `class` or `attribute` it is a locator value.
@@ -82,6 +83,8 @@ Failures come back as tool errors with the browser's message, for example a time
 `browser_profile_list` takes no arguments and returns `{"current": "name" | null, "profiles": [{"name", "path", "sizeBytes", "lockedBy", "extensions", "modified"}]}`; `current` is the `--profile` of the server or the last switch, `null` without a profile.
 
 `browser_profile_switch` takes `profile` (required) and `create` (default false). It closes the current browser (tabs and state are lost, as in `browser_close`), then starts a new one on that profile right away, so a profile used by another process fails the call with `BROWSER_START_FAILED` (`locked by PID N`) and not the next tool. A missing profile gives `PROFILE_NOT_FOUND` unless `create` is true; an invalid name gives `INVALID_ARGUMENT`. If the start fails, the previous profile stays current and the browser stays closed (the next tool starts it as usual). If the profile is already current and the browser runs, nothing restarts and the result has a `note`. It returns `{"profile", "previous", "created", "pages"}`. Create, rename, copy, delete, clear, export and import profiles with the CLI: `autobrowser profile create|list|info|rename|copy|delete|clear|export|import`.
+
+`browser_profile_proxy` takes `action` (required: `get`, `set`, `clear` or `test`), `profile` (default: the current profile; an error when there is none) and `proxy` (the URL for `set`: socks5, socks5h or http). Results show the proxy with the password hidden, and `browser_profile_list` shows it in each entry. `test` returns `{"success", "profile", "proxy", "ip", "country", "timezone", "latencyMs"}`. The proxy is applied when a session starts, and the running session locks its profile: `set` and `clear` on the current profile fail with `PROFILE_LOCKED` until you call `browser_close` (or `browser_profile_switch` to another profile); the next tool call starts the browser with the new proxy.
 
 #### `browser_run_script`
 
@@ -172,6 +175,7 @@ autobrowser mcp [--headless/--headed] [--profile NAME] [--proxy socks5://user:pa
 | `browser_run_script` | выполнить многошаговый YAML-сценарий одним вызовом |
 | `browser_profile_list` | список профилей и текущий профиль |
 | `browser_profile_switch` | перезапустить браузер на другом профиле (`profile`, `create`) |
+| `browser_profile_proxy` | показать, задать, удалить или проверить прокси профиля (`action`, `profile`, `proxy`) |
 | `browser_close` | закрыть браузер |
 
 Инструменты для элементов принимают `target` и `by`. По умолчанию `target` — это ref из последнего snapshot (`e12`). Если `by` равен `css`, `xpath`, `text`, `id`, `name`, `class` или `attribute`, то `target` — значение локатора.
@@ -195,6 +199,8 @@ autobrowser mcp [--headless/--headed] [--profile NAME] [--proxy socks5://user:pa
 `browser_profile_list` не принимает аргументов и возвращает `{"current": "имя" | null, "profiles": [{"name", "path", "sizeBytes", "lockedBy", "extensions", "modified"}]}`; `current` — это `--profile` сервера или последний switch, `null` без профиля.
 
 `browser_profile_switch` принимает `profile` (обязательно) и `create` (по умолчанию false). Он закрывает текущий браузер (вкладки и состояние теряются, как при `browser_close`) и сразу запускает новый на этом профиле, поэтому профиль, занятый другим процессом, даёт ошибку этого вызова `BROWSER_START_FAILED` (`locked by PID N`), а не следующего инструмента. Если профиля нет, будет `PROFILE_NOT_FOUND`, если только `create` не равен true; неверное имя даёт `INVALID_ARGUMENT`. Если запуск не удался, текущим остаётся прежний профиль, а браузер закрыт (следующий инструмент запустит его как обычно). Если профиль уже текущий и браузер работает, перезапуска нет, а в результате есть `note`. Возвращает `{"profile", "previous", "created", "pages"}`. Создавать, переименовывать, копировать, удалять, очищать, экспортировать и импортировать профили можно через CLI: `autobrowser profile create|list|info|rename|copy|delete|clear|export|import`.
+
+`browser_profile_proxy` принимает `action` (обязательно: `get`, `set`, `clear` или `test`), `profile` (по умолчанию текущий профиль; ошибка, если его нет) и `proxy` (URL для `set`: socks5, socks5h или http). В результатах прокси показан со скрытым паролем, а `browser_profile_list` показывает его в каждой записи. `test` возвращает `{"success", "profile", "proxy", "ip", "country", "timezone", "latencyMs"}`. Прокси применяется при старте сессии, а работающая сессия занимает свой профиль: `set` и `clear` для текущего профиля дают `PROFILE_LOCKED`, пока вы не вызовете `browser_close` (или `browser_profile_switch` на другой профиль); следующий вызов инструмента запустит браузер с новым прокси.
 
 #### `browser_run_script`
 

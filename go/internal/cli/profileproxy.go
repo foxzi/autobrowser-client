@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/foxzi/autobrowser-client/go/internal/apperr"
-	"github.com/foxzi/autobrowser-client/go/internal/cloak"
 	"github.com/foxzi/autobrowser-client/go/internal/config"
 	"github.com/foxzi/autobrowser-client/go/internal/omap"
 	"github.com/foxzi/autobrowser-client/go/internal/profiles"
@@ -56,7 +54,7 @@ func proxyCmd(e *env, configPath string, args []string) error {
 			res = omap.New("success", true, "profile", pos[0], "cleared", cleared)
 		}
 	case "test":
-		res, err = testProxy(s, pos[0])
+		res, err = profiles.TestProxy(s.Profiles.Dir, s.Proxy.Socks2httpBin, pos[0])
 	}
 	if err != nil {
 		return err
@@ -65,50 +63,10 @@ func proxyCmd(e *env, configPath string, args []string) error {
 	return nil
 }
 
-func profileProxy(s *config.Settings, name string) (string, error) {
-	dir, err := profiles.CheckExists(s.Profiles.Dir, name)
-	if err != nil {
-		return "", err
-	}
-	return profiles.ReadProxy(dir)
-}
-
 func showProxy(s *config.Settings, name string) (*omap.Map, error) {
-	u, err := profileProxy(s, name)
+	masked, err := profiles.MaskedProxy(s.Profiles.Dir, name)
 	if err != nil {
 		return nil, err
-	}
-	var masked any
-	if u != "" {
-		masked = proxy.Mask(u)
 	}
 	return omap.New("success", true, "profile", name, "proxy", masked, "source", "profile"), nil
-}
-
-// testProxy looks up the exit IP through the profile proxy with the relay and
-// the GeoIP code of the browser start; the profile need not be unused.
-func testProxy(s *config.Settings, name string) (*omap.Map, error) {
-	u, err := profileProxy(s, name)
-	if err != nil {
-		return nil, err
-	}
-	if u == "" {
-		return nil, apperr.Invalid(fmt.Sprintf("Profile '%s' has no proxy; set one with: profile proxy set %s URL", name, name))
-	}
-	ps, err := proxy.ParseChecked(u)
-	if err != nil {
-		return nil, err
-	}
-	ps.Socks2httpBin = s.Proxy.Socks2httpBin
-	relay := proxy.NewRelay(ps)
-	if err := relay.Start(); err != nil {
-		return nil, err
-	}
-	defer relay.Stop()
-	g, err := cloak.LookupProxyGeo(relay.HTTPProxyURL())
-	if err != nil {
-		return nil, apperr.New(apperr.ActionFailed, "Proxy test failed: "+err.Error())
-	}
-	return omap.New("success", true, "profile", name, "proxy", proxy.Mask(u), "ip", g.IP,
-		"country", g.Country, "timezone", g.Timezone, "latencyMs", g.Latency.Milliseconds()), nil
 }

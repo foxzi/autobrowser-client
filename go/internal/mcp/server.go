@@ -20,6 +20,7 @@ import (
 	"github.com/foxzi/autobrowser-client/go/internal/engine"
 	"github.com/foxzi/autobrowser-client/go/internal/omap"
 	"github.com/foxzi/autobrowser-client/go/internal/profiles"
+	"github.com/foxzi/autobrowser-client/go/internal/proxy"
 	"github.com/foxzi/autobrowser-client/go/internal/scenario"
 )
 
@@ -30,7 +31,8 @@ Refs come from the latest snapshot and go stale after the page changes.
 Use other locators with by="css" | "xpath" | "text" | ... when needed.
 On a Cloudflare "Just a moment" page call browser_solve_challenge.
 page_id is optional everywhere: the first tab is used by default.
-browser_profile_list shows the profiles, browser_profile_switch restarts the browser on another one.
+browser_profile_list shows the profiles, browser_profile_switch restarts the browser on another one,
+browser_profile_proxy gets, sets, clears or tests the proxy of a profile.
 `
 
 // toolsJSON is the tool list exactly as the Python server lists it
@@ -226,6 +228,46 @@ func (s *Server) switchProfile(name string, create bool) (result, error) {
 	_ = sess.Call(func() error { pages = sess.ListPages(); return nil })
 	info.Set("pages", pages)
 	return result{text: dumpsASCII(info)}, nil
+}
+
+// profileProxy manages the proxy of a profile (the current one by default); a
+// running session locks its profile, so set and clear need browser_close first.
+func (s *Server) profileProxy(a *omap.Map) (result, error) {
+	name := str(a, "profile")
+	if name == "" {
+		s.mu.Lock()
+		name = s.profile
+		s.mu.Unlock()
+	}
+	if name == "" {
+		return result{}, toolError("profile is required: no profile is current")
+	}
+	root := s.settings.Profiles.Dir
+	var res *omap.Map
+	var err error
+	switch str(a, "action") {
+	case "get":
+		var masked any
+		if masked, err = profiles.MaskedProxy(root, name); err == nil {
+			res = omap.New("success", true, "profile", name, "proxy", masked)
+		}
+	case "set":
+		u := str(a, "proxy")
+		if err = profiles.SetProxy(root, name, u); err == nil {
+			res = omap.New("success", true, "profile", name, "proxy", proxy.Mask(u))
+		}
+	case "clear":
+		var cleared bool
+		if cleared, err = profiles.ClearProxy(root, name); err == nil {
+			res = omap.New("success", true, "profile", name, "cleared", cleared)
+		}
+	case "test":
+		res, err = profiles.TestProxy(root, s.settings.Proxy.Socks2httpBin, name)
+	}
+	if err != nil {
+		return result{}, toolErr(err)
+	}
+	return result{text: dumpsASCII(res)}, nil
 }
 
 func (s *Server) closeBrowser() {
@@ -648,6 +690,7 @@ func (s *Server) tools() map[string]toolFunc {
 		"browser_profile_switch": func(a *omap.Map) (result, error) {
 			return s.switchProfile(str(a, "profile"), boolean(a, "create"))
 		},
+		"browser_profile_proxy": s.profileProxy,
 		"browser_close": func(*omap.Map) (result, error) {
 			s.closeBrowser()
 			return result{text: "closed"}, nil

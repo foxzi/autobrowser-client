@@ -296,6 +296,50 @@ func TestBadJSON(t *testing.T) {
 	}
 }
 
+func TestProfileProxy(t *testing.T) {
+	s, st := newServer(t, nil)
+	base := "/api/v1/profile/work/proxy"
+	expect(t, s, "POST", "/api/v1/profile/create", `{"name":"work"}`, 200,
+		`{"success":true,"profile":"work","path":"`+filepath.Join(st.Profiles.Dir, "work")+`"}`)
+	expect(t, s, "GET", base, "", 200, `{"success":true,"profile":"work","proxy":null}`)
+	expect(t, s, "PUT", base, `{"proxy":"socks5://user:secret@h:1080"}`, 200,
+		`{"success":true,"profile":"work","proxy":"socks5://user:***@h:1080"}`)
+	code, got := do(t, s, "GET", base, "")
+	if code != 200 || strings.Contains(got, "secret") || !strings.Contains(got, `"proxy":"socks5://user:***@h:1080"`) {
+		t.Errorf("get: %d %s", code, got)
+	}
+	if code, got := do(t, s, "PUT", base, `{"proxy":"ftp://h:1"}`); code != 400 || !strings.Contains(got, `"INVALID_ARGUMENT"`) {
+		t.Errorf("invalid url: %d %s", code, got)
+	}
+	expect(t, s, "PUT", base, `{}`, 422,
+		`{"detail":[{"type":"missing","loc":["body","proxy"],"msg":"Field required","input":{}}]}`)
+
+	lock := filepath.Join(st.Profiles.Dir, "work", "profile.lock")
+	if err := os.WriteFile(lock, []byte(strconv.Itoa(os.Getpid())), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range []string{"PUT", "DELETE"} {
+		if code, got := do(t, s, m, base, `{"proxy":"socks5://h:1"}`); code != 409 || !strings.Contains(got, `"PROFILE_LOCKED"`) {
+			t.Errorf("%s locked: %d %s", m, code, got)
+		}
+	}
+	if err := os.Remove(lock); err != nil {
+		t.Fatal(err)
+	}
+
+	expect(t, s, "DELETE", base, "", 200, `{"success":true,"profile":"work","cleared":true}`)
+	expect(t, s, "DELETE", base, "", 200, `{"success":true,"profile":"work","cleared":false}`)
+	expect(t, s, "GET", base, "", 200, `{"success":true,"profile":"work","proxy":null}`)
+	if code, got := do(t, s, "POST", base+"/test", ""); code != 400 || !strings.Contains(got, "has no proxy") {
+		t.Errorf("test without proxy: %d %s", code, got)
+	}
+	for _, c := range [][2]string{{"GET", "/proxy"}, {"PUT", "/proxy"}, {"DELETE", "/proxy"}, {"POST", "/proxy/test"}} {
+		if code, got := do(t, s, c[0], "/api/v1/profile/nope"+c[1], `{"proxy":"socks5://h:1"}`); code != 404 || !strings.Contains(got, `"PROFILE_NOT_FOUND"`) {
+			t.Errorf("%s %s missing profile: %d %s", c[0], c[1], code, got)
+		}
+	}
+}
+
 func TestDocs(t *testing.T) {
 	s, _ := newServer(t, nil)
 	code, body := do(t, s, "GET", "/openapi.json", "")
