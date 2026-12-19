@@ -24,7 +24,13 @@ var profileCommand = command{name: "profile", group: groupSetup, run: profileCmd
 		"autobrowser profile copy work work2\n" +
 		"autobrowser profile clear work --cookies --cache\n" +
 		"autobrowser profile export work /backup/work.zip\n" +
-		"autobrowser profile import /backup/work.zip work-restored",
+		"autobrowser profile import /backup/work.zip work-restored\n" +
+		"autobrowser profile cookies import work cookies.txt --domain example.com\n" +
+		"autobrowser profile cookies export work --format netscape > cookies.txt\n\n" +
+		"cookies needs a headless start of the profile, so the profile must not be in use.\n" +
+		"Imported session cookies become persistent for 30 days: Chromium drops session\n" +
+		"cookies of a persistent profile at the next start. The format of the file is\n" +
+		"detected; storageState also sets localStorage, which loads each origin.",
 	args: []option{
 		{"", "create NAME", "", "Create an empty profile."},
 		{"", "list", "", "Name, size, lock holder, extension count, last change."},
@@ -35,6 +41,9 @@ var profileCommand = command{name: "profile", group: groupSetup, run: profileCmd
 		{"", "clear NAME", "", "Delete cookies, cache, storage or history."},
 		{"", "export NAME [FILE]", "", "Zip without caches and lock. [default FILE: NAME.zip]"},
 		{"", "import FILE [NAME]", "", "Unpack a zip. [default NAME: top directory of the zip]"},
+		{"", "cookies import NAME FILE", "", "Add cookies of a normal browser: cookies.txt, Cookie-Editor JSON or storageState."},
+		{"", "cookies export NAME [FILE]", "", "Write the cookies as JSON or cookies.txt. [default: stdout]"},
+		{"", "cookies list NAME", "", "Count the cookies per domain, without values."},
 	},
 	opts: []option{
 		{"-c", "--config", "<file>", "YAML/JSON config file."},
@@ -45,6 +54,9 @@ var profileCommand = command{name: "profile", group: groupSetup, run: profileCmd
 		{"", "--history", "", "clear: history, visited links, favicons, sessions."},
 		{"", "--all", "", "clear: all of the above."},
 		{"", "--force", "", "import: replace an existing profile."},
+		{"", "--domain", "<domain>", "cookies: only this domain and its subdomains."},
+		{"", "--replace", "", "cookies import: delete the existing cookies first."},
+		{"", "--format", "<json|netscape>", "cookies export. [default: json]"},
 	}}
 
 // stdin and stdinIsTTY are the confirmation input of `profile delete`.
@@ -74,9 +86,12 @@ func profileCmd(e *env) error {
 		return &usageError{"Missing argument 'SUBCOMMAND'."}
 	}
 	sub := fs.Arg(0)
+	if sub == "cookies" {
+		return cookiesCmd(e, *cfg, fs.Args()[1:])
+	}
 	spec, ok := profileArgs[sub]
 	if !ok {
-		return &usageError{"No such subcommand '" + sub + "'. Use create, list, info, rename, copy, delete, clear, export or import."}
+		return &usageError{"No such subcommand '" + sub + "'. Use create, list, info, rename, copy, delete, clear, export, import or cookies."}
 	}
 	sf := newFlags(e, "profile "+sub)
 	yes := sf.Bool("yes", false, "")
