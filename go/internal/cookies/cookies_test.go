@@ -1,10 +1,13 @@
 package cookies
 
 import (
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/foxzi/autobrowser-client/go/internal/apperr"
 )
 
 func TestParseNetscape(t *testing.T) {
@@ -29,6 +32,24 @@ func TestParseNetscape(t *testing.T) {
 	}
 	if len(skipped) != 3 || skipped[0].Line != 6 || skipped[1].Line != 7 || skipped[1].Name != "bad" || skipped[2].Line != 8 {
 		t.Errorf("%+v", skipped)
+	}
+}
+
+func TestParseNoCookies(t *testing.T) {
+	for _, data := range []string{"", "just some text\nmore text\n", "[]", `{"cookies":[],"origins":[]}`} {
+		_, _, _, _, err := Parse([]byte(data))
+		var ae *apperr.Error
+		if !errors.As(err, &ae) || ae.Code != apperr.InvalidArgument || !strings.HasPrefix(ae.Message, "Unknown cookie file format: no cookie found") {
+			t.Errorf("%q: %v", data, err)
+		}
+	}
+	_, _, _, _, err := Parse([]byte("garbage\nmore\n# comment\n"))
+	if err == nil || !strings.HasSuffix(err.Error(), "; 2 malformed lines") {
+		t.Errorf("malformed count: %v", err)
+	}
+	// localStorage alone is enough
+	if _, origins, _, _, err := Parse([]byte(`{"origins":[{"origin":"https://a.test","localStorage":[{"name":"k","value":"v"}]}]}`)); err != nil || len(origins) != 1 {
+		t.Errorf("%v %+v", err, origins)
 	}
 }
 

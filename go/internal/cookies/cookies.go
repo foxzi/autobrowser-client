@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/foxzi/autobrowser-client/go/internal/apperr"
 )
 
 // Formats: the autodetected input formats and the two output formats
@@ -50,19 +52,32 @@ type Skip struct {
 }
 
 // Parse detects the format by the first byte: '[' Cookie-Editor JSON, '{'
-// storageState, anything else Netscape cookies.txt.
+// storageState, anything else Netscape cookies.txt. Input without a cookie
+// and without a localStorage origin is an error.
 func Parse(data []byte) (list []Cookie, origins []Origin, skipped []Skip, format string, err error) {
 	trimmed := bytes.TrimSpace(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")))
 	switch {
 	case bytes.HasPrefix(trimmed, []byte("[")):
 		list, err = parseJSON(trimmed)
-		return list, nil, nil, FormatJSON, err
+		format = FormatJSON
 	case bytes.HasPrefix(trimmed, []byte("{")):
 		list, origins, err = parseStorageState(trimmed)
-		return list, origins, nil, FormatStorageState, err
+		format = FormatStorageState
+	default:
+		list, skipped = parseNetscape(trimmed)
+		format = FormatNetscape
 	}
-	list, skipped = parseNetscape(trimmed)
-	return list, nil, skipped, FormatNetscape, nil
+	if err != nil {
+		return list, origins, skipped, format, err
+	}
+	if len(list) == 0 && len(origins) == 0 {
+		msg := "Unknown cookie file format: no cookie found (expected Netscape cookies.txt, a Cookie-Editor JSON array or a Playwright storageState)"
+		if format == FormatNetscape && len(skipped) > 0 {
+			msg += fmt.Sprintf("; %d malformed lines", len(skipped))
+		}
+		return nil, nil, nil, format, apperr.Invalid(msg)
+	}
+	return list, origins, skipped, format, nil
 }
 
 // build normalizes a parsed cookie: the domain carries the dot of a domain

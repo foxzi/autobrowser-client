@@ -538,6 +538,9 @@ func TestProfileCookies(t *testing.T) {
 	if code, got := do(t, s, "POST", base, `[{"name":`); code != 400 || !strings.Contains(got, `"INVALID_ARGUMENT"`) {
 		t.Errorf("unparsable body: %d %s", code, got)
 	}
+	if code, got := do(t, s, "POST", base, "just some text\n"); code != 400 || !strings.Contains(got, "Unknown cookie file format") {
+		t.Errorf("garbage body: %d %s", code, got)
+	}
 	// a profile used by a live process is locked
 	if err := os.WriteFile(filepath.Join(dir("work"), "profile.lock"), []byte(strconv.Itoa(os.Getpid())), 0o644); err != nil {
 		t.Fatal(err)
