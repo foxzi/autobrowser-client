@@ -3,10 +3,13 @@ package api
 import (
 	"encoding/base64"
 	"fmt"
+	"io"
 	"log/slog"
+	"mime"
+	"net/http"
 	"os"
 	"path/filepath"
-	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -85,10 +88,15 @@ var (
 	captureGetModel = []field{{name: "dir", kind: kStr, nullable: true}, {name: "clear", kind: kBool, def: false}, timeout30s}
 	newTabModel     = []field{{name: "url", kind: kStr, nullable: true}}
 	profileModel    = []field{{name: "name", kind: kStr, required: true}}
+	newNameModel    = []field{{name: "newName", kind: kStr, required: true}}
+	clearModel      = []field{{name: "cookies", kind: kBool, def: false}, {name: "cache", kind: kBool, def: false},
+		{name: "storage", kind: kBool, def: false}, {name: "history", kind: kBool, def: false},
+		{name: "all", kind: kBool, def: false}}
 
 	pageIDQuery = field{name: "page_id", kind: kStr, nullable: true}
 )
 
+const profilePath = "/api/v1/profile/{name}"
 const sessionPath = "/api/v1/session/{session_id}"
 const pagePath = sessionPath + "/pages/{page_id}"
 
@@ -103,7 +111,14 @@ func (s *Server) table() []route {
 		s.add("GET", "/ready", nil, nil, func(*request) (any, error) { return omap.New("status", "ready"), nil }),
 		s.add("GET", "/api/v1/info", nil, nil, s.info),
 		s.add("POST", "/api/v1/profile/create", profileModel, nil, s.createProfile),
-		s.add("GET", "/api/v1/profiles", nil, nil, s.listProfiles),
+		s.add("GET", "/api/v1/profiles", nil, []field{{name: "details", kind: kBool, def: false}}, s.listProfiles),
+		s.add("GET", profilePath, nil, nil, s.profileInfo),
+		s.add("POST", profilePath+"/rename", newNameModel, nil, s.renameProfile),
+		s.add("POST", profilePath+"/copy", newNameModel, nil, s.copyProfile),
+		s.add("DELETE", profilePath, nil, nil, s.deleteProfile),
+		s.add("POST", profilePath+"/clear", clearModel, nil, s.clearProfile),
+		{method: "GET", parts: strings.Split(profilePath+"/export", "/"), raw: s.exportProfile},
+		{method: "POST", parts: strings.Split("/api/v1/profile/import", "/"), raw: s.importProfile},
 		s.add("POST", "/api/v1/browser/start", startModel, nil, s.browserStart),
 		s.add("GET", "/api/v1/sessions", nil, nil, func(*request) (any, error) {
 			return omap.New("success", true, "sessions", s.manager.List()), nil
@@ -216,31 +231,163 @@ func (s *Server) createProfile(r *request) (any, error) {
 	if err := profiles.ValidateName(name); err != nil {
 		return nil, &httpError{400, err.Error()}
 	}
-	dir := filepath.Join(s.settings.Profiles.Dir, name)
-	if _, err := os.Stat(dir); err == nil {
-		return nil, &httpError{409, fmt.Sprintf("Profile '%s' already exists", name)}
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return nil, &internalError{err.Error()}
+	dir, err := profiles.Create(s.settings.Profiles.Dir, name)
+	if err != nil {
+		return nil, err
 	}
 	slog.Info("Created profile: " + name)
 	return omap.New("success", true, "profile", name, "path", dir), nil
 }
 
-func (s *Server) listProfiles(*request) (any, error) {
-	profiles := []any{}
-	entries, _ := os.ReadDir(s.settings.Profiles.Dir)
-	var names []string
-	for _, e := range entries {
-		if st, err := os.Stat(filepath.Join(s.settings.Profiles.Dir, e.Name())); err == nil && st.IsDir() {
-			names = append(names, e.Name())
+func (s *Server) listProfiles(r *request) (any, error) {
+	list := profiles.List(s.settings.Profiles.Dir)
+	if v, _ := r.query.Get("details"); v == true {
+		return omap.New("success", true, "profiles", list), nil
+	}
+	names := []any{}
+	for _, p := range list {
+		n, _ := p.(*omap.Map).Get("name")
+		names = append(names, n)
+	}
+	return omap.New("success", true, "profiles", names), nil
+}
+
+func (s *Server) profileInfo(r *request) (any, error) {
+	info, err := profiles.Info(s.settings.Profiles.Dir, r.params["name"])
+	if err != nil {
+		return nil, err
+	}
+	m := omap.New("success", true)
+	for _, k := range info.Keys() {
+		v, _ := info.Get(k)
+		m.Set(k, v)
+	}
+	return m, nil
+}
+
+func (s *Server) renameProfile(r *request) (any, error) {
+	from, to := r.params["name"], r.str("newName")
+	dir, err := profiles.Rename(s.settings.Profiles.Dir, from, to)
+	if err != nil {
+		return nil, err
+	}
+	return omap.New("success", true, "profile", to, "from", from, "path", dir), nil
+}
+
+func (s *Server) copyProfile(r *request) (any, error) {
+	from, to := r.params["name"], r.str("newName")
+	dir, err := profiles.Copy(s.settings.Profiles.Dir, from, to)
+	if err != nil {
+		return nil, err
+	}
+	return omap.New("success", true, "profile", to, "from", from, "path", dir,
+		"note", "caches and fingerprint.json are not copied; a new fingerprint is generated at the first start"), nil
+}
+
+func (s *Server) deleteProfile(r *request) (any, error) {
+	name := r.params["name"]
+	dir, err := profiles.Delete(s.settings.Profiles.Dir, name)
+	if err != nil {
+		return nil, err
+	}
+	return omap.New("success", true, "profile", name, "deleted", dir), nil
+}
+
+func (s *Server) clearProfile(r *request) (any, error) {
+	var kinds []string
+	for _, k := range profiles.ClearKinds {
+		if r.flag(k) || r.flag("all") {
+			kinds = append(kinds, k)
 		}
 	}
-	sort.Strings(names)
-	for _, n := range names {
-		profiles = append(profiles, n)
+	if len(kinds) == 0 {
+		return nil, apperr.Invalid("Choose what to clear: cookies, cache, storage, history or all")
 	}
-	return omap.New("success", true, "profiles", profiles), nil
+	name := r.params["name"]
+	removed, err := profiles.Clear(s.settings.Profiles.Dir, name, kinds)
+	if err != nil {
+		return nil, err
+	}
+	return omap.New("success", true, "profile", name, "cleared", kinds, "removed", removed), nil
+}
+
+// exportProfile streams the zip; it is built in a temp file first so that a
+// lock or other error is answered as JSON before any byte of the archive.
+func (s *Server) exportProfile(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	tmp, err := os.CreateTemp("", "autobrowser-export-*.zip")
+	if err != nil {
+		writeError(w, &internalError{err.Error()})
+		return
+	}
+	defer os.Remove(tmp.Name())
+	defer tmp.Close()
+	if _, err := profiles.Export(s.settings.Profiles.Dir, name, tmp); err != nil {
+		writeError(w, err)
+		return
+	}
+	fi, err := tmp.Stat()
+	if err != nil {
+		writeError(w, &internalError{err.Error()})
+		return
+	}
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name + ".zip"}))
+	w.Header().Set("Content-Length", strconv.FormatInt(fi.Size(), 10))
+	_, _ = io.Copy(w, io.NewSectionReader(tmp, 0, fi.Size()))
+}
+
+// importProfile takes the zip as the raw request body; ?name= defaults to the
+// top directory of the archive, ?force=true replaces an existing profile.
+func (s *Server) importProfile(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	force := false
+	if v := q.Get("force"); v != "" {
+		var err error
+		if force, err = strconv.ParseBool(v); err != nil {
+			writeError(w, apperr.Invalid("force must be true or false"))
+			return
+		}
+	}
+	dir, err := os.MkdirTemp("", "autobrowser-import-")
+	if err != nil {
+		writeError(w, &internalError{err.Error()})
+		return
+	}
+	defer os.RemoveAll(dir)
+	zipPath := filepath.Join(dir, "upload.zip")
+	if err := saveUpload(zipPath, http.MaxBytesReader(w, r.Body, profiles.MaxImportBytes)); err != nil {
+		writeError(w, err)
+		return
+	}
+	name := q.Get("name")
+	if name == "" {
+		if name = profiles.TopDir(zipPath); name == "" {
+			writeError(w, apperr.Invalid("name query parameter is required: the archive has no top directory"))
+			return
+		}
+	}
+	path, err := profiles.Import(s.settings.Profiles.Dir, zipPath, name, force)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, 200, omap.New("success", true, "profile", filepath.Base(path), "path", path))
+}
+
+func saveUpload(path string, body io.Reader) error {
+	f, err := os.Create(path)
+	if err != nil {
+		return &internalError{err.Error()}
+	}
+	_, err = io.Copy(f, body)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return apperr.Invalid("Cannot read the archive: " + err.Error())
+	}
+	return nil
 }
 
 func withInfo(sess *browser.Session) *omap.Map {

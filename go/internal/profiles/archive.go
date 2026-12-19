@@ -104,6 +104,17 @@ func archiveRoot(files []*zip.File) string {
 	return root
 }
 
+// TopDir returns the single top directory of the archive, or "" when it has
+// none or cannot be read.
+func TopDir(zipPath string) string {
+	zr, err := zip.OpenReader(zipPath)
+	if err != nil {
+		return ""
+	}
+	defer zr.Close()
+	return archiveRoot(zr.File)
+}
+
 // looksLikeProfile reports whether a directory holds anything a profile has.
 func looksLikeProfile(dir string) bool {
 	for _, n := range []string{"Default", "Local State", fingerprintFile, "extensions"} {

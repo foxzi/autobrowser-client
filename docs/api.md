@@ -43,7 +43,7 @@ Error response shape:
 }
 ```
 
-Request body validation errors use the FastAPI format: HTTP 422 with `{"detail": [...]}`. `POST /api/v1/profile/create` answers an invalid or existing name with HTTP 400 / 409 and `{"detail": "..."}`.
+Request body validation errors use the FastAPI format: HTTP 422 with `{"detail": [...]}`. `POST /api/v1/profile/create` answers an invalid name with HTTP 400 and `{"detail": "..."}`; an existing name gives HTTP 409 and the `PROFILE_EXISTS` error object.
 
 ### Authentication
 
@@ -75,7 +75,16 @@ Authorization: Bearer <token>
 #### Profile management
 
 - `POST /api/v1/profile/create` - create profile
-- `GET /api/v1/profiles` - list all profiles
+- `GET /api/v1/profiles` - list profile names; with `?details=true` objects with `name`, `path`, `sizeBytes`, `lockedBy`, `extensions`, `modified`
+- `GET /api/v1/profile/{name}` - details: the list entry plus `fingerprint` and `extensions`
+- `POST /api/v1/profile/{name}/rename` - body `{"newName": "..."}`; answer `{"success": true, "profile": new, "from": old, "path": dir}`
+- `POST /api/v1/profile/{name}/copy` - body `{"newName": "..."}`; like rename plus `note`; caches and `fingerprint.json` are not copied, the copy gets a new fingerprint at its first start
+- `DELETE /api/v1/profile/{name}` - delete; answer `{"success": true, "profile": name, "deleted": dir}`
+- `POST /api/v1/profile/{name}/clear` - body `{"cookies": bool, "cache": bool, "storage": bool, "history": bool, "all": bool}`; at least one must be true, otherwise 400 `INVALID_ARGUMENT`; answer `{"success": true, "profile": name, "cleared": [...], "removed": [...]}`
+- `GET /api/v1/profile/{name}/export` - the profile as `application/zip` (`<name>.zip`) without caches and runtime files
+- `POST /api/v1/profile/import?name=<name>&force=true` - the raw zip as the request body (`Content-Type: application/zip`, up to 2 GiB); `name` defaults to the top directory of the archive (400 if it has none), `force` replaces an existing profile; answer `{"success": true, "profile": name, "path": dir}`
+
+Rename, copy, delete, clear, export and import with `force` answer 409 `PROFILE_LOCKED` while a session uses the profile. Names follow the same rules as in `profile create`; an invalid name is 400 `INVALID_ARGUMENT`, a missing profile 404 `PROFILE_NOT_FOUND`.
 
 #### Page data
 
@@ -346,6 +355,9 @@ Response: `{"success", "sessionId", "steps", "vars", "durationMs"}`. A failing s
 | `UNAUTHORIZED` | 401 | Missing or invalid token |
 | `SESSION_NOT_FOUND` | 404 | Session ID not found |
 | `PAGE_NOT_FOUND` | 404 | Page ID not found |
+| `PROFILE_NOT_FOUND` | 404 | Profile not found |
+| `PROFILE_EXISTS` | 409 | Profile with this name already exists |
+| `PROFILE_LOCKED` | 409 | Profile is used by a running session |
 | `ACTION_FAILED` | 422 | Browser action failed (JS error, element not found, etc.) |
 | `NOT_IMPLEMENTED` | 501 | Feature not implemented |
 | `BROWSER_START_FAILED` | 502 | Browser failed to start, profile locked by another process, session limit (`api.maxSessions`) reached |
@@ -399,7 +411,7 @@ API предназначен для удаленного управления и
 }
 ```
 
-Ошибки валидации тела запроса - в формате FastAPI: HTTP 422 и `{"detail": [...]}`. `POST /api/v1/profile/create` на некорректное или уже существующее имя отвечает HTTP 400 / 409 и `{"detail": "..."}`.
+Ошибки валидации тела запроса - в формате FastAPI: HTTP 422 и `{"detail": [...]}`. `POST /api/v1/profile/create` на некорректное имя отвечает HTTP 400 и `{"detail": "..."}`; на уже существующее - HTTP 409 и объект ошибки `PROFILE_EXISTS`.
 
 ### Аутентификация
 
@@ -431,7 +443,16 @@ Authorization: Bearer <token>
 #### Управление профилями
 
 - `POST /api/v1/profile/create` - создание профиля
-- `GET /api/v1/profiles` - список всех профилей
+- `GET /api/v1/profiles` - список имен профилей; с `?details=true` объекты с `name`, `path`, `sizeBytes`, `lockedBy`, `extensions`, `modified`
+- `GET /api/v1/profile/{name}` - подробности: запись списка плюс `fingerprint` и `extensions`
+- `POST /api/v1/profile/{name}/rename` - тело `{"newName": "..."}`; ответ `{"success": true, "profile": new, "from": old, "path": dir}`
+- `POST /api/v1/profile/{name}/copy` - тело `{"newName": "..."}`; ответ как у rename плюс `note`; кэши и `fingerprint.json` не копируются, копия получает новый отпечаток при первом запуске
+- `DELETE /api/v1/profile/{name}` - удаление; ответ `{"success": true, "profile": name, "deleted": dir}`
+- `POST /api/v1/profile/{name}/clear` - тело `{"cookies": bool, "cache": bool, "storage": bool, "history": bool, "all": bool}`; хотя бы одно должно быть true, иначе 400 `INVALID_ARGUMENT`; ответ `{"success": true, "profile": name, "cleared": [...], "removed": [...]}`
+- `GET /api/v1/profile/{name}/export` - профиль как `application/zip` (`<name>.zip`) без кэшей и служебных файлов
+- `POST /api/v1/profile/import?name=<name>&force=true` - zip как сырое тело запроса (`Content-Type: application/zip`, до 2 ГиБ); `name` по умолчанию - верхний каталог архива (400, если его нет), `force` заменяет существующий профиль; ответ `{"success": true, "profile": name, "path": dir}`
+
+rename, copy, delete, clear, export и import с `force` отвечают 409 `PROFILE_LOCKED`, пока профиль используется сессией. Правила имен те же, что у `profile create`; некорректное имя - 400 `INVALID_ARGUMENT`, отсутствующий профиль - 404 `PROFILE_NOT_FOUND`.
 
 #### Данные страницы
 
@@ -702,6 +723,9 @@ Authorization: Bearer <token>
 | `UNAUTHORIZED` | 401 | Отсутствующий или недействительный токен |
 | `SESSION_NOT_FOUND` | 404 | Сессия не найдена |
 | `PAGE_NOT_FOUND` | 404 | Страница не найдена |
+| `PROFILE_NOT_FOUND` | 404 | Профиль не найден |
+| `PROFILE_EXISTS` | 409 | Профиль с таким именем уже существует |
+| `PROFILE_LOCKED` | 409 | Профиль используется запущенной сессией |
 | `ACTION_FAILED` | 422 | Ошибка действия в браузере (ошибка JS, элемент не найден и т.п.) |
 | `NOT_IMPLEMENTED` | 501 | Функция не реализована |
 | `BROWSER_START_FAILED` | 502 | Браузер не удалось запустить, профиль занят другим процессом, достигнут лимит сессий (`api.maxSessions`) |

@@ -1,11 +1,14 @@
 package api
 
 import (
+	"archive/zip"
+	"bytes"
 	"fmt"
 	"io"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -81,7 +84,7 @@ func TestProfiles(t *testing.T) {
 		t.Fatalf("profile dir: %v", err)
 	}
 	expect(t, s, "POST", "/api/v1/profile/create", `{"name":"test_prof"}`, 409,
-		`{"detail":"Profile 'test_prof' already exists"}`)
+		`{"success":false,"error":{"code":"PROFILE_EXISTS","message":"Profile 'test_prof' already exists"}}`)
 	expect(t, s, "POST", "/api/v1/profile/create", `{"name":"../escape"}`, 400,
 		`{"detail":"Invalid profile name '../escape': starts with '.'"}`)
 	expect(t, s, "POST", "/api/v1/profile/create", `{"name":"a/b"}`, 400,
@@ -92,6 +95,154 @@ func TestProfiles(t *testing.T) {
 	expect(t, s, "POST", "/api/v1/profile/create", `{"name":"alpha"}`, 200,
 		`{"success":true,"profile":"alpha","path":"`+filepath.Join(st.Profiles.Dir, "alpha")+`"}`)
 	expect(t, s, "GET", "/api/v1/profiles", "", 200, `{"success":true,"profiles":["alpha","test_prof"]}`)
+}
+
+func TestProfileManagement(t *testing.T) {
+	s, st := newServer(t, nil)
+	root := st.Profiles.Dir
+	dir := func(n string) string { return filepath.Join(root, n) }
+	errBody := func(code, msg string) string {
+		return `{"success":false,"error":{"code":"` + code + `","message":"` + msg + `"}}`
+	}
+	write := func(n, rel, data string) {
+		p := filepath.Join(dir(n), rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	expect(t, s, "POST", "/api/v1/profile/create", `{"name":"work"}`, 200, `{"success":true,"profile":"work","path":"`+dir("work")+`"}`)
+	write("work", "Default/Cookies", "c")
+	write("work", "Default/History", "h")
+	write("work", "Default/Cache/data", "x")
+	write("work", "fingerprint.json", `{"Seed":7,"WebglVendor":"V","WebglRenderer":"R"}`)
+
+	// list with details, plain list unchanged
+	expect(t, s, "GET", "/api/v1/profiles", "", 200, `{"success":true,"profiles":["work"]}`)
+	_, got := do(t, s, "GET", "/api/v1/profiles?details=true", "")
+	if !strings.HasPrefix(got, `{"success":true,"profiles":[{"name":"work","path":"`+dir("work")+`","sizeBytes":`) {
+		t.Errorf("details: %s", got)
+	}
+
+	// info
+	code, got := do(t, s, "GET", "/api/v1/profile/work", "")
+	if code != 200 || !strings.HasPrefix(got, `{"success":true,"name":"work"`) ||
+		!strings.Contains(got, `"fingerprint":{"seed":7,"webglVendor":"V","webglRenderer":"R"}`) {
+		t.Errorf("info: %d %s", code, got)
+	}
+	expect(t, s, "GET", "/api/v1/profile/nope", "", 404,
+		errBody("PROFILE_NOT_FOUND", "Profile 'nope' not found at "+dir("nope")))
+	expect(t, s, "GET", "/api/v1/profile/.bad", "", 400,
+		errBody("INVALID_ARGUMENT", "Invalid profile name '.bad': starts with '.'"))
+
+	// copy
+	expect(t, s, "POST", "/api/v1/profile/work/copy", `{"newName":"work2"}`, 200,
+		`{"success":true,"profile":"work2","from":"work","path":"`+dir("work2")+`","note":"caches and fingerprint.json are not copied; a new fingerprint is generated at the first start"}`)
+	if _, err := os.Stat(filepath.Join(dir("work2"), "Default/Cookies")); err != nil {
+		t.Errorf("copy lost cookies: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir("work2"), "fingerprint.json")); err == nil {
+		t.Error("copy has fingerprint.json")
+	}
+	expect(t, s, "POST", "/api/v1/profile/work/copy", `{"newName":"work2"}`, 409,
+		errBody("PROFILE_EXISTS", "Profile 'work2' already exists"))
+	expect(t, s, "POST", "/api/v1/profile/work/copy", `{"newName":"a/b"}`, 400,
+		errBody("INVALID_ARGUMENT", "Invalid profile name 'a/b': character '/' is not allowed (use letters, digits, space, '.', '_', '-')"))
+	expect(t, s, "POST", "/api/v1/profile/work/copy", `{}`, 422,
+		`{"detail":[{"type":"missing","loc":["body","newName"],"msg":"Field required","input":{}}]}`)
+
+	// rename
+	expect(t, s, "POST", "/api/v1/profile/work2/rename", `{"newName":"moved"}`, 200,
+		`{"success":true,"profile":"moved","from":"work2","path":"`+dir("moved")+`"}`)
+	expect(t, s, "GET", "/api/v1/profile/work2", "", 404, errBody("PROFILE_NOT_FOUND", "Profile 'work2' not found at "+dir("work2")))
+
+	// clear
+	expect(t, s, "POST", "/api/v1/profile/work/clear", `{}`, 400,
+		errBody("INVALID_ARGUMENT", "Choose what to clear: cookies, cache, storage, history or all"))
+	expect(t, s, "POST", "/api/v1/profile/work/clear", `{"cookies":true,"cache":true}`, 200,
+		`{"success":true,"profile":"work","cleared":["cookies","cache"],"removed":["Default/Cookies","Default/Cache"]}`)
+	expect(t, s, "POST", "/api/v1/profile/work/clear", `{"all":true}`, 200,
+		`{"success":true,"profile":"work","cleared":["cookies","cache","storage","history"],"removed":["Default/History"]}`)
+
+	// export and import round trip
+	write("work", "Default/Cookies", "c")
+	req := httptest.NewRequest("GET", "/api/v1/profile/work/export", nil)
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, req)
+	if w.Code != 200 || w.Header().Get("Content-Type") != "application/zip" ||
+		w.Header().Get("Content-Disposition") != `attachment; filename=work.zip` {
+		t.Fatalf("export: %d %v", w.Code, w.Header())
+	}
+	archive := w.Body.String()
+	imp := func(query, body string) (int, string) {
+		req := httptest.NewRequest("POST", "/api/v1/profile/import"+query, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/zip")
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, req)
+		return w.Code, w.Body.String()
+	}
+	if code, got := imp("?name=restored", archive); code != 200 ||
+		got != `{"success":true,"profile":"restored","path":"`+dir("restored")+`"}` {
+		t.Errorf("import: %d %s", code, got)
+	}
+	if b, err := os.ReadFile(filepath.Join(dir("restored"), "Default/Cookies")); err != nil || string(b) != "c" {
+		t.Errorf("restored cookies: %q %v", b, err)
+	}
+	if code, got := imp("?name=restored", archive); code != 409 ||
+		got != errBody("PROFILE_EXISTS", "Profile 'restored' already exists, use --force to replace it") {
+		t.Errorf("import twice: %d %s", code, got)
+	}
+	if code, _ := imp("?name=restored&force=true", archive); code != 200 {
+		t.Errorf("import force: %d", code)
+	}
+	// without ?name the archive top directory (work, it exists) is the name
+	if code, got := imp("", archive); code != 409 ||
+		got != errBody("PROFILE_EXISTS", "Profile 'work' already exists, use --force to replace it") {
+		t.Errorf("import default name: %d %s", code, got)
+	}
+	var flat bytes.Buffer
+	zw := zip.NewWriter(&flat)
+	fw, _ := zw.Create("Default/Cookies")
+	_, _ = fw.Write([]byte("c"))
+	_ = zw.Close()
+	if code, got := imp("", flat.String()); code != 400 ||
+		got != errBody("INVALID_ARGUMENT", "name query parameter is required: the archive has no top directory") {
+		t.Errorf("import flat without name: %d %s", code, got)
+	}
+	if code, _ := imp("?name=flat", flat.String()); code != 200 {
+		t.Errorf("import flat: %d", code)
+	}
+	if code, _ := imp("?name=bad", "not a zip"); code != 400 {
+		t.Errorf("import garbage: %d", code)
+	}
+	if code, _ := imp("?name=x&force=maybe", archive); code != 400 {
+		t.Errorf("import bad force: %d", code)
+	}
+	expect(t, s, "GET", "/api/v1/profile/nope/export", "", 404,
+		errBody("PROFILE_NOT_FOUND", "Profile 'nope' not found at "+dir("nope")))
+
+	// a profile used by a live process is locked
+	write("work", "profile.lock", strconv.Itoa(os.Getpid()))
+	locked := errBody("PROFILE_LOCKED", "")
+	for _, c := range [][3]string{
+		{"POST", "/api/v1/profile/work/rename", `{"newName":"w3"}`}, {"POST", "/api/v1/profile/work/copy", `{"newName":"w3"}`},
+		{"DELETE", "/api/v1/profile/work", ""}, {"POST", "/api/v1/profile/work/clear", `{"all":true}`},
+		{"GET", "/api/v1/profile/work/export", ""},
+	} {
+		code, got := do(t, s, c[0], c[1], c[2])
+		if code != 409 || !strings.HasPrefix(got, locked[:len(locked)-3]) {
+			t.Errorf("%s %s: %d %s", c[0], c[1], code, got)
+		}
+	}
+	if err := os.Remove(filepath.Join(dir("work"), "profile.lock")); err != nil {
+		t.Fatal(err)
+	}
+
+	// delete
+	expect(t, s, "DELETE", "/api/v1/profile/work", "", 200, `{"success":true,"profile":"work","deleted":"`+dir("work")+`"}`)
+	expect(t, s, "DELETE", "/api/v1/profile/work", "", 404, errBody("PROFILE_NOT_FOUND", "Profile 'work' not found at "+dir("work")))
 }
 
 func TestFastAPIErrors(t *testing.T) {

@@ -118,7 +118,8 @@ autobrowser run-script --file warmup.yaml --preserve-session
 #### Profile management via API
 
 - `POST /api/v1/profile/create` - create a new profile directory
-- `GET /api/v1/profiles` - list all profiles
+- `GET /api/v1/profiles` - list profiles (`?details=true` for objects)
+- `GET /api/v1/profile/{name}`, `POST /api/v1/profile/{name}/rename|copy|clear`, `DELETE /api/v1/profile/{name}`, `GET /api/v1/profile/{name}/export`, `POST /api/v1/profile/import` - see [api.md](api.md)
 
 ### Proxy
 
@@ -440,7 +441,8 @@ autobrowser run-script --file warmup.yaml --preserve-session
 #### Управление профилями через API
 
 - `POST /api/v1/profile/create` - создание директории профиля
-- `GET /api/v1/profiles` - список всех профилей
+- `GET /api/v1/profiles` - список профилей (`?details=true` - объекты)
+- `GET /api/v1/profile/{name}`, `POST /api/v1/profile/{name}/rename|copy|clear`, `DELETE /api/v1/profile/{name}`, `GET /api/v1/profile/{name}/export`, `POST /api/v1/profile/import` - см. [api.md](api.md)
 
 ### Прокси
 
