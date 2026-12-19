@@ -40,7 +40,7 @@ func makeProfile(t *testing.T, root, name string) string {
 	dir := filepath.Join(root, name)
 	for _, f := range []string{"Default/Cookies", "Default/Local Storage/leveldb/000003.log",
 		"Default/History", "Default/Cache/Cache_Data/data_0", "Default/Code Cache/js/index",
-		"GrShaderCache/data_0", "Local State", "tabs.json"} {
+		"GrShaderCache/data_0", "Default/Shared Dictionary/cache/index", "Local State", "tabs.json"} {
 		write(t, filepath.Join(dir, f), f)
 	}
 	write(t, filepath.Join(dir, fingerprintFile), `{"seed": 42, "webglVendor": "V", "webglRenderer": "R"}`)

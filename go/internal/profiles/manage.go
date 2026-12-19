@@ -36,7 +36,7 @@ var (
 		"Default/Network/Cookies", "Default/Network/Cookies-journal"}
 	cacheFiles = []string{"Default/Cache", "Default/Code Cache", "Default/GPUCache",
 		"Default/DawnCache", "Default/DawnGraphiteCache", "Default/DawnWebGPUCache",
-		"Default/Service Worker/CacheStorage", "Default/Service Worker/ScriptCache",
+		"Default/Service Worker/CacheStorage", "Default/Service Worker/ScriptCache", "Default/Shared Dictionary/cache",
 		"GPUCache", "GPUPersistentCache", "ShaderCache", "GrShaderCache", "GraphiteDawnCache",
 		"Crashpad", "BrowserMetrics", "component_crx_cache", "extensions_crx_cache"}
 	storageFiles = []string{"Default/Local Storage", "Default/Session Storage", "Default/IndexedDB",
