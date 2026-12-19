@@ -84,6 +84,7 @@ func init() {
 			}},
 		installCommand,
 		extensionCommand,
+		profileCommand,
 		{name: "help", group: groupInfo, run: helpCmd, usage: "[OPTIONS] [command]...",
 			help: "Show help for autobrowser or one of its commands.",
 			long: "autobrowser help\nautobrowser help run-script",

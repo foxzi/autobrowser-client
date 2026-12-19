@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -82,5 +83,66 @@ func TestExtensionCommand(t *testing.T) {
 	}
 	if code, _, _ := run("extension", "remove", "work", "test-ext"); code != 0 {
 		t.Errorf("remove: %d", code)
+	}
+}
+
+func TestProfileCommand(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("AUTOBROWSER_PROFILE_DIR", dir)
+	if code, out, errText := run("profile", "create", "work"); code != 0 || !strings.Contains(out, `"profile": "work"`) {
+		t.Fatalf("create: %d %s %s", code, out, errText)
+	}
+	os.WriteFile(filepath.Join(dir, "work", "Local State"), []byte("{}"), 0o644)
+	os.MkdirAll(filepath.Join(dir, "work", "Default", "Cache"), 0o755)
+	os.WriteFile(filepath.Join(dir, "work", "Default", "Cookies"), []byte("c"), 0o644)
+	if code, _, errText := run("profile", "create", "work"); code != 1 || !strings.Contains(errText, "PROFILE_EXISTS") {
+		t.Errorf("create twice: %d %s", code, errText)
+	}
+	if code, out, _ := run("profile", "list"); code != 0 || !strings.Contains(out, `"name": "work"`) {
+		t.Errorf("list: %d %s", code, out)
+	}
+	if code, out, _ := run("profile", "info", "work"); code != 0 || !strings.Contains(out, `"fingerprint": null`) {
+		t.Errorf("info: %d %s", code, out)
+	}
+	if code, out, _ := run("profile", "copy", "work", "copy"); code != 0 || !strings.Contains(out, "new fingerprint") {
+		t.Errorf("copy: %d %s", code, out)
+	}
+	if code, out, _ := run("profile", "clear", "copy", "--cookies"); code != 0 || !strings.Contains(out, `"Default/Cookies"`) {
+		t.Errorf("clear: %d %s", code, out)
+	}
+	if code, _, _ := run("profile", "clear", "copy"); code != 2 {
+		t.Errorf("clear without kind: %d", code)
+	}
+	zipPath := filepath.Join(t.TempDir(), "w.zip")
+	if code, out, errText := run("profile", "export", "work", zipPath); code != 0 || !strings.Contains(out, `"files": 2`) {
+		t.Errorf("export: %d %s %s", code, out, errText)
+	}
+	if code, out, errText := run("profile", "import", zipPath, "restored"); code != 0 || !strings.Contains(out, `"profile": "restored"`) {
+		t.Errorf("import: %d %s %s", code, out, errText)
+	}
+	if code, _, _ := run("profile", "rename", "restored", "renamed"); code != 0 {
+		t.Errorf("rename: %d", code)
+	}
+	defer func(tty func() bool, in io.Reader) { stdinIsTTY, stdin = tty, in }(stdinIsTTY, stdin)
+	stdinIsTTY = func() bool { return false }
+	if code, _, errText := run("profile", "delete", "renamed"); code != 2 || !strings.Contains(errText, "--yes") {
+		t.Errorf("delete without --yes: %d %s", code, errText)
+	}
+	stdinIsTTY, stdin = func() bool { return true }, strings.NewReader("n\n")
+	if code, _, _ := run("profile", "delete", "renamed"); code != 1 {
+		t.Errorf("delete answered no: %d", code)
+	}
+	stdin = strings.NewReader("y\n")
+	if code, _, _ := run("profile", "delete", "renamed"); code != 0 {
+		t.Errorf("delete answered yes: %d", code)
+	}
+	if code, _, _ := run("profile", "delete", "copy", "--yes"); code != 0 {
+		t.Errorf("delete --yes: %d", code)
+	}
+	if code, _, _ := run("profile", "bogus"); code != 2 {
+		t.Errorf("bad subcommand: %d", code)
+	}
+	if code, _, _ := run("profile", "rename", "work"); code != 2 {
+		t.Errorf("missing NEW: %d", code)
 	}
 }
