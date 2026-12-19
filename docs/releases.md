@@ -4,9 +4,9 @@
 
 Versions follow [SemVer](https://semver.org/): `MAJOR.MINOR.PATCH`. The single source of the version is `Version` in `go/internal/cli/cli.go`; release builds set it from the tag with `-ldflags -X`, `autobrowser version` and the HTTP API report it. A release is a git tag `vX.Y.Z` on `main`.
 
-### Unreleased
+### 1.3.0
 
-Profile management. The version number is not changed here; the release notes of a tag list the commit subjects.
+Profile management, cookie import and per-profile proxy. The release notes of the tag list the commit subjects.
 
 - `autobrowser profile create|list|info|rename|copy|delete|clear|export|import`: manage profiles; `delete` asks on a terminal and needs `--yes` without one; `clear` removes cookies, cache, storage or history; `export` and `import` move a profile as a zip (zip slip, absolute paths, symlinks and oversized archives are rejected). See [profiles.md](profiles.md).
 - Profile names are validated everywhere (letters, digits, space, `.`, `_`, `-`, up to 64 characters, not starting with `.`): `-p ../x` is rejected with `INVALID_ARGUMENT`. Before, only `POST /api/v1/profile/create` checked the name (no `/`, `\`, leading `.`); the error text now says why (`Invalid profile name 'a/b': ...`).
@@ -57,9 +57,9 @@ Download the asset from the release page of the tag, e.g. `https://github.com/fo
 
 Версии по [SemVer](https://semver.org/lang/ru/): `MAJOR.MINOR.PATCH`. Единственный источник версии — `Version` в `go/internal/cli/cli.go`; релизная сборка берёт её из тега через `-ldflags -X`, её показывают `autobrowser version` и HTTP API. Релиз — это git-тег `vX.Y.Z` на `main`.
 
-### Не выпущено
+### 1.3.0
 
-Управление профилями. Номер версии здесь не меняется; в заметках релиза тега перечислены заголовки коммитов.
+Управление профилями, импорт cookies и прокси профиля. В заметках релиза тега перечислены заголовки коммитов.
 
 - `autobrowser profile create|list|info|rename|copy|delete|clear|export|import`: управление профилями; `delete` спрашивает подтверждение на терминале, а без него требует `--yes`; `clear` удаляет cookies, кэш, storage или историю; `export` и `import` переносят профиль zip-архивом (zip slip, абсолютные пути, симлинки и слишком большие архивы отклоняются). См. [profiles.md](profiles.md).
 - Имена профилей проверяются везде (буквы, цифры, пробел, `.`, `_`, `-`, до 64 символов, без точки в начале): `-p ../x` отклоняется с `INVALID_ARGUMENT`. Раньше имя проверял только `POST /api/v1/profile/create` (без `/`, `\`, точки в начале); текст ошибки теперь объясняет причину (`Invalid profile name 'a/b': ...`).

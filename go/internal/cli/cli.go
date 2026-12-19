@@ -16,7 +16,7 @@ import (
 
 // Version is the release version; release
 // builds set it with -ldflags "-X .../internal/cli.Version=X.Y.Z".
-var Version = "1.2.0"
+var Version = "1.3.0"
 
 // env is what a command may use: output streams and the arguments after its name.
 type env struct {
