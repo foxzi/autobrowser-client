@@ -26,7 +26,7 @@ func connect(t *testing.T, settings *config.Settings) *sdk.ClientSession {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
-		_ = New(settings, "").Run(ctx, st)
+		_ = New(settings, "", "").Run(ctx, st)
 		close(done)
 	}()
 	c, err := sdk.NewClient(&sdk.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)

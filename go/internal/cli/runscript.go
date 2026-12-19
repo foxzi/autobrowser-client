@@ -5,13 +5,13 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
-	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/foxzi/autobrowser-client/go/internal/browser"
 	"github.com/foxzi/autobrowser-client/go/internal/engine"
 	"github.com/foxzi/autobrowser-client/go/internal/omap"
+	"github.com/foxzi/autobrowser-client/go/internal/proxy"
 	"github.com/foxzi/autobrowser-client/go/internal/scenario"
 )
 
@@ -95,63 +95,28 @@ func parseViewport(s string) (map[string]any, error) {
 	return map[string]any{"width": w, "height": h}, nil
 }
 
-var schemeRe = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9+.-]*):(.*)$`)
-
-// applyProxyURL puts a proxy URL into the settings overrides (_apply_proxy_url,
-// parsing like urllib.parse.urlparse: userinfo is not percent-decoded).
+// applyProxyURL puts a proxy URL into the settings overrides (_apply_proxy_url).
 func applyProxyURL(proxyURL string, overrides map[string]any) error {
-	scheme, rest := "", proxyURL
-	if m := schemeRe.FindStringSubmatch(proxyURL); m != nil {
-		if _, err := strconv.Atoi(m[2]); err != nil { // "host:1080" is not a scheme
-			scheme, rest = strings.ToLower(m[1]), m[2]
-		}
+	if strings.EqualFold(proxyURL, "none") {
+		overrides["proxy"] = map[string]any{"enabled": false}
+		return nil
 	}
-	netloc := ""
-	if strings.HasPrefix(rest, "//") {
-		netloc = rest[2:]
-		if i := strings.IndexAny(netloc, "/?#"); i >= 0 {
-			netloc = netloc[:i]
-		}
+	ps, err := proxy.ParseURL(proxyURL)
+	if err != nil {
+		return err
 	}
-	userinfo, hostinfo := "", netloc
-	if i := strings.LastIndex(netloc, "@"); i >= 0 {
-		userinfo, hostinfo = netloc[:i], netloc[i+1:]
+	p := map[string]any{"enabled": true, "scheme": ps.Scheme, "host": nil}
+	if ps.Host != nil {
+		p["host"] = *ps.Host
 	}
-	host, port := hostinfo, ""
-	if strings.HasPrefix(hostinfo, "[") {
-		if i := strings.Index(hostinfo, "]"); i >= 0 {
-			host = hostinfo[1:i]
-			port = strings.TrimPrefix(hostinfo[i+1:], ":")
-		}
-	} else if i := strings.Index(hostinfo, ":"); i >= 0 {
-		host, port = hostinfo[:i], hostinfo[i+1:]
+	if ps.Port != nil {
+		p["port"] = *ps.Port
 	}
-	p := map[string]any{"enabled": true, "scheme": scheme}
-	if scheme == "" {
-		p["scheme"] = "socks5"
+	if ps.Username != nil {
+		p["username"] = *ps.Username
 	}
-	if host != "" {
-		p["host"] = strings.ToLower(host)
-	} else {
-		p["host"] = nil
-	}
-	if port != "" {
-		n, err := strconv.Atoi(port)
-		if err != nil || n < 0 || n > 65535 {
-			return fmt.Errorf("Port could not be cast to integer value as %q", port)
-		}
-		if n != 0 {
-			p["port"] = n
-		}
-	}
-	if userinfo != "" {
-		user, pass, _ := strings.Cut(userinfo, ":")
-		if user != "" {
-			p["username"] = user
-		}
-		if pass != "" {
-			p["password"] = pass
-		}
+	if ps.Password != nil {
+		p["password"] = *ps.Password
 	}
 	overrides["proxy"] = p
 	return nil
@@ -161,7 +126,7 @@ func applyProxyURL(proxyURL string, overrides map[string]any) error {
 type runPlan struct {
 	vars          *omap.Map
 	artifactsDir  string
-	overrides     map[string]any // settings overrides (proxy, viewport)
+	overrides     map[string]any // settings overrides (viewport)
 	profile       string
 	preserve      bool
 	browserOpts   browser.Options
@@ -194,9 +159,9 @@ func plan(o *runScriptOpts, script *scenario.Script) (*runPlan, error) {
 		p.scriptOutFile = script.OutputFile
 	}
 
-	proxy := o.proxy
-	if proxy == "" {
-		proxy = script.Session.Proxy
+	proxyURL := o.proxy
+	if proxyURL == "" {
+		proxyURL = script.Session.Proxy
 	}
 	var viewport map[string]any
 	switch {
@@ -206,11 +171,6 @@ func plan(o *runScriptOpts, script *scenario.Script) (*runPlan, error) {
 		}
 	case script.Session.Viewport != nil:
 		viewport = map[string]any{"width": script.Session.Viewport.Width, "height": script.Session.Viewport.Height}
-	}
-	if proxy != "" {
-		if err := applyProxyURL(proxy, p.overrides); err != nil {
-			return nil, err
-		}
 	}
 	if viewport != nil {
 		p.overrides["browser"] = map[string]any{"viewport": viewport}
@@ -224,6 +184,7 @@ func plan(o *runScriptOpts, script *scenario.Script) (*runPlan, error) {
 	headless := script.Session.Headless
 	p.browserOpts = browser.Options{
 		Profile:         p.profile,
+		Proxy:           proxyURL,
 		UserAgent:       script.Session.UserAgent,
 		Headless:        &headless,
 		PreserveSession: p.preserve,

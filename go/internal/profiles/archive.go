@@ -22,8 +22,9 @@ var (
 
 // Export writes the profile as a zip with the top directory <name>/, without
 // runtime files and caches (fingerprint.json and extensions are kept). The
+// proxy user and password of profile.json are left out unless withSecrets. The
 // profile is locked while it is read. It returns the number of files.
-func Export(profilesDir, name string, w io.Writer) (int, error) {
+func Export(profilesDir, name string, w io.Writer, withSecrets bool) (int, error) {
 	dir, lock, err := lockExisting(profilesDir, name)
 	if err != nil {
 		return 0, err
@@ -65,12 +66,20 @@ func Export(profilesDir, name string, w io.Writer) (int, error) {
 		if err != nil {
 			return err
 		}
+		files++
+		if rel == MetaFile && !withSecrets {
+			data, err := publicMeta(dir)
+			if err != nil {
+				return err
+			}
+			_, err = out.Write(data)
+			return err
+		}
 		in, err := os.Open(p)
 		if err != nil {
 			return err
 		}
 		defer in.Close()
-		files++
 		_, err = io.Copy(out, in)
 		return err
 	})
@@ -214,7 +223,11 @@ func extract(files []*zip.File, root, dir string) error {
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 			return err
 		}
-		n, err := extractFile(f, target, budget)
+		perm := fs.FileMode(0o644)
+		if rel == MetaFile {
+			perm = 0o600
+		}
+		n, err := extractFile(f, target, perm, budget)
 		if err != nil {
 			return err
 		}
@@ -225,13 +238,13 @@ func extract(files []*zip.File, root, dir string) error {
 
 // extractFile writes one entry, reading at most budget bytes whatever the
 // header claims.
-func extractFile(f *zip.File, target string, budget int64) (int64, error) {
+func extractFile(f *zip.File, target string, perm fs.FileMode, budget int64) (int64, error) {
 	in, err := f.Open()
 	if err != nil {
 		return 0, importError(err.Error())
 	}
 	defer in.Close()
-	out, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	out, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
 	if err != nil {
 		return 0, err
 	}

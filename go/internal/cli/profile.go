@@ -26,11 +26,18 @@ var profileCommand = command{name: "profile", group: groupSetup, run: profileCmd
 		"autobrowser profile export work /backup/work.zip\n" +
 		"autobrowser profile import /backup/work.zip work-restored\n" +
 		"autobrowser profile cookies import work cookies.txt --domain example.com\n" +
-		"autobrowser profile cookies export work --format netscape > cookies.txt\n\n" +
+		"autobrowser profile cookies export work --format netscape > cookies.txt\n" +
+		"autobrowser profile proxy set work socks5://user:pass@host:1080\n" +
+		"autobrowser profile proxy test work\n\n" +
 		"cookies needs a headless start of the profile, so the profile must not be in use.\n" +
 		"Imported session cookies become persistent for 30 days: Chromium drops session\n" +
 		"cookies of a persistent profile at the next start. The format of the file is\n" +
-		"detected; storageState also sets localStorage, which loads each origin.",
+		"detected; storageState also sets localStorage, which loads each origin.\n" +
+		"A profile proxy (socks5, socks5h or http) is stored in profile.json, password in\n" +
+		"plain text, mode 0600. It is used when the profile starts: --proxy and\n" +
+		"session.proxy win over it, proxy none turns every proxy off; it wins over\n" +
+		"the proxy of the config. export leaves the proxy user and password out unless\n" +
+		"--with-secrets.",
 	args: []option{
 		{"", "create NAME", "", "Create an empty profile."},
 		{"", "list", "", "Name, size, lock holder, extension count, last change."},
@@ -44,6 +51,10 @@ var profileCommand = command{name: "profile", group: groupSetup, run: profileCmd
 		{"", "cookies import NAME FILE", "", "Add cookies of a normal browser: cookies.txt, Cookie-Editor JSON or storageState."},
 		{"", "cookies export NAME [FILE]", "", "Write the cookies as JSON or cookies.txt. [default: stdout]"},
 		{"", "cookies list NAME", "", "Count the cookies per domain, without values."},
+		{"", "proxy set NAME URL", "", "Store the proxy of the profile: socks5://user:pass@host:port."},
+		{"", "proxy show NAME", "", "The proxy of the profile, password hidden."},
+		{"", "proxy clear NAME", "", "Remove the proxy of the profile."},
+		{"", "proxy test NAME", "", "Exit IP, country, timezone and latency through the proxy."},
 	},
 	opts: []option{
 		{"-c", "--config", "<file>", "YAML/JSON config file."},
@@ -54,6 +65,7 @@ var profileCommand = command{name: "profile", group: groupSetup, run: profileCmd
 		{"", "--history", "", "clear: history, visited links, favicons, sessions."},
 		{"", "--all", "", "clear: all of the above."},
 		{"", "--force", "", "import: replace an existing profile."},
+		{"", "--with-secrets", "", "export: keep the proxy user and password in profile.json."},
 		{"", "--domain", "<domain>", "cookies: only this domain and its subdomains."},
 		{"", "--replace", "", "cookies import: delete the existing cookies first."},
 		{"", "--format", "<json|netscape>", "cookies export. [default: json]"},
@@ -89,14 +101,18 @@ func profileCmd(e *env) error {
 	if sub == "cookies" {
 		return cookiesCmd(e, *cfg, fs.Args()[1:])
 	}
+	if sub == "proxy" {
+		return proxyCmd(e, *cfg, fs.Args()[1:])
+	}
 	spec, ok := profileArgs[sub]
 	if !ok {
-		return &usageError{"No such subcommand '" + sub + "'. Use create, list, info, rename, copy, delete, clear, export, import or cookies."}
+		return &usageError{"No such subcommand '" + sub + "'. Use create, list, info, rename, copy, delete, clear, export, import, cookies or proxy."}
 	}
 	sf := newFlags(e, "profile "+sub)
 	yes := sf.Bool("yes", false, "")
 	sf.BoolVar(yes, "y", false, "")
 	force := sf.Bool("force", false, "")
+	withSecrets := sf.Bool("with-secrets", false, "")
 	kinds := map[string]*bool{}
 	for _, k := range append(append([]string(nil), profiles.ClearKinds...), "all") {
 		kinds[k] = sf.Bool(k, false, "")
@@ -193,7 +209,7 @@ func profileCmd(e *env) error {
 		if file == "" {
 			file = arg(0) + ".zip"
 		}
-		n, size, err := exportProfile(root, arg(0), file)
+		n, size, err := exportProfile(root, arg(0), file, *withSecrets)
 		if err != nil {
 			return err
 		}
@@ -232,13 +248,13 @@ func confirmDelete(e *env, root, name string, yes bool) error {
 
 // exportProfile writes the zip next to file and renames it into place, so a
 // failed export leaves no partial archive.
-func exportProfile(root, name, file string) (int, int64, error) {
+func exportProfile(root, name, file string, withSecrets bool) (int, int64, error) {
 	tmp, err := os.CreateTemp(filepath.Dir(file), ".autobrowser-export-*.zip")
 	if err != nil {
 		return 0, 0, err
 	}
 	defer os.Remove(tmp.Name())
-	n, err := profiles.Export(root, name, tmp)
+	n, err := profiles.Export(root, name, tmp, withSecrets)
 	if cerr := tmp.Close(); err == nil {
 		err = cerr
 	}

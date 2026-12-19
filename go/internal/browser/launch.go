@@ -35,6 +35,9 @@ type Options struct {
 	URLs      []string
 	Profile   string
 	UserAgent string
+	// Proxy is a proxy URL that wins over the profile proxy and
+	// settings.proxy; "none" (any case) disables every proxy.
+	Proxy string
 	// Headless overrides settings.browser.headless when not nil.
 	Headless *bool
 	// Viewport overrides settings.browser.viewport when not nil.
@@ -224,9 +227,25 @@ func (s *Session) start(opts Options) (err error) {
 		}
 	}()
 
+	profileProxy := ""
+	if opts.Profile != "" {
+		if profileProxy, err = profiles.ReadProxy(filepath.Join(settings.Profiles.Dir, opts.Profile)); err != nil {
+			return err
+		}
+	}
+	px, source, err := effectiveProxy(opts.Proxy, profileProxy, settings.Proxy)
+	if err != nil {
+		return err
+	}
 	proxyURL := ""
-	if settings.Proxy.Enabled {
-		s.relay = proxy.NewRelay(settings.Proxy)
+	if px.Enabled {
+		switch source {
+		case sourceOption:
+			slog.Info("Using proxy from the start options: " + proxy.Mask(opts.Proxy))
+		case sourceProfile:
+			slog.Info(fmt.Sprintf("Using proxy from profile '%s': %s", opts.Profile, proxy.Mask(profileProxy)))
+		}
+		s.relay = proxy.NewRelay(px)
 		if err := s.relay.Start(); err != nil {
 			return err
 		}
@@ -299,7 +318,7 @@ func (s *Session) start(opts Options) (err error) {
 		}
 		userDataDir = s.tmpDir
 	}
-	if policy := webrtcPolicy(settings); policy != "" {
+	if policy := webrtcPolicy(settings, px.Enabled); policy != "" {
 		if err := writeWebrtcPolicy(userDataDir, policy); err != nil {
 			return err
 		}
@@ -403,13 +422,44 @@ func (s *Session) hideHeadless() error {
 	return nil
 }
 
+// Where the effective proxy comes from.
+const (
+	sourceOption   = "option"
+	sourceProfile  = "profile"
+	sourceSettings = "settings"
+)
+
+// effectiveProxy picks the proxy of a start: the explicit URL, else the proxy
+// of the profile, else the global one. "none" (any case) as the explicit URL
+// disables all of them. The proxy is not Enabled when none applies; the
+// relay settings (socks2httpBin, localPort) always come from the global proxy.
+func effectiveProxy(optsProxy, profileProxy string, global config.ProxySettings) (config.ProxySettings, string, error) {
+	url, source := optsProxy, sourceOption
+	if url == "" {
+		url, source = profileProxy, sourceProfile
+	}
+	if url == "" {
+		return global, sourceSettings, nil
+	}
+	if strings.EqualFold(url, "none") {
+		global.Enabled = false
+		return global, "", nil
+	}
+	p, err := proxy.ParseChecked(url)
+	if err != nil {
+		return p, source, err
+	}
+	p.Socks2httpBin, p.LocalPort = global.Socks2httpBin, global.LocalPort
+	return p, source, nil
+}
+
 // webrtcPolicy is the explicit browser.webrtcPolicy; with a proxy,
 // disable_non_proxied_udp (WebRTC UDP would leak the real IP); otherwise "".
-func webrtcPolicy(settings *config.Settings) string {
+func webrtcPolicy(settings *config.Settings, proxied bool) string {
 	if p := settings.Browser.WebrtcPolicy; p != nil && *p != "" {
 		return *p
 	}
-	if settings.Proxy.Enabled {
+	if proxied {
 		return "disable_non_proxied_udp"
 	}
 	return ""

@@ -31,7 +31,6 @@ func TestRunFlags(t *testing.T) {
 		"browser":  map[string]any{"headless": false, "userAgent": "UA", "viewport": map[string]any{"width": 800, "height": 600}},
 		"profiles": map[string]any{"dir": "profs"},
 		"timeouts": map[string]any{"actionMs": 500, "navigationMs": 500},
-		"proxy":    map[string]any{"enabled": true, "scheme": "http", "host": "h", "port": 1},
 	}
 	if !reflect.DeepEqual(ov, want) {
 		t.Errorf("overrides %v", ov)

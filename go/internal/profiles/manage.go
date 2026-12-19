@@ -157,7 +157,7 @@ func summary(dir, name string) *omap.Map {
 		locked = pid
 	}
 	return omap.New("name", name, "path", dir, "sizeBytes", size, "lockedBy", locked,
-		"extensions", len(extensions.List(dir)), "modified", mod.UTC().Format(time.RFC3339))
+		"extensions", len(extensions.List(dir)), "proxy", maskedProxy(dir), "modified", mod.UTC().Format(time.RFC3339))
 }
 
 // List returns the summaries of all profiles sorted by name; directories

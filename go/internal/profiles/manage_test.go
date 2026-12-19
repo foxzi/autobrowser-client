@@ -116,7 +116,7 @@ func TestLockedRefused(t *testing.T) {
 	wantCode(t, err, apperr.ProfileLocked)
 	_, err = Clear(root, "p", []string{"cookies"})
 	wantCode(t, err, apperr.ProfileLocked)
-	_, err = Export(root, "p", &bytes.Buffer{})
+	_, err = Export(root, "p", &bytes.Buffer{}, false)
 	wantCode(t, err, apperr.ProfileLocked)
 	if _, err := os.Stat(filepath.Join(dir, "Default/Cookies")); err != nil {
 		t.Error("locked profile changed")
@@ -183,7 +183,7 @@ func TestExportImport(t *testing.T) {
 	makeProfile(t, root, "p")
 	zipPath := filepath.Join(t.TempDir(), "backup.zip")
 	f, _ := os.Create(zipPath)
-	n, err := Export(root, "p", f)
+	n, err := Export(root, "p", f, false)
 	f.Close()
 	if err != nil || n != 7 {
 		t.Fatalf("export: %d %v", n, err)

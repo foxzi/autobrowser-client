@@ -328,7 +328,7 @@ func (s *Server) exportProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	defer os.Remove(tmp.Name())
 	defer tmp.Close()
-	if _, err := profiles.Export(s.settings.Profiles.Dir, name, tmp); err != nil {
+	if _, err := profiles.Export(s.settings.Profiles.Dir, name, tmp, r.URL.Query().Get("withSecrets") == "true"); err != nil {
 		writeError(w, err)
 		return
 	}

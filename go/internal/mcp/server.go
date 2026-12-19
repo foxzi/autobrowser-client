@@ -56,14 +56,15 @@ type toolFunc func(args *omap.Map) (result, error)
 type Server struct {
 	settings *config.Settings
 	profile  string
+	proxy    string // mcp --proxy: beats the profile proxy, "none" disables any
 	mu       sync.Mutex
 	sess     *browser.Session
 	sdk      *sdk.Server
 }
 
 // New builds the server (create_server); the browser starts on the first tool call.
-func New(settings *config.Settings, profile string) *Server {
-	s := &Server{settings: settings, profile: profile}
+func New(settings *config.Settings, profile, proxy string) *Server {
+	s := &Server{settings: settings, profile: profile, proxy: proxy}
 	s.sdk = sdk.NewServer(&sdk.Implementation{Name: "autobrowser"}, &sdk.ServerOptions{
 		Instructions: instructions,
 		Capabilities: &sdk.ServerCapabilities{
@@ -159,7 +160,7 @@ func (s *Server) session() (*browser.Session, error) {
 		s.sess.Close(false)
 		s.sess = nil
 	}
-	sess, err := browser.Start(s.settings, browser.Options{Profile: s.profile})
+	sess, err := browser.Start(s.settings, browser.Options{Profile: s.profile, Proxy: s.proxy})
 	if err != nil {
 		return nil, toolError("Browser start failed: " + err.Error())
 	}
@@ -215,7 +216,7 @@ func (s *Server) switchProfile(name string, create bool) (result, error) {
 		s.sess = nil
 	}
 	s.profile = name
-	sess, err := browser.Start(s.settings, browser.Options{Profile: name})
+	sess, err := browser.Start(s.settings, browser.Options{Profile: name, Proxy: s.proxy})
 	if err != nil {
 		s.profile = previous
 		return result{}, toolErr(err)
