@@ -68,6 +68,12 @@ func TestExtensionCommand(t *testing.T) {
 	if code, _, _ := run("extension", "list", "missing"); code != 1 {
 		t.Errorf("missing profile: %d", code)
 	}
+	if code, _, errText := run("extension", "add", "../escape", src); code != 1 || !strings.Contains(errText, "Invalid profile name") {
+		t.Errorf("escaping profile: %d %s", code, errText)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "..", "escape")); err == nil {
+		t.Error("profile created outside profiles.dir")
+	}
 	if code, _, _ := run("extension", "remove", "work"); code != 2 {
 		t.Errorf("missing NAME: %d", code)
 	}

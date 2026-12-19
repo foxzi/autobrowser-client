@@ -203,6 +203,11 @@ func (s *Session) start(opts Options) (err error) {
 	if err := settings.Validate(); err != nil {
 		return err
 	}
+	if opts.Profile != "" {
+		if err := profiles.ValidateName(opts.Profile); err != nil {
+			return err
+		}
+	}
 	defer func() {
 		s.stMu.Lock()
 		defer s.stMu.Unlock()

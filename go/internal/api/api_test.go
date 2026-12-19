@@ -82,9 +82,13 @@ func TestProfiles(t *testing.T) {
 	}
 	expect(t, s, "POST", "/api/v1/profile/create", `{"name":"test_prof"}`, 409,
 		`{"detail":"Profile 'test_prof' already exists"}`)
-	for _, name := range []string{"../escape", ".hidden", ""} {
-		expect(t, s, "POST", "/api/v1/profile/create", `{"name":"`+name+`"}`, 400, `{"detail":"Invalid profile name"}`)
-	}
+	expect(t, s, "POST", "/api/v1/profile/create", `{"name":"../escape"}`, 400,
+		`{"detail":"Invalid profile name '../escape': starts with '.'"}`)
+	expect(t, s, "POST", "/api/v1/profile/create", `{"name":"a/b"}`, 400,
+		`{"detail":"Invalid profile name 'a/b': character '/' is not allowed (use letters, digits, space, '.', '_', '-')"}`)
+	expect(t, s, "POST", "/api/v1/profile/create", `{"name":".hidden"}`, 400,
+		`{"detail":"Invalid profile name '.hidden': starts with '.'"}`)
+	expect(t, s, "POST", "/api/v1/profile/create", `{"name":""}`, 400, `{"detail":"Invalid profile name '': empty"}`)
 	expect(t, s, "POST", "/api/v1/profile/create", `{"name":"alpha"}`, 200,
 		`{"success":true,"profile":"alpha","path":"`+filepath.Join(st.Profiles.Dir, "alpha")+`"}`)
 	expect(t, s, "GET", "/api/v1/profiles", "", 200, `{"success":true,"profiles":["alpha","test_prof"]}`)
@@ -136,7 +140,7 @@ func TestBadJSON(t *testing.T) {
 		}
 	}
 	code, got := do(t, s, "POST", "/api/v1/profile/create", "\xef\xbb\xbf{\"name\":\".x\"}", "Content-Type", "application/vnd.x+json; charset=utf-8")
-	if code != 400 || got != `{"detail":"Invalid profile name"}` {
+	if code != 400 || got != `{"detail":"Invalid profile name '.x': starts with '.'"}` {
 		t.Errorf("BOM body: got %d %s", code, got)
 	}
 }

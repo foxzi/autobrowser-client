@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/foxzi/autobrowser-client/go/internal/apperr"
 )
@@ -81,8 +83,43 @@ func (l *Lock) readHolderPID() (int, bool) {
 	return pid, err == nil
 }
 
+// MaxNameLen is the longest accepted profile name, in characters.
+const MaxNameLen = 64
+
+// ValidateName checks a profile name: it becomes a directory right under
+// profiles.dir, so it must not be empty, start with '.', hold a path
+// separator or leave the directory. Letters, digits, space, '.', '_' and '-'
+// are allowed, up to MaxNameLen characters.
+func ValidateName(name string) error {
+	bad := func(why string) error {
+		return apperr.New(apperr.InvalidArgument, fmt.Sprintf("Invalid profile name '%s': %s", name, why))
+	}
+	switch {
+	case name == "":
+		return bad("empty")
+	case utf8.RuneCountInString(name) > MaxNameLen:
+		return bad(fmt.Sprintf("longer than %d characters", MaxNameLen))
+	case strings.HasPrefix(name, "."):
+		return bad("starts with '.'")
+	case strings.TrimSpace(name) != name:
+		return bad("leading or trailing space")
+	}
+	for _, r := range name {
+		if !unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune(" ._-", r) {
+			return bad(fmt.Sprintf("character %q is not allowed (use letters, digits, space, '.', '_', '-')", r))
+		}
+	}
+	if !filepath.IsLocal(name) {
+		return bad("not a local file name")
+	}
+	return nil
+}
+
 // CheckExists returns the profile directory path or a PROFILE_NOT_FOUND error.
 func CheckExists(profilesDir, name string) (string, error) {
+	if err := ValidateName(name); err != nil {
+		return "", err
+	}
 	dir := filepath.Join(profilesDir, name)
 	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
 		return "", apperr.New(apperr.ProfileNotFound, fmt.Sprintf("Profile '%s' not found at %s", name, dir))

@@ -50,6 +50,9 @@ func extensionCmd(e *env) error {
 		return err
 	}
 	profile := args[0]
+	if err := profiles.ValidateName(profile); err != nil {
+		return err
+	}
 	if sub == "add" {
 		if err := os.MkdirAll(filepath.Join(s.Profiles.Dir, profile), 0o755); err != nil {
 			return err

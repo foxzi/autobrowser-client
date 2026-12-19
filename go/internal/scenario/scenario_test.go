@@ -104,6 +104,7 @@ func TestLoadErrors(t *testing.T) {
 		"steps: [{action: open, url: x, retry: -1}]",
 		"steps: [{action: 'null'}]\nvars: null",
 		"session: null\nsteps: []",
+		"session: {profile: ../escape}\nsteps: []",
 	}
 	for _, text := range bad {
 		_, err := loadText(t, text)

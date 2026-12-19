@@ -15,6 +15,7 @@ import (
 	"github.com/foxzi/autobrowser-client/go/internal/config"
 	"github.com/foxzi/autobrowser-client/go/internal/engine"
 	"github.com/foxzi/autobrowser-client/go/internal/omap"
+	"github.com/foxzi/autobrowser-client/go/internal/profiles"
 	"github.com/foxzi/autobrowser-client/go/internal/scenario"
 )
 
@@ -212,8 +213,8 @@ func (s *Server) info(*request) (any, error) {
 
 func (s *Server) createProfile(r *request) (any, error) {
 	name := strings.TrimSpace(r.str("name"))
-	if name == "" || strings.ContainsAny(name, `/\`) || strings.HasPrefix(name, ".") {
-		return nil, &httpError{400, "Invalid profile name"}
+	if err := profiles.ValidateName(name); err != nil {
+		return nil, &httpError{400, err.Error()}
 	}
 	dir := filepath.Join(s.settings.Profiles.Dir, name)
 	if _, err := os.Stat(dir); err == nil {
